@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="CommunityToolkit.Mvvm">
+      <HintPath>..\..\SGamma3.0_sdk\CommunityToolkit.Mvvm.dll</HintPath>
+    </Reference>
+    <Reference Include="HandyControl">
+      <HintPath>..\..\SGamma3.0_sdk\HandyControl.dll</HintPath>
+    </Reference>
+    <Reference Include="Samsun.SGamma.Common">
+      <HintPath>..\..\SGamma3.0_sdk\Samsun.SGamma.Common.dll</HintPath>
+    </Reference>
+    <Reference Include="Samsun.SGamma.Common.UI">
+      <HintPath>..\..\SGamma3.0_sdk\Samsun.SGamma.Common.UI.dll</HintPath>
+    </Reference>
+    <Reference Include="Samsun.SGamma.FlowTools.Base">
+      <HintPath>..\..\SGamma3.0_sdk\Samsun.SGamma.FlowTools.Base.dll</HintPath>
+    </Reference>
+    <Reference Include="Samsun.SGamma.Log">
+      <HintPath>..\..\SGamma3.0_sdk\Samsun.SGamma.Log.dll</HintPath>
+    </Reference>
+    <Reference Include="Samsun.SGamma.SDK">
+      <HintPath>..\..\SGamma3.0_sdk\Samsun.SGamma.SDK.dll</HintPath>
+    </Reference>
+    <Reference Include="Samsun.SGamma.Utils">
+      <HintPath>..\..\SGamma3.0_sdk\Samsun.SGamma.Utils.dll</HintPath>
+    </Reference>
+    <Reference Include="SamsunAlgs">
+      <HintPath>..\..\SGamma3.0_sdk\SamsunAlgs.dll</HintPath>
+    </Reference>
+    <Reference Include="EPPlus">
+      <HintPath>..\..\SGamma3.0_sdk\EPPlus.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Views\WinProcessNode.xaml.cs">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\WinWarningNode.xaml.cs">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\WinExceptionNode.xaml.cs">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\WinDetectionNode.xaml.cs">
+      <SubType>Code</SubType>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\Icons.xaml" />
+  </ItemGroup>
+
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition=" '$(SkipXCopyPostBuild)' != 'true' ">
+    <Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;D:\SGamma\SGamma_V3.1.0_20260427081558\&quot; /Y" />
+  </Target>
+</Project>

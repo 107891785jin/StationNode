@@ -1,0 +1,75 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 流程日志图标：文档样式 -->
+    <Geometry x:Key="Geometry_ProcessLog">M2 4 H20 V20 H2 Z M5 8 H17 M5 12 H15</Geometry>
+    <DrawingImage x:Key="Image_ProcessLog">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M2 4 H20 V20 H2 Z M5 8 H17 M5 12 H15">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 警告日志图标：三角形 + 内部感叹号 -->
+    <Geometry x:Key="Geometry_WarningLog">M12 3 L21 19 H3 Z M12 8 V14 M11 8 H13 M11 15 H13</Geometry>
+    <DrawingImage x:Key="Image_WarningLog">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M12 3 L21 19 H3 Z">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12 8 V14 M11 8 H13 M11 15 H13">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 检测日志图标：菱形 + 内部时钟指针（区别于流程日志的文档样式，体现"时序检测"语义） -->
+    <Geometry x:Key="Geometry_DetectionLog">M12 2 L22 12 L12 22 L2 12 Z M12 7 V12 L15 14</Geometry>
+    <DrawingImage x:Key="Image_DetectionLog">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M12 2 L22 12 L12 22 L2 12 Z">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12 7 V12 L15 14">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 异常日志图标：圆圈 + 内部叉号 -->
+    <Geometry x:Key="Geometry_ExceptionLog">M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 M7 7 L17 17 M17 7 L7 17</Geometry>
+    <DrawingImage x:Key="Image_ExceptionLog">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M7 7 L17 17 M17 7 L7 17">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+</ResourceDictionary>
