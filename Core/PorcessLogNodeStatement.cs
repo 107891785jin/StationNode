@@ -240,11 +240,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             if (index >= sequence.Count)
                 index = sequence.Count - 1;
 
-            var logContent = sequence[index].GetChineseName();
+            var nodeName = sequence[index].GetChineseName();
+            var logContent = LogElementNodeHelper.GetProcessLogBaseContent(sequence[index]);// 获取基础内容（可用于日志前缀）
 
             // 同步节点名称
-            if (AlgElementNode.Name != logContent)
-                AlgElementNode.Name = logContent.Trim();
+            if (AlgElementNode.Name != nodeName)
+                AlgElementNode.Name = nodeName.Trim();
 
             // 开始流程第3步：追加虚拟码信息
             if (context.ProcessType == ProcessType.Start && index == 2)
@@ -284,27 +285,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private DateTime DetermineLogTime(ProcessContext context)
         {
             return DateTime.Now;
-        }
-
-        private DateTime CollectNearestImageReceiveTime(IVariableScope variableScope, dynamic taskTree)
-        {
-            // 查找 AlgElementNode 前面第一个图像采集节点
-            var firstSourceNode = taskTree.FindPreorder(new Func<AElementNode, bool>(node =>
-            {
-                // 走到目标节点，停止查找
-                if (ReferenceEquals(node, AlgElementNode))
-                    return false;
-                // 匹配图像节点则返回当前节点
-                return (node.NodeType == "ReceiveImageElementNode" || node.NodeType == "CameraElementNode") && node.IsEnable;
-            }));
-
-            if (firstSourceNode != null)
-            {
-                var outputs = firstSourceNode.GetOutputs();
-                DateTime currentTime = (variableScope.WaitVariable(cancellation, outputs.LastOrDefault(), 50) as SwDatetimeValue)?.Result ?? DateTime.Now;
-                return currentTime;
-            }
-            return DateTime.MaxValue;
         }
 
         #endregion

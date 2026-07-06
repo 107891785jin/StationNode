@@ -269,6 +269,33 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
         }
 
         /// <summary>
+        /// 获取流程日志模板对应的基础打印内容
+        /// </summary>
+        /// <param name="template"></param>
+        /// <returns></returns>
+        public static string GetProcessLogBaseContent(LogTemplateContent template)
+        {
+            return template switch
+            {
+                LogTemplateContent.StartMark => "\n\n\n-----Start",
+                LogTemplateContent.ReceiveStartSignal => "1 收到开始信号",
+                LogTemplateContent.ResetStartSignal => "2 重置开始信号",
+                LogTemplateContent.ReceiveEndSignal => "1 收到结束信号",
+                LogTemplateContent.ResetEndSignal => "2 重置结束信号",
+                LogTemplateContent.SummaryStart => "3 汇总开始",
+                LogTemplateContent.SummaryEnd => "4 汇总结束",
+                LogTemplateContent.MesStart => "5 Mes开始",
+                LogTemplateContent.MesEnd => "6 Mes结束",
+                LogTemplateContent.GradeStart => "7 分档开始",
+                LogTemplateContent.GradeEnd => "8 分档结束",
+                LogTemplateContent.EndMark => "-----End",
+                LogTemplateContent.MeasurementMode => "\n\n\n------量测",
+                LogTemplateContent.DebuggingMode => "\n\n\n------调试",
+                LogTemplateContent.Reset => "\n\n\n------复位",
+            };
+        }
+
+        /// <summary>
         /// 判断指定异常模板是否需要追加异常信息
         /// </summary>
         public static bool NeedAppendExceptionInfo(ExceptionLogTemplateContent template)
