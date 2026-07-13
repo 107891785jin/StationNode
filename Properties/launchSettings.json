@@ -5,8 +5,8 @@
     },
     "配置文件 1": {
       "commandName": "Executable",
-      "executablePath": "D:\\SGamma\\SGamma_V3.1.0_20260427081558\\SGamma.exe",
-      "workingDirectory": "D:\\SGamma\\SGamma_V3.1.0_20260427081558"
+      "executablePath": "D:\\SGamma\\SGamma_V3.2.0_20260609103746\\bin\\SGamma.exe",
+      "workingDirectory": "D:\\SGamma\\SGamma_V3.2.0_20260609103746\\bin"
     }
   }
 }

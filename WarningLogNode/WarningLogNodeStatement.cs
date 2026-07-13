@@ -110,8 +110,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 return (stationName, taskTreeName);
             }
-            catch
+            catch (System.Exception ex)
             {
+                LogHelper.Warning($"警告日志解析工位失败: {ex.Message}");
                 return ("默认工位", string.Empty);
             }
         }
@@ -162,8 +163,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     }
                 }
             }
-            catch
+            catch (System.Exception ex)
             {
+                LogHelper.Warning($"警告日志读取文本变量失败: RefId={textVar.RefId}, {ex.Message}");
             }
 
             return string.Empty;

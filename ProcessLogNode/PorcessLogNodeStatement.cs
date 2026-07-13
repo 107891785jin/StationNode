@@ -1,4 +1,5 @@
 using Samsun.SGamma.Common;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread;
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
@@ -26,6 +27,20 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private CancellationTokenSource cancellation = new CancellationTokenSource();
         private StringBuilder outputMessage = new StringBuilder();
         private int triggeredState;
+
+        /// <summary>
+        /// 阶段开始时间记录：(工位名, 阶段标识) → 开始时间
+        /// 阶段标识：Summary / Mes / Grade
+        /// </summary>
+        private static readonly Dictionary<(string, string), DateTime> _phaseStartTimes = new();
+        private static readonly object _phaseLock = new();
+
+        /// <summary>
+        /// 触发异常滑动窗口监控：(工位名) → 最近N轮的异常状态队列（true=异常，false=正常）
+        /// 在重置结束信号阶段记录，窗口内异常数达到阈值时停机并写异常日志
+        /// </summary>
+        private static readonly Dictionary<string, Queue<bool>> _triggerExceptionWindows = new();
+        private static readonly object _triggerExceptionLock = new();
 
         public PorcessLogNodeStatement(PorcessLogNode elementNode) : base(elementNode)
         {
@@ -87,6 +102,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 {
                     SubmitLogWrite(context, logContent, logTime, config);
                 }
+
+                // 6. 阶段超时检测：记录开始时间或检查结束超时
+                CheckPhaseTimeout(context, logTime);
+
                 AssignOutputs();
 
                 return ExecutionResult.Success;
@@ -335,6 +354,79 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 }
                 return true;
             }));
+
+            // 触发异常监控：非正常状态(2=多触发 or 3=漏触发)累计异常次数
+            CheckTriggerExceptionMonitor();
+        }
+
+        /// <summary>
+        /// 滑动窗口触发异常监控：每轮记录异常状态，窗口内异常数达到阈值时停机并写入异常日志
+        /// </summary>
+        private void CheckTriggerExceptionMonitor()
+        {
+            var inputs = AlgElementNode.Inputs;
+            if (inputs == null || !inputs.TriggerMonitorEnabled)
+                return;
+
+            var stationName = AlgElementNode.Inputs?.ToolName ?? "未知工位";
+            int totalRounds = inputs.TriggerMonitorTotalRounds > 0 ? inputs.TriggerMonitorTotalRounds : 5;
+            int threshold = inputs.TriggerMonitorExceptionThreshold > 0 ? inputs.TriggerMonitorExceptionThreshold : 3;
+
+            // 当前轮是否异常（2=多触发, 3=漏触发）
+            bool isException = triggeredState != 1;
+
+            int windowExceptionCount;
+            bool shouldStop;
+            lock (_triggerExceptionLock)
+            {
+                if (!_triggerExceptionWindows.TryGetValue(stationName, out var window))
+                {
+                    window = new Queue<bool>();
+                    _triggerExceptionWindows[stationName] = window;
+                }
+
+                // 入队当前轮状态
+                window.Enqueue(isException);
+
+                // 维持窗口大小为 totalRounds，丢弃最老的记录
+                while (window.Count > totalRounds)
+                    window.Dequeue();
+
+                // 统计窗口内异常轮次
+                windowExceptionCount = window.Count(v => v);
+                shouldStop = windowExceptionCount >= threshold;
+            }
+
+            LogHelper.Warning($"[触发异常监控] 工位={stationName}, 本轮={(isException ? "异常" : "正常")}, 窗口大小={totalRounds}, 窗口内异常={windowExceptionCount}, 阈值={threshold}");
+
+            if (shouldStop)
+            {
+                string exceptionContent = $"错误：{totalRounds}轮监控窗口内触发异常{windowExceptionCount}次（阈值{threshold}次），自动停机！";
+
+                // 写入异常日志
+                var entries = new List<LogEntry>
+                {
+                    new LogEntry { TimeValue = DateTime.Now, Content = exceptionContent }
+                };
+                var logRequest = new LogWriteRequest
+                {
+                    OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                    StationName = stationName,
+                    LogType = "异常日志",
+                    Entries = entries
+                };
+                LogWriteManager.Instance.EnqueueTextLogWrite(logRequest);
+
+                outputMessage.Append(exceptionContent);
+
+                // 清空窗口（避免重复停机）
+                lock (_triggerExceptionLock)
+                {
+                    _triggerExceptionWindows[stationName].Clear();
+                }
+
+                TipExtension.Error($"错误：{totalRounds}轮监控窗口内触发异常{windowExceptionCount}次（阈值{threshold}次），请停机检查！");
+            }
         }
 
         #endregion
@@ -356,8 +448,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
             var entries = new List<LogEntry>();
 
-            // 开始流程第1步（StartMark）：追加SG保存和Ai保存信息（不带时间戳）
-            if (context.ProcessType == ProcessType.Start && context.CurrentIndex == 0)
+            // 开始流程第2步（ReceiveStartSignal）：收到开始信号后追加SG保存和Ai保存信息
+            if (context.ProcessType == ProcessType.Start && context.CurrentIndex == 1)
             {
                 entries.Add(new LogEntry { TimeValue = logTime, Content = logContent });
 
@@ -414,6 +506,118 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 LogWriteManager.Instance.EnqueueTextLogWrite(logRequest);
             }
         }
+
+        #region 阶段超时检测
+
+        /// <summary>
+        /// 结束流程中各阶段开始/结束节点的索引映射
+        /// End 序列: [0]收到结束信号 [1]重置结束信号 [2]汇总开始 [3]汇总结束 [4]Mes开始 [5]Mes结束 [6]分档开始 [7]分档结束 [8]-----End
+        /// </summary>
+        private void CheckPhaseTimeout(ProcessContext context, DateTime logTime)
+        {
+            if (context.ProcessType != ProcessType.End)
+                return;
+
+            string station = context.StationName ?? "默认工位";
+            int idx = context.CurrentIndex;
+
+            // 汇总阶段：开始=index 2，结束=index 3
+            if (idx == 2)
+            {
+                RecordPhaseStart(station, "Summary", logTime);
+            }
+            else if (idx == 3)
+            {
+                CheckPhaseEnd(station, "Summary", "汇总", logTime);
+            }
+            // Mes阶段：开始=index 4，结束=index 5
+            else if (idx == 4)
+            {
+                RecordPhaseStart(station, "Mes", logTime);
+            }
+            else if (idx == 5)
+            {
+                CheckPhaseEnd(station, "Mes", "Mes", logTime);
+            }
+            // 分档阶段：开始=index 6，结束=index 7
+            else if (idx == 6)
+            {
+                RecordPhaseStart(station, "Grade", logTime);
+            }
+            else if (idx == 7)
+            {
+                CheckPhaseEnd(station, "Grade", "分档", logTime);
+            }
+        }
+
+        private void RecordPhaseStart(string station, string phaseKey, DateTime startTime)
+        {
+            lock (_phaseLock)
+            {
+                _phaseStartTimes[(station, phaseKey)] = startTime;
+            }
+            LogHelper.Debug($"记录阶段开始时间: 工位={station}, 阶段={phaseKey}, 时间={startTime:HH:mm:ss.fff}");
+        }
+
+        private void CheckPhaseEnd(string station, string phaseKey, string phaseName, DateTime endTime)
+        {
+            int timeoutMs = GetPhaseTimeout(phaseKey);
+            if (timeoutMs <= 0)
+                return;
+
+            DateTime startTime;
+            lock (_phaseLock)
+            {
+                if (!_phaseStartTimes.TryGetValue((station, phaseKey), out startTime))
+                    return;
+                _phaseStartTimes.Remove((station, phaseKey));
+            }
+
+            double elapsedMs = (endTime - startTime).TotalMilliseconds;
+            LogHelper.Debug($"阶段耗时检查: 工位={station}, 阶段={phaseName}, 耗时={elapsedMs:F0}ms, 阈值={timeoutMs}ms");
+
+            if (elapsedMs > timeoutMs)
+            {
+                string warningContent = $"警告：{phaseName}阶段超时！耗时{elapsedMs:F0}ms，超时阈值{timeoutMs}ms";
+                SubmitWarningLog(station, warningContent, endTime);
+            }
+        }
+
+        private int GetPhaseTimeout(string phaseKey)
+        {
+            var model = BackgroundThread.StartUp.ParamModel;
+            if (model == null)
+                return 0;
+
+            return phaseKey switch
+            {
+                "Summary" => model.SummaryTimeout,
+                "Mes" => model.MesTimeout,
+                "Grade" => model.GradeTimeout,
+                _ => 0
+            };
+        }
+
+        private void SubmitWarningLog(string stationName, string content, DateTime logTime)
+        {
+            LogHelper.Debug($"写入超时警告日志: {content}");
+
+            var entries = new List<LogEntry>
+            {
+                new LogEntry { TimeValue = logTime, Content = content }
+            };
+
+            var logRequest = new LogWriteRequest
+            {
+                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                StationName = stationName,
+                LogType = "警告日志",
+                Entries = entries
+            };
+            LogWriteManager.Instance.EnqueueTextLogWrite(logRequest);
+        }
+
+        #endregion
 
         /// <summary>
         /// 分配节点输出变量：执行状态、触发状态、输出文本

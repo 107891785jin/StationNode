@@ -121,22 +121,36 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             if (string.IsNullOrWhiteSpace(taskTreeName))
                 return null;
 
-            var lowerName = taskTreeName.ToLower();
-
-            if (lowerName.Contains("开始信号".ToLanguage()))
-                return ProcessType.Start;
-            if (lowerName.Contains("检测".ToLanguage()))
-                return ProcessType.Detect;
-            if (lowerName.Contains("结束信号".ToLanguage()))
-                return ProcessType.End;
-            if (lowerName.Contains("初始化".ToLanguage()))
-                return ProcessType.MeasurementMode;
-            if (lowerName.Contains("结束".ToLanguage()))
+            if (taskTreeName.ToLower() == "结束".ToLanguage())
                 return ProcessType.DebuggingMode;
-            if (lowerName.Contains("复位".ToLanguage()))
+            if (taskTreeName.ToLower() == "初始化".ToLanguage())
+                return ProcessType.MeasurementMode;
+            if (taskTreeName.ToLower() == "复位".ToLanguage())
                 return ProcessType.Reset;
 
+            var bracketContent = ExtractBracketContent(taskTreeName);
+            if (string.IsNullOrWhiteSpace(bracketContent))
+                bracketContent = taskTreeName;
+
+            var lowerContent = bracketContent.ToLower();
+
+            if (lowerContent.Contains("开始".ToLanguage()))
+                return ProcessType.Start;
+            if (lowerContent.Contains("检测".ToLanguage()))
+                return ProcessType.Detect;
+            if (lowerContent.Contains("结束".ToLanguage()))
+                return ProcessType.End;
+            
             return null;
+        }
+
+        private static string ExtractBracketContent(string input)
+        {
+            int startIndex = input.IndexOf('<');
+            int endIndex = input.IndexOf('>');
+            if (startIndex >= 0 && endIndex > startIndex)
+                return input.Substring(startIndex + 1, endIndex - startIndex - 1);
+            return string.Empty;
         }
 
         #endregion
@@ -147,42 +161,42 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
         /// 根据流程类型获取对应的日志模板内容顺序列表
         /// 列表顺序对应同类型节点在任务树中的前序遍历次序
         /// </summary>
-        public static List<LogTemplateContent> GetLogTemplateSequence(ProcessType processType)
+        public static List<ProcessLogTemplateContent> GetLogTemplateSequence(ProcessType processType)
         {
             return processType switch
             {
-                ProcessType.Start => new List<LogTemplateContent>
+                ProcessType.Start => new List<ProcessLogTemplateContent>
                 {
-                    LogTemplateContent.StartMark,
-                    LogTemplateContent.ReceiveStartSignal,
-                    LogTemplateContent.ResetStartSignal,
+                    ProcessLogTemplateContent.StartMark,
+                    ProcessLogTemplateContent.ReceiveStartSignal,
+                    ProcessLogTemplateContent.ResetStartSignal,
                 },
-                ProcessType.End => new List<LogTemplateContent>
+                ProcessType.End => new List<ProcessLogTemplateContent>
                 {
-                    LogTemplateContent.ReceiveEndSignal,
-                    LogTemplateContent.ResetEndSignal,
-                    LogTemplateContent.SummaryStart,
-                    LogTemplateContent.SummaryEnd,
-                    LogTemplateContent.MesStart,
-                    LogTemplateContent.MesEnd,
-                    LogTemplateContent.GradeStart,
-                    LogTemplateContent.GradeEnd,
-                    LogTemplateContent.EndMark,
+                    ProcessLogTemplateContent.ReceiveEndSignal,
+                    ProcessLogTemplateContent.ResetEndSignal,
+                    ProcessLogTemplateContent.SummaryStart,
+                    ProcessLogTemplateContent.SummaryEnd,
+                    ProcessLogTemplateContent.MesStart,
+                    ProcessLogTemplateContent.MesEnd,
+                    ProcessLogTemplateContent.GradeStart,
+                    ProcessLogTemplateContent.GradeEnd,
+                    ProcessLogTemplateContent.EndMark,
                 },
-                ProcessType.Detect => new List<LogTemplateContent>(),
-                ProcessType.MeasurementMode => new List<LogTemplateContent>
+                ProcessType.Detect => new List<ProcessLogTemplateContent>(),
+                ProcessType.MeasurementMode => new List<ProcessLogTemplateContent>
                 {
-                    LogTemplateContent.MeasurementMode,
+                    ProcessLogTemplateContent.MeasurementMode,
                 },
-                ProcessType.DebuggingMode => new List<LogTemplateContent>
+                ProcessType.DebuggingMode => new List<ProcessLogTemplateContent>
                 {
-                    LogTemplateContent.DebuggingMode,
+                    ProcessLogTemplateContent.DebuggingMode,
                 },
-                ProcessType.Reset => new List<LogTemplateContent>
+                ProcessType.Reset => new List<ProcessLogTemplateContent>
                 {
-                    LogTemplateContent.Reset,
+                    ProcessLogTemplateContent.Reset,
                 },
-                _ => new List<LogTemplateContent>(),
+                _ => new List<ProcessLogTemplateContent>(),
             };
         }
 
@@ -273,38 +287,27 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
         /// </summary>
         /// <param name="template"></param>
         /// <returns></returns>
-        public static string GetProcessLogBaseContent(LogTemplateContent template)
+        public static string GetProcessLogBaseContent(ProcessLogTemplateContent template)
         {
             return template switch
             {
-                LogTemplateContent.StartMark => "\n\n\n-----Start",
-                LogTemplateContent.ReceiveStartSignal => "1 收到开始信号",
-                LogTemplateContent.ResetStartSignal => "2 重置开始信号",
-                LogTemplateContent.ReceiveEndSignal => "1 收到结束信号",
-                LogTemplateContent.ResetEndSignal => "2 重置结束信号",
-                LogTemplateContent.SummaryStart => "3 汇总开始",
-                LogTemplateContent.SummaryEnd => "4 汇总结束",
-                LogTemplateContent.MesStart => "5 Mes开始",
-                LogTemplateContent.MesEnd => "6 Mes结束",
-                LogTemplateContent.GradeStart => "7 分档开始",
-                LogTemplateContent.GradeEnd => "8 分档结束",
-                LogTemplateContent.EndMark => "-----End",
-                LogTemplateContent.MeasurementMode => "\n\n\n------量测",
-                LogTemplateContent.DebuggingMode => "\n\n\n------调试",
-                LogTemplateContent.Reset => "\n\n\n------复位",
+                ProcessLogTemplateContent.StartMark => $"\n\n\n-----Start",
+                ProcessLogTemplateContent.ReceiveStartSignal => "1 收到开始信号",
+                ProcessLogTemplateContent.ResetStartSignal => "2 重置开始信号",
+                ProcessLogTemplateContent.ReceiveEndSignal => "3 收到结束信号",
+                ProcessLogTemplateContent.ResetEndSignal => "4 重置结束信号",
+                ProcessLogTemplateContent.SummaryStart => "5 汇总开始",
+                ProcessLogTemplateContent.SummaryEnd => "6 汇总结束",
+                ProcessLogTemplateContent.MesStart => "7 Mes开始",
+                ProcessLogTemplateContent.MesEnd => "8 Mes结束",
+                ProcessLogTemplateContent.GradeStart => "9 分档开始",
+                ProcessLogTemplateContent.GradeEnd => "10 分档结束",
+                ProcessLogTemplateContent.EndMark => $"-----End",
+                ProcessLogTemplateContent.MeasurementMode => "\n\n\n------量测",
+                ProcessLogTemplateContent.DebuggingMode => "\n\n\n------调试",
+                ProcessLogTemplateContent.Reset => "\n\n\n------复位",
+                _ => string.Empty
             };
-        }
-
-        /// <summary>
-        /// 判断指定异常模板是否需要追加异常信息
-        /// </summary>
-        public static bool NeedAppendExceptionInfo(ExceptionLogTemplateContent template)
-        {
-            return true;
-            return template == ExceptionLogTemplateContent.TriggerException ||
-                   template == ExceptionLogTemplateContent.SummaryException ||
-                   template == ExceptionLogTemplateContent.MesException ||
-                   template == ExceptionLogTemplateContent.GradeException;
         }
 
         #endregion

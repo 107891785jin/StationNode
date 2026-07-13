@@ -1,29 +1,24 @@
 using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
-using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
 using Samsun.SGamma.FlowTools.LogElementNode.Views;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 {
-    /// <summary>
-    /// 检测日志节点工厂，通过 IElementFactoryInterface 约定式自动发现注册
-    /// </summary>
-    public class DetectionLogNodeFactory : IElementFactoryInterface
+    public class StationParameterNodeFactory : IElementFactoryInterface
     {
         private static bool _resourceLoaded;
 
         private static void LoadResource()
         {
             if (_resourceLoaded)
-            {
                 return;
-            }
 
             try
             {
@@ -31,7 +26,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 {
                     Source = new Uri("pack://application:,,,/Samsun.SGamma.FlowTools.LogElementNode;component/Resources/Icons.xaml", UriKind.Absolute)
                 };
-
                 Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
                 _resourceLoaded = true;
             }
@@ -52,35 +46,31 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public AElementNode? CreateElementNode()
         {
-            return new DetectionLogNode();
+            return new StationParameterNode();
         }
 
         public IElementPropertyPanel CreateElementPropertyPanel()
         {
-            return new WinDetectionNode();
+            return new WinStationParameter();
         }
 
         public IStatement? CreateStatement(AElementNode elementNode, Dictionary<string, ElementOutputInfo> elementOutputInfos)
         {
             if (IsElementNode(elementNode))
-            {
-                return new DetectionLogNodeStatement((DetectionLogNode)elementNode);
-            }
-            else
-            {
-                return null;
-            }
+                return new StationParameterNodeStatement((StationParameterNode)elementNode);
+
+            return null;
         }
 
         public string GetDisplayName()
         {
-            return "检测日志".ToLanguage();
+            return "工位参数节点V1.1".ToLanguage();
         }
 
         public object GetIcon()
         {
             LoadResource();
-            return ResourceHelper.GetResource<DrawingImage>("Image_DetectionLog");
+            return ResourceHelper.GetResource<DrawingImage>("Image_GlobalVariableSetup");
         }
 
         public string GetGroupName()
@@ -100,23 +90,23 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public Type GetNodeType()
         {
-            return typeof(DetectionLogNode);
+            return typeof(StationParameterNode);
         }
 
         public string GetTypeName()
         {
-            return DetectionLogNode.StrNodeType;
+            return StationParameterNode.StrNodeType;
         }
 
         public bool IsElementNode(AElementNode node)
         {
-            return node is DetectionLogNode;
+            return node is StationParameterNode;
         }
 
         public void ShowPropertyPanel(AElementNode elementNode)
         {
             var panel = CreateElementPropertyPanel();
-            panel.ElementNode = new DetectionLogNode();
+            panel.ElementNode = new StationParameterNode();
             panel.ShowProperty();
         }
     }

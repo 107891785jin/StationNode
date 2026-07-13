@@ -1,30 +1,73 @@
+using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.SDK;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 {
     /// <summary>
     /// 日志后台线程启动入口，实现 IStartup 接口
-    /// 软件启动时启动后台线程并写入 -----打开，关闭时写入 -----关闭 并停止线程
+    /// 软件启动时启动后台线程并加载日志参数，关闭时写入 -----关闭 并停止线程
     /// </summary>
     public class StartUp : IStartup
     {
         public string Name => "LogBackgroundThread";
 
+        /// <summary>全局静态日志参数模型，供节点执行时读取超时配置</summary>
+        public static LogParamModel ParamModel { get; set; }
+
         public StartUp()
         {
+            if (ParamModel == null)
+                ParamModel = new LogParamModel();
+
+            IConfig config = ContainerBuilderHelper.Resolve<IConfig>();
+            if (config != null)
+            {
+                ParamModel.SummaryTimeout = config.ReadConfig("日志参数", "汇总超时(毫秒)", 0);
+                ParamModel.MesTimeout = config.ReadConfig("日志参数", "Mes超时(毫秒)", 0);
+                ParamModel.GradeTimeout = config.ReadConfig("日志参数", "分档超时(毫秒)", 0);
+                ParamModel.TriggerMonitorEnabled = config.ReadConfig("日志参数", "触发监控启用", true);
+                ParamModel.TriggerMonitorTotalRounds = config.ReadConfig("日志参数", "触发监控轮次", 5);
+                ParamModel.TriggerMonitorExceptionThreshold = config.ReadConfig("日志参数", "触发监控阈值", 3);
+            }
+
             IWorkflowDesigner workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            if (workflowDesigner != null)
+            {
+                workflowDesigner.ProjectSaving += WorkflowDesigner_ProjectSaving;
+                workflowDesigner.ResetEvent += WorkflowDesigner_Reset;
+            }
+        }
+
+        private void WorkflowDesigner_Reset()
+        {
+            LogWriteManager.Instance.ClearLogCache();
+        }
+
+        private void WorkflowDesigner_ProjectSaving()
+        {
+            if (ParamModel == null)
+                return;
+
+            IConfig config = ContainerBuilderHelper.Resolve<IConfig>();
+            if (config == null)
+                return;
+
+            config.WriteConfig("日志参数", "汇总超时(毫秒)", ParamModel.SummaryTimeout);
+            config.WriteConfig("日志参数", "Mes超时(毫秒)", ParamModel.MesTimeout);
+            config.WriteConfig("日志参数", "分档超时(毫秒)", ParamModel.GradeTimeout);
+            config.WriteConfig("日志参数", "触发监控启用", ParamModel.TriggerMonitorEnabled);
+            config.WriteConfig("日志参数", "触发监控轮次", ParamModel.TriggerMonitorTotalRounds);
+            config.WriteConfig("日志参数", "触发监控阈值", ParamModel.TriggerMonitorExceptionThreshold);
         }
 
         public void Start()
         {
             LogWriteManager.Instance.Start();
-            // 软件启动：向所有工位的流程日志写入 -----打开
-            //LogWriteManager.Instance.WriteLifecycleLogToAllStations("-----打开");
         }
 
         public void Stop()
         {
-            // 软件关闭：向所有工位的流程日志写入 -----关闭
+            BackgroundThreadLog.IsShuttingDown = true;
             LogWriteManager.Instance.WriteLifecycleLogToAllStations("-----关闭");
             LogWriteManager.Instance.Stop();
         }

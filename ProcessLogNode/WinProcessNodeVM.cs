@@ -1,0 +1,93 @@
+using Samsun.SGamma.FlowTools.Base;
+
+namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
+{
+    /// <summary>
+    /// 流程日志节点属性面板数据
+    /// </summary>
+    public class WinProcessNodeVM : DataModelParaBase
+    {
+        private string _ToolName;
+        public string ToolName
+        {
+            get => _ToolName;
+            set => Set(ref _ToolName, value);
+        }
+
+        #region 阶段超时参数（毫秒，0=不检测）
+
+        private int _SummaryTimeout;
+        public int SummaryTimeout
+        {
+            get => _SummaryTimeout;
+            set => Set(ref _SummaryTimeout, value);
+        }
+
+        private int _MesTimeout;
+        public int MesTimeout
+        {
+            get => _MesTimeout;
+            set => Set(ref _MesTimeout, value);
+        }
+
+        private int _GradeTimeout;
+        public int GradeTimeout
+        {
+            get => _GradeTimeout;
+            set => Set(ref _GradeTimeout, value);
+        }
+
+        #endregion
+
+        #region 触发异常监控参数
+
+        private bool _TriggerMonitorEnabled = true;
+        public bool TriggerMonitorEnabled
+        {
+            get => _TriggerMonitorEnabled;
+            set => Set(ref _TriggerMonitorEnabled, value);
+        }
+
+        private int _TriggerMonitorTotalRounds = 5;
+        public int TriggerMonitorTotalRounds
+        {
+            get => _TriggerMonitorTotalRounds;
+            set => Set(ref _TriggerMonitorTotalRounds, value);
+        }
+
+        private int _TriggerMonitorExceptionThreshold = 3;
+        public int TriggerMonitorExceptionThreshold
+        {
+            get => _TriggerMonitorExceptionThreshold;
+            set => Set(ref _TriggerMonitorExceptionThreshold, value);
+        }
+
+        #endregion
+
+        public WinProcessNodeVM()
+        {
+
+        }
+        /// <summary>
+        /// 拷贝构造，用于确认时生成新的输入参数
+        /// </summary>
+        public WinProcessNodeVM(WinProcessNodeVM vm)
+        {
+            if (vm == null)
+            {
+                return;
+            }
+
+            ToolName = vm.ToolName;
+            ImageSourceString = vm.ImageSourceString;
+            Order = vm.Order;
+            IsShows = vm.IsShows;
+            SummaryTimeout = vm.SummaryTimeout;
+            MesTimeout = vm.MesTimeout;
+            GradeTimeout = vm.GradeTimeout;
+            TriggerMonitorEnabled = vm.TriggerMonitorEnabled;
+            TriggerMonitorTotalRounds = vm.TriggerMonitorTotalRounds;
+            TriggerMonitorExceptionThreshold = vm.TriggerMonitorExceptionThreshold;
+        }
+    }
+}

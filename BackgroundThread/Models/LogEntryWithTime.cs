@@ -10,6 +10,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
         public DateTime Time { get; }
         public string Content { get; }
         public bool SkipTimeStamp { get; }
+        public int SortOrder { get; set; }
 
         public LogEntryWithTime(DateTime time, string content, bool skipTimeStamp = false)
         {

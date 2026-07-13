@@ -109,76 +109,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 }
                 LogWriteManager.Instance.CacheDetectionEvent(ctx, events);
 
-                // 7. 实时打印
-                // 7.1 第一阶段开始节点（索引0）：打印 Start（使用首次触发时间）
-                if (ctx.IsStartNode && !ctx.IsLastPair && ctx.PairIndex == 0)
-                {
-                    LogWriteManager.Instance.EnqueueTriggerLogStart(ctx.StationName, ctx.DetectionName, triggerTime.Value);
-                }
+                // 7. 流程日志写入（按节点位置判断，每项每轮每相机仅写入一次）
+                WriteProcessLogEntries(ctx, stageEvent, triggerTime);
 
-                // 7.2 触发时间写入：实时写入触发日志 + 写入流程日志<相机x>触发first/last
-                if (triggerTime.HasValue)
-                {
-                    // 实时写入触发日志文件
-                    LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName, new List<System.DateTime> { triggerTime.Value });
-
-                    // 首次触发时写入流程日志<相机x>触发first（每个相机仅一次）
-                    if (LogWriteManager.Instance.TryMarkTriggerFirst(ctx.StationName, ctx.DetectionName))
-                    {
-                        LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
-                            $"\t<{ctx.DetectionName}>触发first", triggerTime.Value);
-                    }
-
-                    // 仅在最后一个非结果阶段开始时写入<相机x>触发last（一次）
-                    // 单数：最后一个非结果阶段开始索引 = TotalNodes - 3
-                    // 双数：最后一个非结果阶段开始索引 = TotalNodes - 4
-                    int lastNonResultStartIndex = ctx.TotalNodes % 2 == 1 ? ctx.TotalNodes - 3 : ctx.TotalNodes - 4;
-                    if (ctx.PairIndex == lastNonResultStartIndex)
-                    {
-                        LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
-                            $"\t\t\t<{ctx.DetectionName}>触发last", triggerTime.Value);
-                    }
-                }
-
-                // 7.3 阶段结束节点：第一阶段结束打印 Start + 阶段日志，后续仅打印阶段日志，结果阶段也打印
-                if (ctx.IsEndNode)
-                {
-                    var startEvent = LogWriteManager.Instance.GetStageStartEvent(ctx.StationName, ctx.DetectionName, ctx.PairIndex - 1);
-                    bool isFirstStage = ctx.PairIndex == 1;
-                    bool isResultStage = ctx.IsLastPair;
-                    // 第一阶段结束时 Start 行使用第一阶段开始时间
-                    var firstStageStart = LogWriteManager.Instance.GetStageStartEvent(ctx.StationName, ctx.DetectionName, 0);
-                    var startTime = firstStageStart?.Time ?? stageEvent.Time;
-                    LogWriteManager.Instance.EnqueueStageLog(ctx.StationName, ctx.DetectionName, startEvent, stageEvent, isFirstStage, isResultStage, startTime);
-
-                    // 结果节点前的最后一次阶段结束时写入<相机x>检测last
-                    // 单数：最后一个正常阶段结束索引 = TotalNodes - 2
-                    // 双数：最后一个正常阶段结束索引 = TotalNodes - 3，或只有2个节点时在结果阶段结束时写入
-                    int lastNormalEndIndex = ctx.TotalNodes % 2 == 1 ? ctx.TotalNodes - 2 : ctx.TotalNodes - 3;
-                    bool isLastNonResultEnd = !ctx.IsLastPair && ctx.PairIndex == lastNormalEndIndex;
-                    bool isTwoNodesResultEnd = ctx.TotalNodes == 2 && ctx.IsLastPair;
-                    if (isLastNonResultEnd || isTwoNodesResultEnd)
-                    {
-                        LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName, $"\t\t\t\t\t<{ctx.DetectionName}>检测last", stageEvent.Time);
-                    }
-                }
-
-                // 7.4 结果节点：最后一个节点执行后写入 End + 检测日志 + <相机x>汇总结束
-                if (ctx.IsLastPair && ctx.PairIndex == ctx.TotalNodes - 1)
-                {
-                    // 触发日志 End = 最后一次触发时间；阶段日志/检测日志 End = 结果阶段完成时间
-                    // 触发日志 Start = 首次触发时间；检测日志 Start = 首次触发时间
-                    var allTriggers = LogWriteManager.Instance.GetAllTriggerTimes(ctx.StationName, ctx.DetectionName);
-                    var firstTriggerTime = allTriggers.Count > 0 ? allTriggers.Min() : stageEvent.Time;
-                    var triggerEndTime = allTriggers.Count > 0 ? allTriggers.Max() : stageEvent.Time;
-                    var stageEndTime = stageEvent.Time;
-
-                    LogWriteManager.Instance.EnqueueEndLine(ctx.StationName, ctx.DetectionName, triggerEndTime, stageEndTime);
-                    LogWriteManager.Instance.GenerateAndEnqueueDetectionLog(ctx.StationName, ctx.DetectionName, firstTriggerTime, stageEndTime);
-                    LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName, $"\t\t\t\t\t\t\t<{ctx.DetectionName}>汇总队列", stageEndTime);
-                }
-
-                // 6. 分配输出
+                // 8. 分配输出
                 AssignOutputs(ctx);
 
                 return ExecutionResult.Success;
@@ -189,6 +123,138 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 return ExecutionResult.Error;
             }
         }
+
+        #region 流程日志写入
+
+        /// <summary>
+        /// 按节点位置写入流程日志条目，每项每轮每相机仅写入一次：
+        /// - 触发first：第一阶段开始（PairIndex==0）
+        /// - 触发last：最后一个非结果阶段开始（获取到最后一次触发时间后立即写入）
+        /// - 检测last：最后一个非结果阶段结束（或2节点时的结果结束）
+        /// - 汇总队列：结果节点最后一个执行
+        /// </summary>
+        private void WriteProcessLogEntries(DetectionContext ctx, DetectionEvent stageEvent, DateTime? triggerTime)
+        {
+            // --- 触发日志 Start（第一阶段开始） ---
+            if (ctx.IsStartNode && !ctx.IsLastPair && ctx.PairIndex == 0)
+            {
+                var triggerLogStartTime = triggerTime ?? stageEvent.Time;
+                if (!triggerTime.HasValue)
+                {
+                    LogHelper.Warning($"检测日志未采集到触发时间，使用阶段开始时间写入触发日志Start: 工位={ctx.StationName}, 检测={ctx.DetectionName}");
+                }
+                LogWriteManager.Instance.EnqueueTriggerLogStart(ctx.StationName, ctx.DetectionName, triggerLogStartTime);
+            }
+
+            // --- 触发first（第一阶段开始且有触发时间） ---
+            if (triggerTime.HasValue && ctx.PairIndex == 0)
+            {
+                LogWriteManager.Instance.ClearTriggerTracking(ctx.StationName, ctx.DetectionName);
+                LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName, new List<System.DateTime> { triggerTime.Value });
+                LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
+                    $"\t<{ctx.DetectionName}>触发first", triggerTime.Value);
+            }
+
+            // --- 后续阶段开始的触发时间（写入触发日志，不写触发first） ---
+            if (triggerTime.HasValue && ctx.PairIndex > 0)
+            {
+                LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName, new List<System.DateTime> { triggerTime.Value });
+            }
+
+            // --- 触发last（最后一个非结果阶段开始，获取到最后一次触发时间后立即写入） ---
+            if (triggerTime.HasValue && IsLastNonResultStageStart(ctx))
+            {
+                LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
+                    $"\t\t\t<{ctx.DetectionName}>触发last", triggerTime.Value);
+            }
+
+            // --- 阶段日志（所有阶段结束节点） ---
+            if (ctx.IsEndNode)
+            {
+                WriteStageLog(ctx, stageEvent);
+            }
+
+            // --- 检测last（最后一个非结果阶段结束） ---
+            if (ctx.IsEndNode && IsLastNonResultStageEnd(ctx))
+            {
+                WriteDetectLast(ctx, stageEvent);
+            }
+
+            // --- 汇总队列 + End + 检测日志（结果节点最后执行） ---
+            if (ctx.IsLastPair && ctx.PairIndex == ctx.TotalNodes - 1)
+            {
+                WriteResultStageEntries(ctx, stageEvent);
+            }
+        }
+
+        /// <summary>
+        /// 写入阶段日志
+        /// </summary>
+        private void WriteStageLog(DetectionContext ctx, DetectionEvent stageEvent)
+        {
+            var startEvent = LogWriteManager.Instance.GetStageStartEvent(ctx.StationName, ctx.DetectionName, ctx.PairIndex - 1);
+            bool isFirstStage = ctx.PairIndex == 1;
+            bool isResultStage = ctx.IsLastPair;
+            var firstStageStart = LogWriteManager.Instance.GetStageStartEvent(ctx.StationName, ctx.DetectionName, 0);
+            var startTime = firstStageStart?.Time ?? stageEvent.Time;
+            LogWriteManager.Instance.EnqueueStageLog(ctx.StationName, ctx.DetectionName, startEvent, stageEvent, isFirstStage, isResultStage, startTime);
+        }
+
+        /// <summary>
+        /// 判断当前节点是否为最后一个非结果阶段的开始节点
+        /// 即结果阶段前的最后一个阶段开始节点，用于在获取到最后一次触发时间后写入触发last
+        /// </summary>
+        private static bool IsLastNonResultStageStart(DetectionContext ctx)
+        {
+            if (ctx.TotalNodes <= 2)
+                return false;
+
+            // 奇数节点：最后1个为结果阶段（仅有开始），最后一个非结果开始索引 = TotalNodes - 3
+            // 偶数节点：最后2个为结果阶段（开始+结束），最后一个非结果开始索引 = TotalNodes - 4
+            int lastNormalStartIndex = ctx.TotalNodes % 2 == 1 ? ctx.TotalNodes - 3 : ctx.TotalNodes - 4;
+            return ctx.IsStartNode && ctx.PairIndex == lastNormalStartIndex;
+        }
+
+        /// <summary>
+        /// 判断当前节点是否为最后一个非结果阶段的结束节点
+        /// 即结果阶段前的最后一个阶段结束节点，用于写入检测last
+        /// </summary>
+        private static bool IsLastNonResultStageEnd(DetectionContext ctx)
+        {
+            if (ctx.TotalNodes <= 2)
+                return ctx.TotalNodes == 2 && ctx.IsLastPair;
+
+            // 奇数节点：最后1个为结果阶段（仅有开始），最后一个非结果结束索引 = TotalNodes - 2
+            // 偶数节点：最后2个为结果阶段（开始+结束），最后一个非结果结束索引 = TotalNodes - 3
+            int lastNormalEndIndex = ctx.TotalNodes % 2 == 1 ? ctx.TotalNodes - 2 : ctx.TotalNodes - 3;
+            return !ctx.IsLastPair && ctx.PairIndex == lastNormalEndIndex;
+        }
+
+        /// <summary>
+        /// 写入检测last（使用当前阶段结束时间）
+        /// </summary>
+        private void WriteDetectLast(DetectionContext ctx, DetectionEvent stageEvent)
+        {
+            LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
+                $"\t\t\t\t\t<{ctx.DetectionName}>检测last", stageEvent.Time);
+        }
+
+        /// <summary>
+        /// 写入结果阶段的日志：End行 + 检测日志 + 汇总队列
+        /// </summary>
+        private void WriteResultStageEntries(DetectionContext ctx, DetectionEvent stageEvent)
+        {
+            var allTriggers = LogWriteManager.Instance.GetAllTriggerTimes(ctx.StationName, ctx.DetectionName);
+            var firstTriggerTime = allTriggers.Count > 0 ? allTriggers.Min() : stageEvent.Time;
+            var triggerEndTime = allTriggers.Count > 0 ? allTriggers.Max() : stageEvent.Time;
+
+            LogWriteManager.Instance.EnqueueEndLine(ctx.StationName, ctx.DetectionName, triggerEndTime, stageEvent.Time);
+            LogWriteManager.Instance.GenerateAndEnqueueDetectionLog(ctx.StationName, ctx.DetectionName, firstTriggerTime, stageEvent.Time);
+            LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
+                $"\t\t\t\t\t\t\t<{ctx.DetectionName}>汇总队列", stageEvent.Time);
+        }
+
+        #endregion
 
         #region 上下文解析
 
@@ -289,8 +355,22 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 if ((node.NodeType == "ReceiveImageElementNode" || node.NodeType == "CameraElementNode") && node.IsEnable)
                 {
                     var outputs = node.GetOutputs();
-                    var currentTime = (variableScope.WaitVariable(cancellation, outputs.LastOrDefault(), 50) as SwDatetimeValue)?.Result ?? System.DateTime.Now;
-                    times.Add(currentTime);
+                    foreach (var item in outputs)
+                    {
+                        if (item.Name == "采集时间")
+                        {
+                            var value = item == null ? null : variableScope.WaitVariable(cancellation, item, 50);
+                            if (value is SwDatetimeValue datetimeValue)
+                            {
+                                times.Add(datetimeValue.Result);
+                            }
+                            else
+                            {
+                                LogHelper.Warning($"检测日志未能从图像节点读取触发时间: 节点={node.Name}, 类型={node.NodeType}");
+                            }
+                            break;
+                        }
+                    }
                 }
                 return true;
             }));

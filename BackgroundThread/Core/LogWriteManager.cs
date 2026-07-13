@@ -1,9 +1,11 @@
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
+using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.SDK;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -36,8 +38,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         private long _completedTaskCount;
         private long _failedTaskCount;
         private readonly object _lock = new();
+        private int _isStopping;
 
         private const int BufferEntryCountThreshold = 10000;
+        private const int MaxProcessLogCacheEntriesPerStation = 2000;
+        private const int MaxDetectionEventsPerDetection = 1000;
+        private static readonly TimeSpan StopWaitTimeout = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan DebuggerStopWaitTimeout = TimeSpan.FromMilliseconds(200);
         private int _bufferEntryCountAlertState;
         private long _pendingTextLogEntryCount;
 
@@ -52,16 +59,33 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         private readonly Dictionary<string, Dictionary<string, List<DetectionEvent>>> _detectionLogCache = new();
 
         /// <summary>
-        /// 触发 first 去重：工位 → 相机名集合（已写入过触发 first 的相机）
-        /// </summary>
-        private readonly Dictionary<string, HashSet<string>> _triggerFirstWritten = new();
-
-        /// <summary>
         /// 触发日志实时写入状态：(工位, 检测名) → (触发计数, 上一次触发时间)
         /// </summary>
         private readonly Dictionary<(string, string), (int Count, DateTime? LastTime)> _triggerLogState = new();
 
         private readonly object _cacheLock = new();
+
+        /// <summary>
+        /// 流程日志缓冲区（仅缓冲检测相关条目）：按工位分组，写入前排序，解决多相机并发导致的时序错乱
+        /// 滑动窗口策略：count >= MaxSize 立即刷盘；50ms 内有新条目则重置定时器，超时自动刷盘
+        /// </summary>
+        private readonly Dictionary<string, ProcessLogBuffer> _processLogBuffers = new();
+        private readonly object _processLogBufferLock = new();
+        private System.Threading.Timer? _processLogBufferTimer;
+        private const int ProcessLogBufferMaxSize = 50;
+        private const int ProcessLogBufferFlushIntervalMs = 100;
+
+        /// <summary>
+        /// 流程日志缓冲区条目
+        /// </summary>
+        private sealed class ProcessLogBuffer
+        {
+            public readonly List<LogEntryWithTime> Entries = new();
+            public string OutputRootDirectory = string.Empty;
+            public DateTime LastAddTimeUtc = DateTime.MinValue;
+        }
+
+        private int _bufferSortOrderCounter;
 
         #endregion
 
@@ -99,6 +123,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     return;
                 }
 
+                Interlocked.Exchange(ref _isStopping, 0);
+                BackgroundThreadLog.IsShuttingDown = false;
                 _cts = new CancellationTokenSource();
                 _completedTaskCount = 0;
                 _failedTaskCount = 0;
@@ -112,51 +138,59 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
         /// <summary>
         /// 停止后台写入线程，处理完剩余任务后释放资源
+        /// 注意：完全同步执行，不使用多线程操作，避免关闭时的线程死锁
         /// </summary>
         public void Stop()
         {
+            if (Interlocked.Exchange(ref _isStopping, 1) == 1)
+                return;
+
+            Task? processingTaskToWait = null;
+            CancellationTokenSource? ctsToDispose = null;
+
+            // 先设置关闭标志，阻止后续所有日志调用，避免阻塞
+            BackgroundThreadLog.IsShuttingDown = true;
+
+            // 锁内仅做状态检查和必要的同步设置
             lock (_lock)
             {
                 if (!IsRunning)
                 {
-                    BackgroundThreadLog.Warning("日志后台线程未在运行，忽略停止请求");
+                    BackgroundThreadLog.IsShuttingDown = false;
+                    Interlocked.Exchange(ref _isStopping, 0);
                     return;
                 }
 
-                var stopStartTime = DateTime.Now;
-                BackgroundThreadLog.Info($"========== 开始停止日志后台线程 ==========");
-                BackgroundThreadLog.Info($"停止开始时间: {stopStartTime:yyyy-MM-dd HH:mm:ss.fff}");
-                BackgroundThreadLog.Info($"当前状态: 任务队列大小={PendingTaskCount}, 已完成={CompletedTaskCount}, 失败={FailedTaskCount}");
+                processingTaskToWait = _processingTask;
+                ctsToDispose = _cts;
 
                 _cts?.Cancel();
                 _signal.Release();
-
-                try
-                {
-                    BackgroundThreadLog.Info("等待处理线程结束...");
-                    _processingTask?.Wait(TimeSpan.FromSeconds(10));
-                    BackgroundThreadLog.Info("处理线程已结束");
-                }
-                catch (AggregateException ex)
-                {
-                    BackgroundThreadLog.Warning($"处理线程等待异常: {ex.Message}");
-                }
-
-                BackgroundThreadLog.Info($"排空剩余任务: 当前队列大小={PendingTaskCount}");
-                DrainRemainingTasks();
-                BackgroundThreadLog.Info($"排空完成: 队列大小={PendingTaskCount}");
-
-                _cts?.Dispose();
-                _cts = null;
-                _processingTask = null;
-
                 AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
 
-                var stopDuration = (DateTime.Now - stopStartTime).TotalMilliseconds;
-                BackgroundThreadLog.Info($"停止完成时间: {DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}, 耗时={stopDuration:F2}ms");
-                BackgroundThreadLog.Info($"最终统计: 已完成={CompletedTaskCount}, 失败={FailedTaskCount}");
-                BackgroundThreadLog.Info($"========== 日志后台线程已停止 ==========");
+                _cts = null;
+                _processingTask = null;
             }
+
+            // 同步等待处理线程结束
+            try
+            {
+                processingTaskToWait?.Wait(GetStopWaitTimeout());
+            }
+            catch (AggregateException) { }
+
+            // 同步刷盘缓冲区和排空队列
+            StopBufferTimer();
+            FlushAllProcessLogBuffers();
+            DrainRemainingTasks();
+
+            // 清理资源
+            ctsToDispose?.Dispose();
+        }
+
+        private static TimeSpan GetStopWaitTimeout()
+        {
+            return Debugger.IsAttached ? DebuggerStopWaitTimeout : StopWaitTimeout;
         }
 
         /// <summary>
@@ -177,7 +211,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         }
 
         /// <summary>
-        /// 提交文本日志写入任务
+        /// 提交文本日志写入任务。流程日志统一走缓冲区排序后批量写入，保证多源并发的时序正确性。
         /// </summary>
         public void EnqueueTextLogWrite(LogWriteRequest request)
         {
@@ -189,6 +223,20 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             {
                 BackgroundThreadLog.Warning("[TextLogWriter] 请求参数不完整，跳过");
                 return;
+            }
+
+            // 流程日志统一走缓冲区（生命周期条目除外），解决多源并发时序错乱
+            if (request.LogType == "流程日志" && request.StationName != "公共")
+            {
+                bool isLifecycle = request.Entries.Any(e =>
+                    e.Content?.Contains("-----打开") == true ||
+                    e.Content?.Contains("-----关闭") == true);
+
+                if (!isLifecycle)
+                {
+                    BufferProcessLogEntries(request);
+                    return;
+                }
             }
 
             var task = new TextLogWriteTask(request);
@@ -207,7 +255,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         {
             try
             {
-                var stationNames = GetAllStationNamesFromGlobalVariables();
+                var stationNames = LogElementNodeHelper.GetAllStationNamesFromGlobalVariables();
                 var now = DateTime.Now;
 
                 foreach (var station in stationNames)
@@ -290,35 +338,38 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         /// </summary>
         private void DrainRemainingTasks()
         {
-            var remaining = 0;
             while (_taskQueue.TryDequeue(out var task))
             {
-                remaining++;
                 try
                 {
-                    task.ExecuteAsync().Wait();
+                    task.ExecuteAsync().GetAwaiter().GetResult();
                     Interlocked.Increment(ref _completedTaskCount);
+                    if (task is TextLogWriteTask textTask)
+                    {
+                        Interlocked.Add(ref _pendingTextLogEntryCount, -textTask.EntryCount);
+                    }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     Interlocked.Increment(ref _failedTaskCount);
-                    BackgroundThreadLog.Error($"停止时处理剩余任务失败: {task.Description}", ex);
+                    if (task is TextLogWriteTask textTask)
+                    {
+                        Interlocked.Add(ref _pendingTextLogEntryCount, -textTask.EntryCount);
+                    }
                 }
-            }
-
-            if (remaining > 0)
-            {
-                BackgroundThreadLog.Info($"已处理剩余任务: {remaining}");
             }
         }
 
         /// <summary>
         /// 进程退出时的处理，尝试排空队列中的剩余任务
+        /// 注意：完全同步执行，不调用 BackgroundThreadLog，避免因 SGammaLog 阻塞导致死锁
         /// </summary>
         private void OnProcessExit(object? sender, EventArgs e)
         {
-            BackgroundThreadLog.Info($"========== 进程退出，尝试排空日志队列 ==========");
-            BackgroundThreadLog.Info($"当前队列大小: {PendingTaskCount}, 待写入条目数: {TotalPendingLogEntryCount}");
+            if (Interlocked.Exchange(ref _isStopping, 1) == 1)
+                return;
+
+            BackgroundThreadLog.IsShuttingDown = true;
 
             if (_processingTask != null && !_processingTask.IsCompleted)
             {
@@ -326,10 +377,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 _signal.Release();
             }
 
+            // 先刷盘缓冲区，再排空队列
+            StopBufferTimer();
+            FlushAllProcessLogBuffers();
             DrainRemainingTasks();
-
-            BackgroundThreadLog.Info($"队列排空完成，最终队列大小: {PendingTaskCount}");
-            BackgroundThreadLog.Info($"========== 进程退出处理完成 ==========");
         }
 
         /// <summary>
@@ -366,64 +417,159 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
         /// <summary>
         /// 缓存流程日志条目，检测到 -----End 时生成时间日志并入队写入
+        /// 按轮次分割批次：当一次刷盘批次中同时包含上一轮的 -----End 和下一轮的 -----Start 时，
+        /// 先处理上一轮（生成时间日志并清缓存），再处理下一轮，避免数据混淆
         /// </summary>
         internal void CacheProcessLogAndGenerateTimeLog(string stationName, string outputRootDirectory, List<LogEntryWithTime> entries)
         {
             lock (_cacheLock)
             {
-                if (!_processLogCache.TryGetValue(stationName, out var cache))
-                {
-                    cache = new List<TimeLogGenerator.CachedLogEntry>();
-                    _processLogCache[stationName] = cache;
-                }
+                // 按轮次分割批次：以 -----Start 为分界点，将一次批次拆分为多个独立轮次的条目组
+                var segments = SplitEntriesByRound(entries);
 
-                // 追加到缓存
-                foreach (var entry in entries)
+                foreach (var segment in segments)
                 {
-                    cache.Add(new TimeLogGenerator.CachedLogEntry
-                    {
-                        Time = entry.Time,
-                        Content = entry.Content ?? string.Empty
-                    });
-                }
-
-                // 检测 -----End，触发时间日志生成
-                var hasEnd = entries.Any(e => e.Content?.Contains("-----End") == true);
-                if (hasEnd)
-                {
-                    try
-                    {
-                        var cameraTriggers = ExtractCameraTriggers(stationName);
-                        var timeLogEntries = TimeLogGenerator.Generate(cache, stationName, cameraTriggers);
-                        var timeLogRequest = new LogWriteRequest
-                        {
-                            OutputRootDirectory = outputRootDirectory,
-                            StationName = stationName,
-                            LogType = "时间日志",
-                            Entries = timeLogEntries
-                        };
-                        var task = new TextLogWriteTask(timeLogRequest);
-                        _taskQueue.Enqueue(task);
-                        _signal.Release();
-                        BackgroundThreadLog.Info($"[TimeLogGenerator] 时间日志已生成并入队: 工位={stationName}, 缓存条目数={cache.Count}");
-                    }
-                    catch (Exception ex)
-                    {
-                        BackgroundThreadLog.Error($"[TimeLogGenerator] 生成时间日志异常: 工位={stationName}", ex);
-                    }
-                    finally
-                    {
-                        _processLogCache.Remove(stationName);
-                        ClearTriggerTracking(stationName);
-                    }
+                    ProcessSingleRoundEntries(stationName, outputRootDirectory, segment);
                 }
             }
         }
 
         /// <summary>
-        /// 从检测日志缓存中提取该工位各相机（检测名）的触发时间列表，供时间日志计算触发间隔
+        /// 将一次刷盘批次的条目按轮次分割：每个 -----Start 开启一个新轮次
+        /// 如果条目中没有 -----Start，则视为同一轮次
         /// </summary>
-        private Dictionary<string, List<DateTime>> ExtractCameraTriggers(string stationName)
+        private static List<List<LogEntryWithTime>> SplitEntriesByRound(List<LogEntryWithTime> entries)
+        {
+            var segments = new List<List<LogEntryWithTime>>();
+            var currentSegment = new List<LogEntryWithTime>();
+
+            foreach (var entry in entries)
+            {
+                var content = entry.Content ?? string.Empty;
+                var isStart = content.Contains("-----Start");
+
+                // 遇到新的 -----Start：结束当前段（非空时），开启新段
+                if (isStart && currentSegment.Count > 0)
+                {
+                    segments.Add(currentSegment);
+                    currentSegment = new List<LogEntryWithTime>();
+                }
+
+                currentSegment.Add(entry);
+            }
+
+            if (currentSegment.Count > 0)
+                segments.Add(currentSegment);
+
+            return segments;
+        }
+
+        /// <summary>
+        /// 处理单轮流程日志条目：追加到缓存，检测 -----End 时生成时间日志
+        /// </summary>
+        private void ProcessSingleRoundEntries(string stationName, string outputRootDirectory, List<LogEntryWithTime> entries)
+        {
+            if (!_processLogCache.TryGetValue(stationName, out var cache))
+            {
+                cache = new List<TimeLogGenerator.CachedLogEntry>();
+                _processLogCache[stationName] = cache;
+            }
+
+            var hasStart = entries.Any(e => e.Content?.Contains("-----Start") == true);
+            if (hasStart)
+            {
+                if (cache.Count > 0)
+                {
+                    BackgroundThreadLog.Warning($"[TimeLogGenerator] 检测到新Start但上一轮未End，清理旧流程缓存: 工位={stationName}, 旧条目数={cache.Count}");
+                    cache.Clear();
+                }
+            }
+
+            // 追加到缓存
+            foreach (var entry in entries)
+            {
+                cache.Add(new TimeLogGenerator.CachedLogEntry
+                {
+                    Time = entry.Time,
+                    Content = entry.Content ?? string.Empty
+                });
+            }
+
+            TrimProcessLogCacheIfNeeded(stationName, cache);
+
+            // 检测 -----End，触发时间日志生成
+            var hasEnd = entries.Any(e => e.Content?.Contains("-----End") == true);
+            if (hasEnd)
+            {
+                try
+                {
+                    // 使用当前轮次的时间范围过滤触发时间，避免拾取下一轮的触发事件
+                    var roundStartTime = cache.Count > 0 ? cache.Min(e => e.Time) : DateTime.MinValue;
+                    var roundEndTime = cache.Count > 0 ? cache.Max(e => e.Time) : DateTime.MaxValue;
+                    var cameraTriggers = ExtractCameraTriggers(stationName, roundStartTime, roundEndTime);
+                    var timeLogEntries = TimeLogGenerator.Generate(cache, stationName, cameraTriggers);
+                    var timeLogRequest = new LogWriteRequest
+                    {
+                        OutputRootDirectory = outputRootDirectory,
+                        StationName = stationName,
+                        LogType = "时间日志",
+                        Entries = timeLogEntries
+                    };
+                    var task = new TextLogWriteTask(timeLogRequest);
+                    _taskQueue.Enqueue(task);
+                    _signal.Release();
+                    BackgroundThreadLog.Info($"[TimeLogGenerator] 时间日志已生成并入队: 工位={stationName}, 缓存条目数={cache.Count}");
+                }
+                catch (Exception ex)
+                {
+                    BackgroundThreadLog.Error($"[TimeLogGenerator] 生成时间日志异常: 工位={stationName}", ex);
+                }
+                finally
+                {
+                    _processLogCache.Remove(stationName);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 限制单工位流程日志缓存容量，避免缺失End时缓存无限增长。
+        /// </summary>
+        private static void TrimProcessLogCacheIfNeeded(string stationName, List<TimeLogGenerator.CachedLogEntry> cache)
+        {
+            if (cache.Count <= MaxProcessLogCacheEntriesPerStation)
+                return;
+
+            var removeCount = cache.Count - MaxProcessLogCacheEntriesPerStation;
+            cache.RemoveRange(0, removeCount);
+            BackgroundThreadLog.Warning($"[TimeLogGenerator] 流程日志缓存超过上限，已丢弃最旧条目: 工位={stationName}, 丢弃={removeCount}, 保留={cache.Count}");
+        }
+
+        /// <summary>
+        /// 清空流程日志缓存（用于测试或异常恢复），同时清除触发去重记录、触发日志状态、检测日志缓存和流程日志缓冲区
+        /// </summary>
+        public void ClearLogCache()
+        {
+            lock (_cacheLock)
+            {
+                _processLogCache.Clear();
+                _triggerLogState.Clear();
+                _detectionLogCache.Clear();
+            }
+
+            lock (_processLogBufferLock)
+            {
+                _processLogBuffers.Clear();
+                _bufferSortOrderCounter = 0;
+            }
+
+            BackgroundThreadLog.Info("[LogWriteManager] 流程日志、检测日志缓存及缓冲区已清空");
+        }
+
+        /// <summary>
+        /// 从检测日志缓存中提取该工位各相机（检测名）的触发时间列表，供时间日志计算触发间隔
+        /// 仅提取指定时间范围内的触发事件，避免拾取相邻轮次的触发数据
+        /// </summary>
+        private Dictionary<string, List<DateTime>> ExtractCameraTriggers(string stationName, DateTime roundStart, DateTime roundEnd)
         {
             var result = new Dictionary<string, List<DateTime>>();
             if (_detectionLogCache.TryGetValue(stationName, out var byDetection))
@@ -431,7 +577,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 foreach (var kvp in byDetection)
                 {
                     var triggers = kvp.Value
-                        .Where(e => e.Type == DetectionEventType.Trigger)
+                        .Where(e => e.Type == DetectionEventType.Trigger && e.Time >= roundStart && e.Time <= roundEnd)
                         .Select(e => e.Time)
                         .Distinct()
                         .OrderBy(t => t)
@@ -444,29 +590,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         }
 
         /// <summary>
-        /// 尝试标记相机已写入触发 first，返回 true 表示首次写入（应执行写入），false 表示已被其他阶段写入
+        /// 清除工位的触发日志状态（周期结束时调用）
         /// </summary>
-        internal bool TryMarkTriggerFirst(string station, string camera)
+        public void ClearTriggerTracking(string station)
         {
             lock (_cacheLock)
             {
-                if (!_triggerFirstWritten.TryGetValue(station, out var set))
-                {
-                    set = new HashSet<string>();
-                    _triggerFirstWritten[station] = set;
-                }
-                return set.Add(camera);
-            }
-        }
-
-        /// <summary>
-        /// 清除工位的触发去重记录和触发日志状态（周期结束时调用）
-        /// </summary>
-        private void ClearTriggerTracking(string station)
-        {
-            lock (_cacheLock)
-            {
-                _triggerFirstWritten.Remove(station);
                 var keysToRemove = _triggerLogState.Keys.Where(k => k.Item1 == station).ToList();
                 foreach (var key in keysToRemove)
                     _triggerLogState.Remove(key);
@@ -474,7 +603,19 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         }
 
         /// <summary>
-        /// 将检测相关条目写入流程日志文件（后台线程处理时由 CacheProcessLogAndGenerateTimeLog 统一缓存）
+        /// 清除指定工位和检测名的触发日志状态（单相机重置时调用）
+        /// </summary>
+        public void ClearTriggerTracking(string station, string detection)
+        {
+            lock (_cacheLock)
+            {
+                var key = (station, detection);
+                _triggerLogState.Remove(key);
+            }
+        }
+
+        /// <summary>
+        /// 将检测相关条目加入流程日志缓冲区（委托 EnqueueTextLogWrite 统一走缓冲）
         /// </summary>
         internal void EnqueueDetectionProcessLog(string stationName, string cameraName, string content, DateTime time)
         {
@@ -489,6 +630,183 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 }
             };
             EnqueueTextLogWrite(request);
+        }
+
+        /// <summary>
+        /// 将流程日志条目加入缓冲区（按工位分组，滑动窗口排序后批量写入）
+        /// </summary>
+        private void BufferProcessLogEntries(LogWriteRequest request)
+        {
+            if (request.Entries == null || request.Entries.Count == 0)
+                return;
+
+            var stationName = request.StationName;
+            var outputRoot = request.OutputRootDirectory;
+            var utcNow = DateTime.UtcNow;
+            var entryCount = request.Entries.Count;
+            string? flushStation = null;
+
+            lock (_processLogBufferLock)
+            {
+                if (!_processLogBuffers.TryGetValue(stationName, out var buffer))
+                {
+                    buffer = new ProcessLogBuffer { OutputRootDirectory = outputRoot };
+                    _processLogBuffers[stationName] = buffer;
+                }
+
+                foreach (var entry in request.Entries)
+                {
+                    if (entry == null || string.IsNullOrWhiteSpace(entry.Content))
+                        continue;
+
+                    var normalized = LogFileHelper.NormalizeTextContent(entry.Content);
+                    buffer.Entries.Add(new LogEntryWithTime(entry.TimeValue, normalized, entry.SkipTimeStamp)
+                    {
+                        SortOrder = Interlocked.Increment(ref _bufferSortOrderCounter)
+                    });
+                }
+
+                buffer.LastAddTimeUtc = utcNow;
+
+                if (buffer.Entries.Count >= ProcessLogBufferMaxSize)
+                {
+                    flushStation = stationName;
+                }
+            }
+
+            // 更新待写入计数（用于阈值告警）
+            Interlocked.Add(ref _pendingTextLogEntryCount, entryCount);
+            CheckBufferEntryCountThreshold();
+
+            if (flushStation != null)
+                FlushProcessLogBuffer(flushStation);
+
+            EnsureBufferTimerStarted();
+        }
+
+        /// <summary>
+        /// 确保缓冲区定时器已启动（幂等）
+        /// </summary>
+        private void EnsureBufferTimerStarted()
+        {
+            if (_processLogBufferTimer == null)
+            {
+                lock (_processLogBufferLock)
+                {
+                    if (_processLogBufferTimer == null)
+                    {
+                        _processLogBufferTimer = new System.Threading.Timer(
+                            OnProcessLogBufferTimer, null,
+                            ProcessLogBufferFlushIntervalMs,
+                            ProcessLogBufferFlushIntervalMs);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 定时器回调：遍历所有缓冲区，将超时未刷新的缓冲区刷盘
+        /// </summary>
+        private void OnProcessLogBufferTimer(object? state)
+        {
+            var utcNow = DateTime.UtcNow;
+            var stationsToFlush = new List<string>();
+
+            lock (_processLogBufferLock)
+            {
+                foreach (var kvp in _processLogBuffers)
+                {
+                    if (kvp.Value.Entries.Count > 0 &&
+                        (utcNow - kvp.Value.LastAddTimeUtc).TotalMilliseconds >= ProcessLogBufferFlushIntervalMs)
+                    {
+                        stationsToFlush.Add(kvp.Key);
+                    }
+                }
+            }
+
+            foreach (var station in stationsToFlush)
+            {
+                FlushProcessLogBuffer(station);
+            }
+        }
+
+        /// <summary>
+        /// 刷盘指定工位的缓冲区：排序 → 封装为单次写入任务 → 入队
+        /// </summary>
+        private void FlushProcessLogBuffer(string stationName)
+        {
+            List<LogEntryWithTime> entries;
+            string outputRootDirectory;
+
+            lock (_processLogBufferLock)
+            {
+                if (!_processLogBuffers.TryGetValue(stationName, out var buffer) || buffer.Entries.Count == 0)
+                    return;
+
+                // 按时间戳排序（同时间戳按入队顺序稳定排序）
+                entries = buffer.Entries
+                    .OrderBy(e => e.Time)
+                    .ThenBy(e => e.SortOrder)
+                    .ToList();
+                outputRootDirectory = buffer.OutputRootDirectory;
+                buffer.Entries.Clear();
+                _processLogBuffers.Remove(stationName);
+            }
+
+            if (entries.Count == 0)
+                return;
+
+            var request = new LogWriteRequest
+            {
+                OutputRootDirectory = outputRootDirectory,
+                StationName = stationName,
+                LogType = "流程日志",
+                Entries = entries.Select(e => new LogEntry
+                {
+                    TimeValue = e.Time,
+                    Content = e.Content,
+                    SkipTimeStamp = e.SkipTimeStamp
+                }).ToList()
+            };
+
+            // 直接入队 TextLogWriteTask，绕过 EnqueueTextLogWrite 的缓冲拦截
+            // 注意：条目已在 BufferProcessLogEntries 中计入 _pendingTextLogEntryCount，此处不重复计数
+            var task = new TextLogWriteTask(request);
+            _taskQueue.Enqueue(task);
+            _signal.Release();
+
+            BackgroundThreadLog.Info($"[ProcessLogBuffer] 缓冲区刷盘: 工位={stationName}, 条目数={entries.Count}");
+        }
+
+        /// <summary>
+        /// 刷新所有工位的缓冲区（停止/结束时调用）
+        /// </summary>
+        private void FlushAllProcessLogBuffers()
+        {
+            List<string> stations;
+
+            lock (_processLogBufferLock)
+            {
+                stations = _processLogBuffers.Keys.ToList();
+            }
+
+            foreach (var station in stations)
+            {
+                FlushProcessLogBuffer(station);
+            }
+        }
+
+        /// <summary>
+        /// 停止缓冲区定时器
+        /// </summary>
+        private void StopBufferTimer()
+        {
+            var timer = Interlocked.Exchange(ref _processLogBufferTimer, null);
+            if (timer != null)
+            {
+                timer.Change(Timeout.Infinite, Timeout.Infinite);
+                timer.Dispose();
+            }
         }
 
         /// <summary>
@@ -512,6 +830,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     byDetection[ctx.DetectionName] = list;
                 }
                 list.AddRange(events);
+                if (list.Count > MaxDetectionEventsPerDetection)
+                {
+                    var removeCount = list.Count - MaxDetectionEventsPerDetection;
+                    list.RemoveRange(0, removeCount);
+                    BackgroundThreadLog.Warning($"[DetectionLogGenerator] 检测事件缓存超过上限，已丢弃最旧事件: 工位={ctx.StationName}, 检测={ctx.DetectionName}, 丢弃={removeCount}, 保留={list.Count}");
+                }
             }
         }
 

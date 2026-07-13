@@ -36,11 +36,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             if (entries == null || entries.Count == 0)
                 return new List<LogEntry>();
 
+            var start = DateTime.Now;
             var tp = ExtractTimePoints(entries);
-            var endTime = entries.FirstOrDefault(e => e.Content?.Contains("-----End") == true)?.Time ?? DateTime.Now;
             var startContent = BuildStartContent(entries);
+            var triggerIntervals = CalcTriggerIntervals(cameraTriggers ?? new Dictionary<string, List<DateTime>>());
 
-            return BuildTimeLogContent(tp, startContent, endTime);
+            return BuildTimeLogContent(tp, startContent, start, triggerIntervals);
         }
 
         #endregion
@@ -60,7 +61,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 var content = entry.Content ?? string.Empty;
 
                 // 收到开始信号（排除"重置"和"结束"）
-                if (content.Contains("开始信号") && !content.Contains("结束") && !content.Contains("重置"))
+                if (content.Contains("收到开始信号") && !content.Contains("结束") && !content.Contains("重置"))
                     collection.ReceiveStartSignalTime = entry.Time;
 
                 // 重置开始信号
@@ -68,7 +69,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     collection.ResetStartSignalTime = entry.Time;
 
                 // 收到结束信号（排除"重置"）
-                if (content.Contains("结束信号") && !content.Contains("重置"))
+                if (content.Contains("收到结束信号") && !content.Contains("重置"))
                     collection.ReceiveEndSignalTime = entry.Time;
 
                 // 重置结束信号
@@ -100,7 +101,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     collection.GradeEndTime = entry.Time;
 
                 // -----End
-                if (content.Contains("End"))
+                if (content.Contains("-----End"))
                     collection.End = entry.Time;
 
                 // <相机x>触发first
@@ -118,13 +119,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 if (match.Success)
                     collection.CameraDetectLast[match.Groups[1].Value] = entry.Time;
 
-                // <相机x>汇总结束（用于检测流程的汇总队列时间）
-                match = Regex.Match(content, @"<([^>]+)>汇总结束");
+                // <相机x>汇总队列（用于检测流程的汇总队列时间）
+                match = Regex.Match(content, @"<([^>]+)>汇总队列");
                 if (match.Success)
                 {
                     var camera = match.Groups[1].Value;
-                    if (!collection.CameraDetectLast.ContainsKey(camera))
-                        collection.CameraDetectLast[camera] = entry.Time;
+                    if (!collection.CameraSummaryQueueTime.ContainsKey(camera))
+                        collection.CameraSummaryQueueTime[camera] = entry.Time;
                 }
             }
 
@@ -173,7 +174,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         #region 触发间隔计算
 
         /// <summary>
-        /// 从当前周期各相机的触发时间列表计算触发间隔（毫秒），保留参数兼容但当前格式不再输出
+        /// 从当前周期各相机的触发时间列表计算触发间隔（毫秒）
         /// </summary>
         private static Dictionary<string, List<double>> CalcTriggerIntervals(Dictionary<string, List<DateTime>> cameraTriggers)
         {
@@ -202,7 +203,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         /// 根据提取的时间点计算并构建时间日志内容
         /// 【机构】CT / 【软件】耗时 / 【检测】CT
         /// </summary>
-        private static List<LogEntry> BuildTimeLogContent(TimePointCollection tp, string startContent, DateTime time)
+        private static List<LogEntry> BuildTimeLogContent(TimePointCollection tp, string startContent, DateTime time, Dictionary<string, List<double>> triggerIntervals)
         {
             var logs = new List<LogEntry>();
 
@@ -250,9 +251,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 // 触发开始 → 汇总队列（检测CT）
                 foreach (var camera in tp.CameraDetectLast.Keys)
                 {
-                    if (tp.CameraTriggerFirst.TryGetValue(camera, out var triggerFirst))
+                    if (tp.CameraTriggerFirst.TryGetValue(camera, out var triggerFirst)
+                        && tp.CameraSummaryQueueTime.TryGetValue(camera, out var summaryQueueTime))
                     {
-                        logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 触发开始 → 汇总队列：{FormatIntervalValue(CalcInterval(triggerFirst, tp.CameraDetectLast[camera]))}\t\t|\t检测CT" , SkipTimeStamp = true });
+                        logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 触发开始 → 汇总队列：{FormatIntervalValue(CalcInterval(triggerFirst, summaryQueueTime))}\t\t|\t检测CT" , SkipTimeStamp = true });
+                    }
+                    else
+                    {
+                        logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 触发开始 → 汇总队列：N/A\t\t|\t检测CT" , SkipTimeStamp = true });
                     }
                 }
 
@@ -262,15 +268,33 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 // 触发结束 → 汇总队列（检测耽误机构CT）
                 foreach (var camera in tp.CameraDetectLast.Keys)
                 {
-                    if (tp.CameraTriggerLast.TryGetValue(camera, out var triggerLast))
+                    if (tp.CameraTriggerLast.TryGetValue(camera, out var triggerLast)
+                        && tp.CameraSummaryQueueTime.TryGetValue(camera, out var summaryQueueTime))
                     {
-                        logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 触发结束 → 汇总队列：{FormatIntervalValue(CalcInterval(triggerLast, tp.CameraDetectLast[camera]))}\t\t|\t检测耽误机构CT" , SkipTimeStamp = true });
+                        logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 触发结束 → 汇总队列：{FormatIntervalValue(CalcInterval(triggerLast, summaryQueueTime))}\t\t|\t检测耽误机构CT" , SkipTimeStamp = true });
+                    }
+                    else
+                    {
+                        logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 触发结束 → 汇总队列：N/A\t\t|\t检测耽误机构CT" , SkipTimeStamp = true });
                     }
                 }
+
+                //foreach (var kvp in triggerIntervals)
+                //{
+                //    if (kvp.Value.Count == 0)
+                //        continue;
+
+                //    var intervals = string.Join("、", kvp.Value.Select(v => $"{v:F1}毫秒"));
+                //    logs.Add(new LogEntry { TimeValue = time, Content = $"<{kvp.Key}> 触发间隔：{intervals}", SkipTimeStamp = true });
+                //}
             }
 
+            // 总耗时
+            logs.Add(new LogEntry { TimeValue = time, Content = "\n【总】", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"开始信号 → 完成信号：{FormatInterval(tp.ReceiveStartSignalTime, tp.End)}", SkipTimeStamp = true });
+
             // -----End
-            logs.Add(new LogEntry { TimeValue = time, Content = "\n-----End" , SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = DateTime.Now, Content = "\n-----End"  });
 
             return logs;
         }
@@ -372,6 +396,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
             /// <summary>各相机检测Last时间（汇总队列）</summary>
             public Dictionary<string, DateTime> CameraDetectLast { get; } = [];
+
+            /// <summary>各相机汇总队列时间</summary>
+            public Dictionary<string, DateTime> CameraSummaryQueueTime { get; } = [];
         }
 
         #endregion

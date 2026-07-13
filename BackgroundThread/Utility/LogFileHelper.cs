@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 {
@@ -53,7 +54,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
             var last = fileWithIndex.Last();
             var lastInfo = new FileInfo(last.File);
-            if (lastInfo.Exists && lastInfo.Length > MaxFileSize)
+            if (lastInfo.Exists && lastInfo.Length >= MaxFileSize)
             {
                 var nextIndex = last.Index + 1;
                 return Path.Combine(directory, $"{fileNameWithoutExt}-{nextIndex:D3}{ext}");
@@ -83,7 +84,37 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     builder.AppendLine(FormatLogEntry(entry));
                 }
             }
-            File.AppendAllText(filePath, builder.ToString(), Encoding.UTF8);
+            AppendAllTextWithRetry(filePath, builder.ToString());
+        }
+
+        /// <summary>
+        /// 带有限重试的文本追加写入，降低文件短暂占用或杀毒扫描导致的偶发写入失败概率。
+        /// </summary>
+        private static void AppendAllTextWithRetry(string filePath, string content)
+        {
+            const int maxAttempts = 3;
+            var delayMs = 50;
+
+            for (var attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                try
+                {
+                    File.AppendAllText(filePath, content, Encoding.UTF8);
+                    return;
+                }
+                catch (IOException ex) when (attempt < maxAttempts)
+                {
+                    BackgroundThreadLog.Warning($"[TextLogWriter] 文件写入失败，准备重试({attempt}/{maxAttempts}): {filePath}, {ex.Message}");
+                    Thread.Sleep(delayMs);
+                    delayMs *= 2;
+                }
+                catch (UnauthorizedAccessException ex) when (attempt < maxAttempts)
+                {
+                    BackgroundThreadLog.Warning($"[TextLogWriter] 文件访问被拒绝，准备重试({attempt}/{maxAttempts}): {filePath}, {ex.Message}");
+                    Thread.Sleep(delayMs);
+                    delayMs *= 2;
+                }
+            }
         }
 
         /// <summary>

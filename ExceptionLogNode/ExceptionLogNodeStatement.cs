@@ -129,8 +129,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 return LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
             }
-            catch
+            catch (System.Exception ex)
             {
+                LogHelper.Warning($"异常日志解析工位失败: {ex.Message}");
                 return "默认工位";
             }
         }
@@ -150,8 +151,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 if (processType.HasValue)
                     return processType.Value;
             }
-            catch
+            catch (System.Exception ex)
             {
+                LogHelper.Warning($"异常日志解析流程类型失败: {ex.Message}");
             }
             // 默认按开始流程处理
             return ProcessType.Start;
@@ -160,6 +162,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 在当前流程子树内统计同类型异常节点数量，确定当前节点的次序索引
         /// 仅遍历当前任务树（流程）内的节点，不跨流程统计
+        /// 在第二个异常节点到第三个异常节点之间，允许匹配1个警告节点参与索引计算
+        /// 以解决B类型流程使用警告节点替代异常节点打印触发异常导致的索引错乱
         /// </summary>
         private int CalculateCurrentIndexInCurrentProcess(ProcessType processType)
         {
@@ -169,13 +173,27 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 dynamic taskTree = workflowDesigner.GetTaskTree(ElementNode);
 
                 var sameTypeNodes = new List<AElementNode>();
+                bool warningNodeAdded = false;
+                int exceptionNodeCount = 0;
+
                 taskTree.Preorder(new Func<AElementNode, bool>(r =>
                 {
                     if (r == null)
                         return true;
 
                     if (!string.IsNullOrWhiteSpace(AlgElementNode.NodeType) && r.NodeType == AlgElementNode.NodeType)
+                    {
                         sameTypeNodes.Add(r);
+                        exceptionNodeCount++;
+                    }
+                    else if (r.NodeType == WarningLogNode.StrNodeType
+                             && exceptionNodeCount >= 2
+                             && exceptionNodeCount < 3
+                             && !warningNodeAdded)
+                    {
+                        sameTypeNodes.Add(r);
+                        warningNodeAdded = true;
+                    }
 
                     return true;
                 }));
@@ -184,11 +202,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 if (index < 0)
                     index = 0;
 
-                LogHelper.Debug($"异常节点 流程类型={processType}, 同类型数量={sameTypeNodes.Count}, 当前索引={index}");
+                LogHelper.Debug($"异常节点 流程类型={processType}, 同类型数量={sameTypeNodes.Count}, 当前索引={index}, 已含警告节点={warningNodeAdded}");
                 return index;
             }
-            catch
+            catch (System.Exception ex)
             {
+                LogHelper.Warning($"异常日志计算节点索引失败: {ex.Message}");
                 return 0;
             }
         }
@@ -210,17 +229,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
             // 需要追加异常信息时，读取文本变量内容并以（文本内容）格式追加
             string logContent;
-            if (LogElementNodeHelper.NeedAppendExceptionInfo(template))
-            {
-                string exceptionInfo = ResolveExceptionInfo();
-                logContent = string.IsNullOrWhiteSpace(exceptionInfo)
-                    ? baseContent
-                    : $"{baseContent}（{exceptionInfo}）";
-            }
-            else
-            {
-                logContent = baseContent;
-            }
+
+            string exceptionInfo = ResolveExceptionInfo();
+            logContent = string.IsNullOrWhiteSpace(exceptionInfo)
+                ? baseContent
+                : $"{baseContent}（{exceptionInfo}）";
 
             // 同步节点名称为模板显示名
             string templateName = template.GetChineseName();
@@ -275,8 +288,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     }
                 }
             }
-            catch
+            catch (System.Exception ex)
             {
+                LogHelper.Warning($"异常日志读取异常信息变量失败: RefId={infoVar.RefId}, {ex.Message}");
             }
 
             return string.Empty;

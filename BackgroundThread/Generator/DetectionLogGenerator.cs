@@ -334,7 +334,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
         private static string FormatTime(DateTime time)
         {
-            return $"【{time.Hour}时{time.Minute}分{time.Second}秒{time.Millisecond}毫秒】";
+            return $"【{time:HH时mm分ss秒fff毫秒}】";
         }
 
         #endregion
