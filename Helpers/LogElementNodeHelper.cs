@@ -1,9 +1,10 @@
+using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.Language;
-using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread;
-using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
 using Samsun.SGamma.SDK;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -227,6 +228,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 ExceptionLogTemplateContent.StartSignal4,
                 ExceptionLogTemplateContent.EndSignal3,
                 ExceptionLogTemplateContent.EndSignal4,
+                ExceptionLogTemplateContent.ContinuousTriggerException,
                 ExceptionLogTemplateContent.TriggerException,
                 ExceptionLogTemplateContent.SummaryException,
                 ExceptionLogTemplateContent.MesException,
@@ -252,6 +254,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 {
                     ExceptionLogTemplateContent.EndSignal3,
                     ExceptionLogTemplateContent.EndSignal4,
+                    ExceptionLogTemplateContent.ContinuousTriggerException,
                     ExceptionLogTemplateContent.TriggerException,
                     ExceptionLogTemplateContent.SummaryException,
                     ExceptionLogTemplateContent.MesException,
@@ -274,10 +277,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 ExceptionLogTemplateContent.StartSignal4 => "错误：上一轮还没完毕（仅运行到结束信号），无法执行开始信号！",
                 ExceptionLogTemplateContent.EndSignal3 => "错误：本轮没有收到开始信号，无法执行结束信号！",
                 ExceptionLogTemplateContent.EndSignal4 => "错误：重复收到结束信号！",
-                ExceptionLogTemplateContent.TriggerException => "异常：触发异常！！！",
-                ExceptionLogTemplateContent.SummaryException => "错误：汇总异常！",
-                ExceptionLogTemplateContent.MesException => "错误：Mes异常！",
-                ExceptionLogTemplateContent.GradeException => "错误：分档异常！",
+                ExceptionLogTemplateContent.ContinuousTriggerException => "异常：连续触发异常！",
+                ExceptionLogTemplateContent.TriggerException => "异常：触发异常！",
+                ExceptionLogTemplateContent.SummaryException => "异常：汇总异常！",
+                ExceptionLogTemplateContent.MesException => "异常：Mes异常！",
+                ExceptionLogTemplateContent.GradeException => "异常：分档异常！",
                 _ => string.Empty,
             };
         }
@@ -396,6 +400,68 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             }
 
             return new List<string>();
+        }
+
+        #endregion
+
+        #region 公共工具方法
+
+        /// <summary>
+        /// 日志根目录常量
+        /// </summary>
+        public const string LogRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志";
+
+        /// <summary>
+        /// 在资源管理器中打开日志目录
+        /// </summary>
+        public static void OpenLogDirectory()
+        {
+            string todayDir = Path.Combine(LogRootDirectory, DateTime.Now.ToString("yyyy年MM月dd日"));
+            try
+            {
+                Directory.CreateDirectory(todayDir);
+                Process.Start(new ProcessStartInfo("explorer.exe", todayDir)
+                {
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error($"打开日志目录失败: {todayDir}", ex);
+            }
+        }
+
+        /// <summary>
+        /// 根据变量引用 ID 解析显示名称
+        /// 依次查询全局变量、系统变量、节点输出变量
+        /// </summary>
+        public static string ResolveVariableDisplayName(string refId)
+        {
+            try
+            {
+                var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+                var globalVb = globalVbManager.Get(refId);
+                if (globalVb != null)
+                    return $"全局变量.{globalVb.Name}";
+
+                var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
+                var systemVb = systemVbManager.GetVariableDefineById(refId);
+                if (systemVb != null)
+                    return $"系统变量.{systemVb.Name}";
+
+                var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+                var elementNode = designer.GetVariableElementNode(refId);
+                if (elementNode != null)
+                {
+                    var vd = elementNode.OutputDefines?.FirstOrDefault(r => r.Id == refId);
+                    if (vd != null)
+                        return $"{elementNode.Name}.{vd.Name}";
+                }
+            }
+            catch
+            {
+            }
+            return "未知变量";
         }
 
         #endregion

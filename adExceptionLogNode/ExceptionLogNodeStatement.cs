@@ -9,7 +9,6 @@ using Samsun.SGamma.SDK;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Windows;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 {
@@ -162,7 +161,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 在当前流程子树内统计同类型异常节点数量，确定当前节点的次序索引
         /// 仅遍历当前任务树（流程）内的节点，不跨流程统计
-        /// 在第二个异常节点到第三个异常节点之间，允许匹配1个警告节点参与索引计算
+        /// 在第三个异常节点到第四个异常节点之间，允许匹配1个警告节点参与索引计算
         /// 以解决B类型流程使用警告节点替代异常节点打印触发异常导致的索引错乱
         /// </summary>
         private int CalculateCurrentIndexInCurrentProcess(ProcessType processType)
@@ -187,8 +186,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         exceptionNodeCount++;
                     }
                     else if (r.NodeType == WarningLogNode.StrNodeType
-                             && exceptionNodeCount >= 2
-                             && exceptionNodeCount < 3
+                             && exceptionNodeCount >= 3
+                             && exceptionNodeCount < 4
                              && !warningNodeAdded)
                     {
                         sameTypeNodes.Add(r);

@@ -12,8 +12,6 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 {
@@ -27,6 +25,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private CancellationTokenSource cancellation = new CancellationTokenSource();
         private StringBuilder outputMessage = new StringBuilder();
         private int triggeredState;
+        private bool _continuousExceptionAlarm;
 
         /// <summary>
         /// 阶段开始时间记录：(工位名, 阶段标识) → 开始时间
@@ -126,6 +125,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             outputMessage.Clear();
             triggeredState = 1;
+            _continuousExceptionAlarm = false;
         }
 
         /// <summary>
@@ -364,13 +364,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// </summary>
         private void CheckTriggerExceptionMonitor()
         {
-            var inputs = AlgElementNode.Inputs;
-            if (inputs == null || !inputs.TriggerMonitorEnabled)
+            if (StartUp.ParamModel == null || !StartUp.ParamModel.TriggerMonitorEnabled)
                 return;
 
             var stationName = AlgElementNode.Inputs?.ToolName ?? "未知工位";
-            int totalRounds = inputs.TriggerMonitorTotalRounds > 0 ? inputs.TriggerMonitorTotalRounds : 5;
-            int threshold = inputs.TriggerMonitorExceptionThreshold > 0 ? inputs.TriggerMonitorExceptionThreshold : 3;
+            int totalRounds = StartUp.ParamModel.TriggerMonitorTotalRounds > 0 ? StartUp.ParamModel.TriggerMonitorTotalRounds : 5;
+            int threshold = StartUp.ParamModel.TriggerMonitorExceptionThreshold > 0 ? StartUp.ParamModel.TriggerMonitorExceptionThreshold : 3;
 
             // 当前轮是否异常（2=多触发, 3=漏触发）
             bool isException = triggeredState != 1;
@@ -398,35 +397,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             }
 
             LogHelper.Warning($"[触发异常监控] 工位={stationName}, 本轮={(isException ? "异常" : "正常")}, 窗口大小={totalRounds}, 窗口内异常={windowExceptionCount}, 阈值={threshold}");
-
-            if (shouldStop)
-            {
-                string exceptionContent = $"错误：{totalRounds}轮监控窗口内触发异常{windowExceptionCount}次（阈值{threshold}次），自动停机！";
-
-                // 写入异常日志
-                var entries = new List<LogEntry>
-                {
-                    new LogEntry { TimeValue = DateTime.Now, Content = exceptionContent }
-                };
-                var logRequest = new LogWriteRequest
-                {
-                    OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
-                    StationName = stationName,
-                    LogType = "异常日志",
-                    Entries = entries
-                };
-                LogWriteManager.Instance.EnqueueTextLogWrite(logRequest);
-
-                outputMessage.Append(exceptionContent);
-
-                // 清空窗口（避免重复停机）
-                lock (_triggerExceptionLock)
-                {
-                    _triggerExceptionWindows[stationName].Clear();
-                }
-
-                TipExtension.Error($"错误：{totalRounds}轮监控窗口内触发异常{windowExceptionCount}次（阈值{threshold}次），请停机检查！");
-            }
         }
 
         #endregion
@@ -578,7 +548,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
             if (elapsedMs > timeoutMs)
             {
-                string warningContent = $"警告：{phaseName}阶段超时！耗时{elapsedMs:F0}ms，超时阈值{timeoutMs}ms";
+                string warningContent = $"\n警告：{phaseName}阶段超时！（{elapsedMs:F0}ms）";
                 SubmitWarningLog(station, warningContent, endTime);
             }
         }
@@ -625,7 +595,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private void AssignOutputs()
         {
             Assign(1, new SwBooleanVariableValue(triggeredState == 1 ? true : false));
-            Assign(2, new SwTextVariableValue(outputMessage.ToString()));
+            Assign(2, new SwBooleanVariableValue(_continuousExceptionAlarm));
+            Assign(3, new SwTextVariableValue(outputMessage.ToString()));
         }
 
         #endregion

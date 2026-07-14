@@ -1,14 +1,12 @@
 using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
+using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System;
-using System.Diagnostics;
-using System.IO;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -76,28 +74,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
 
         private void BtnOpenLogDir_Click(object sender, RoutedEventArgs e)
         {
-            OpenLogDirectory();
-        }
-
-        private static void OpenLogDirectory()
-        {
-            var logRoot = @"D:\SAMSUN-Log\SGamma标准日志";
-            string todayDir = Path.Combine(logRoot, DateTime.Now.ToString("yyyy年MM月dd日"));
-
-            try
-            {
-                // 自动创建：目录已存在则跳过，不存在则递归创建
-                Directory.CreateDirectory(todayDir);
-
-                Process.Start(new ProcessStartInfo("explorer.exe", todayDir)
-                {
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                TipExtension.Error($"打开日志目录失败: {todayDir}\n{ex.Message}");
-            }
+            LogElementNodeHelper.OpenLogDirectory();
         }
 
         private void BtnConfirm_Click(object sender, RoutedEventArgs e)

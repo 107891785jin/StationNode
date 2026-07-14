@@ -26,6 +26,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
             {
                 new VariableDefine("执行状态", EnumVariableType.Boolean),
                 new VariableDefine("触发状态", EnumVariableType.Boolean ),
+                new VariableDefine("连续触发异常", EnumVariableType.Boolean ),
                 new VariableDefine("输出文本", EnumVariableType.Text)
             };
         }

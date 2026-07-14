@@ -41,55 +41,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Update="ProcessLogNode\WinProcessNode.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Update="WarningLogNode\WinWarningNode.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Update="ExceptionLogNode\WinExceptionNode.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Update="DetectionLogNode\WinDetectionNode.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Update="StationParameterNode\WinStationParameter.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Update="Views\LogParamView.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Page Update="ProcessLogNode\WinProcessNode.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Update="WarningLogNode\WinWarningNode.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Update="ExceptionLogNode\WinExceptionNode.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Update="DetectionLogNode\WinDetectionNode.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Update="StationParameterNode\WinStationParameter.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Update="Views\LogParamView.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Resource Include="Resources\Icons.xaml" />
   </ItemGroup>
 
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition=" '$(SkipXCopyPostBuild)' != 'true' ">
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
     <Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;D:\SGamma\SGamma_V3.2.0_20260609103746\bin\&quot; /Y" />
   </Target>
 </Project>

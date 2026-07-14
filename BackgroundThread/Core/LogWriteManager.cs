@@ -1109,42 +1109,5 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         }
 
         #endregion
-
-        #region 私有方法 - 全局变量提取
-
-        /// <summary>
-        /// 从所有全局变量中提取全部工位名称，自动去重
-        /// </summary>
-        private static List<string> GetAllStationNamesFromGlobalVariables()
-        {
-            var stationSet = new HashSet<string>();
-
-            try
-            {
-                var globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var allGlobalVars = globalVariableManager.GlobalVariableDefines;
-
-                foreach (var item in allGlobalVars)
-                {
-                    if (string.IsNullOrWhiteSpace(item.Name))
-                        continue;
-
-                    var matches = Regex.Matches(item.Name, @"\[([^\]]+)\]");
-                    foreach (Match match in matches)
-                    {
-                        var station = match.Groups[1].Value.Trim();
-                        if (!string.IsNullOrWhiteSpace(station))
-                            stationSet.Add(station);
-                    }
-                }
-            }
-            catch
-            {
-            }
-
-            return stationSet.ToList();
-        }
-
-        #endregion
     }
 }

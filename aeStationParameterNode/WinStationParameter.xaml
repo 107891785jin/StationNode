@@ -8,7 +8,7 @@
         xmlns:controls="clr-namespace:Samsun.SGamma.FlowTools.LogElementNode.Controls"
         mc:Ignorable="d" 
         d:DesignWidth="520" d:DesignHeight="500"
-        Title="工位参数设置"
+        Title="工位参数设置 V1.1"
         WindowStartupLocation="CenterScreen"
         Width="520"
         MinHeight="350"
@@ -96,7 +96,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="工位参数设置" VerticalAlignment="Center"
+                <TextBlock Grid.Column="0" Text="工位参数设置 V1.1" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"

@@ -19,6 +19,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
         [DisplayName("异常节点（结束信号4）")]
         EndSignal4,
 
+        [DisplayName("异常节点（连续触发异常）")]
+        ContinuousTriggerException,
+
         [DisplayName("异常节点（触发异常）")]
         TriggerException,
 

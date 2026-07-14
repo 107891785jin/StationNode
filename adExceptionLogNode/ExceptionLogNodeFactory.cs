@@ -1,7 +1,5 @@
 using HandyControl.Tools;
-using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
-using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
 using Samsun.SGamma.FlowTools.LogElementNode.Views;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
@@ -12,9 +10,9 @@ using System.Windows.Media;
 namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 {
     /// <summary>
-    /// 检测日志节点工厂，通过 IElementFactoryInterface 约定式自动发现注册
+    /// 异常日志节点工厂，负责创建异常日志节点、执行语句和属性面板
     /// </summary>
-    public class DetectionLogNodeFactory : IElementFactoryInterface
+    public class ExceptionLogNodeFactory : IElementFactoryInterface
     {
         private static bool _resourceLoaded;
 
@@ -31,7 +29,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 {
                     Source = new Uri("pack://application:,,,/Samsun.SGamma.FlowTools.LogElementNode;component/Resources/Icons.xaml", UriKind.Absolute)
                 };
-
                 Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
                 _resourceLoaded = true;
             }
@@ -52,35 +49,32 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public AElementNode? CreateElementNode()
         {
-            return new DetectionLogNode();
+            return new ExceptionLogNode();
         }
 
         public IElementPropertyPanel CreateElementPropertyPanel()
         {
-            return new WinDetectionNode();
+            return new WinExceptionNode();
         }
 
         public IStatement? CreateStatement(AElementNode elementNode, Dictionary<string, ElementOutputInfo> elementOutputInfos)
         {
             if (IsElementNode(elementNode))
             {
-                return new DetectionLogNodeStatement((DetectionLogNode)elementNode);
+                return new ExceptionLogNodeStatement((ExceptionLogNode)elementNode);
             }
-            else
-            {
-                return null;
-            }
+            return null;
         }
 
         public string GetDisplayName()
         {
-            return "检测节点V1.1".ToLanguage();
+            return "异常节点 V1.1".ToLanguage();
         }
 
         public object GetIcon()
         {
             LoadResource();
-            return ResourceHelper.GetResource<DrawingImage>("Image_DetectionLog");
+            return ResourceHelper.GetResource<DrawingImage>("Image_ExceptionLog");
         }
 
         public string GetGroupName()
@@ -100,23 +94,23 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public Type GetNodeType()
         {
-            return typeof(DetectionLogNode);
+            return typeof(ExceptionLogNode);
         }
 
         public string GetTypeName()
         {
-            return DetectionLogNode.StrNodeType;
+            return ExceptionLogNode.StrNodeType;
         }
 
         public bool IsElementNode(AElementNode node)
         {
-            return node is DetectionLogNode;
+            return node is ExceptionLogNode;
         }
 
         public void ShowPropertyPanel(AElementNode elementNode)
         {
             var panel = CreateElementPropertyPanel();
-            panel.ElementNode = new DetectionLogNode();
+            panel.ElementNode = new ExceptionLogNode();
             panel.ShowProperty();
         }
     }

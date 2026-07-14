@@ -1,4 +1,4 @@
-using System;
+using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using System.Collections.Generic;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
@@ -11,7 +11,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
         /// <summary>
         /// 日志根目录
         /// </summary>
-        public string OutputRootDirectory { get; set; } = @"D:\SAMSUN-Log\SGamma标准日志";
+        public string OutputRootDirectory { get; set; } = LogElementNodeHelper.LogRootDirectory;
 
         /// <summary>
         /// 工位名称
