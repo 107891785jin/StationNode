@@ -89,6 +89,33 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
+    <!-- 耗时日志图标：秒表样式，浅绿背景 -->
+    <Geometry x:Key="Geometry_TimingLog">M12 3 V6 M9 4 L15 4 M12 6 A8 8 0 1 1 11.9 6 M12 10 V13 L14.5 14.5</Geometry>
+    <DrawingImage x:Key="Image_TimingLog">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M12 6 A8 8 0 1 1 11.9 6">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#A5D6A7" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12 3 V6 M9 4 L15 4">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12 10 V13 L14.5 14.5">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
     <!-- 全局变量设置图标：齿轮 + 内部变量符号 -->
     <Geometry x:Key="Geometry_GlobalVariableSetup">
 M12 2 L13.5 4.5 L16.5 3.8 L17.5 6.5 L20.5 7.2 L19.8 10.2 L22 11.5 L22 12.5 L19.8 13.8 L20.5 16.8 L17.5 17.5 L16.5 20.2 L13.5 19.5 L12 22 L10.5 19.5 L7.5 20.2 L6.5 17.5 L3.5 16.8 L4.2 13.8 L2 12.5 L2 11.5 L4.2 10.2 L3.5 7.2 L6.5 6.5 L7.5 3.8 L10.5 4.5 Z
@@ -103,6 +130,129 @@ M12 2 L13.5 4.5 L16.5 3.8 L17.5 6.5 L20.5 7.2 L19.8 10.2 L22 11.5 L22 12.5 L19.8
                 <GeometryDrawing Geometry="{StaticResource Geometry_GlobalVariableSetup}">
                     <GeometryDrawing.Pen>
                         <Pen Brush="Black" Thickness="1.2" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 设置全局变量图标：文档样式带变量符号 -->
+    <Geometry x:Key="Geometry_VirtualCodeSet">M3 3 H21 C21.55 3 22 3.45 22 4 V20 C22 20.55 21.55 21 21 21 H3 C2.45 21 2 20.55 2 20 V4 C2 3.45 2.45 3 3 3 Z M7 8 H17 V10 H7 Z M7 12 H17 V14 H7 Z M5 8 H6 V10 H5 Z M5 12 H6 V14 H5 Z M5 16 H19 V18 H5 Z</Geometry>
+
+    <DrawingImage x:Key="Image_VirtualCodeSet">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="{StaticResource Geometry_VirtualCodeSet}">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 状态节点图标：菱形分支路径 -->
+    <Geometry x:Key="Geometry_StatusNode">M12 2 L22 12 L12 22 L2 12 Z M12 2 L12 22 M2 12 L22 12</Geometry>
+
+    <DrawingImage x:Key="Image_StatusNode">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="{StaticResource Geometry_StatusNode}">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#CE93D8" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 重置虚拟码图标：圆弧不变，箭头改为朝下 -->
+    <Geometry x:Key="Geometry_ResetVirtualCode">
+        M4 12 A8 8 0 1 1 12 4
+        M12 4 L10 2
+        M12 4 L14 2
+    </Geometry>
+
+    <DrawingImage x:Key="Image_ResetVirtualCode">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M4 12 A8 8 0 1 1 12 4">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" 
+                         Thickness="1.5"
+                         StartLineCap="Round"
+                         EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12 4 L10 2 M12 4 L14 2">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" 
+                         Thickness="1.5"
+                         StartLineCap="Round"
+                         EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 设置流程状态为0图标：圆 + 椭圆0 -->
+    <Geometry x:Key="Geometry_SetProcessStatus0">M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 M12 7 C9 7 8 10 8 12 C8 14 9 17 12 17 C15 17 16 14 16 12 C16 10 15 7 12 7</Geometry>
+
+    <DrawingImage x:Key="Image_SetProcessStatus0">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12 7 C9 7 8 10 8 12 C8 14 9 17 12 17 C15 17 16 14 16 12 C16 10 15 7 12 7">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 设置流程状态为1图标：圆 + 数字1 -->
+    <Geometry x:Key="Geometry_SetProcessStatus1">M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 M12 7 V17 M9 17 H15</Geometry>
+
+    <DrawingImage x:Key="Image_SetProcessStatus1">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12 7 V17 M9 17 H15">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 设置流程状态为2图标：圆 + 数字2 -->
+    <Geometry x:Key="Geometry_SetProcessStatus2">M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 M9 9 C9 7 15 7 15 10 C15 13 9 15 9 17 H15</Geometry>
+
+    <DrawingImage x:Key="Image_SetProcessStatus2">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M9 9 C9 7 15 7 15 10 C15 13 9 15 9 17 H15">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>

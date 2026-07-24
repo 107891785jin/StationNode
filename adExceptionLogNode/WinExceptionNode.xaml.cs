@@ -5,6 +5,8 @@ using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.SDK.Extensions;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 
@@ -40,14 +42,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             if (ElementNode is ExceptionLogNode node)
             {
                 VM.ToolName = node.Name;
+                VM.Label = node.Label;
                 node.Inputs ??= VM;
                 if (node.Inputs != null)
                 {
-                    VM.ExceptionInfoDisplayName = node.Inputs.ExceptionInfoDisplayName;
-                    if (node.Inputs.ExceptionInfoVariable != null)
-                    {
-                        VM.ExceptionInfoVariable.RefId = node.Inputs.ExceptionInfoVariable.RefId;
-                    }
+                    VM.ExceptionInfoKey = node.Inputs.ExceptionInfoKey;
+                    VM.ExceptionInfoDisplayName = !string.IsNullOrEmpty(VM.ExceptionInfoKey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.ExceptionInfoKey) : string.Empty;
                 }
             }
         }
@@ -68,37 +68,34 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             {
                 node.Inputs = new WinExceptionNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
+                node.Label = VM.Label;
             }
             Close();
         }
 
         private void BtnSelectExceptionInfo_Click(object sender, RoutedEventArgs e)
         {
-            if (VM.ExceptionInfoVariable == null)
-                return;
-
             try
             {
-                IWorkflowDesigner designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                designer.VariableSelector(VM.ExceptionInfoVariable, ElementNode);
-
-                if (VM.ExceptionInfoVariable.RefId != null)
+                string name = string.Empty;
+                string key = string.Empty;
+                if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
                 {
-                    VM.ExceptionInfoDisplayName = LogElementNodeHelper.ResolveVariableDisplayName(VM.ExceptionInfoVariable.RefId);
+                    VM.ExceptionInfoDisplayName = name;
+                    VM.ExceptionInfoKey = key;
                 }
                 else
                 {
-                    VM.ExceptionInfoVariable.RefId = null;
                     VM.ExceptionInfoDisplayName = string.Empty;
+                    VM.ExceptionInfoKey = string.Empty;
                 }
             }
             catch
             {
-                VM.ExceptionInfoVariable.RefId = null;
                 VM.ExceptionInfoDisplayName = string.Empty;
+                VM.ExceptionInfoKey = string.Empty;
             }
         }
-
 
     }
 }

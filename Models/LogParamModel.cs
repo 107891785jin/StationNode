@@ -8,5 +8,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
         public bool TriggerMonitorEnabled = true;
         public int TriggerMonitorTotalRounds = 5;
         public int TriggerMonitorExceptionThreshold = 3;
+        public bool ProcessLogEnabled = true;
+        public bool DetectionLogEnabled = true;
+        public bool TimingLogEnabled = true;
     }
 }

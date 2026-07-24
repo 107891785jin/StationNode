@@ -13,25 +13,31 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             set => Set(ref _ToolName, value);
         }
 
-        private VariableDefine _TextContentVariable;
-        public VariableDefine TextContentVariable
+        private string _Label;
+        public string Label
         {
-            get => _TextContentVariable;
-            set => Set(ref _TextContentVariable, value);
+            get => _Label;
+            set => Set(ref _Label, value);
         }
 
-        private string _TextContentDisplayName;
-        public string TextContentDisplayName
+        private string _Textstr;
+        public string Textstr
         {
-            get => _TextContentDisplayName;
-            set => Set(ref _TextContentDisplayName, value);
+            get => _Textstr;
+            set => Set(ref _Textstr, value);
+        }
+
+        private string _Textkey;
+        public string Textkey
+        {
+            get => _Textkey;
+            set => Set(ref _Textkey, value);
         }
 
         public IRelayCommand ClearTextContentCommand { get; }
 
         public WinWarningNodeVM()
         {
-            TextContentVariable = new VariableDefine("文本内容", EnumVariableType.Text);
             ClearTextContentCommand = new RelayCommand(ClearTextContent);
         }
 
@@ -42,25 +48,19 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
                 return;
             }
             ToolName = vm.ToolName;
+            Label = vm.Label;
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;
-            TextContentDisplayName = vm.TextContentDisplayName;
-            TextContentVariable = new VariableDefine("文本内容", EnumVariableType.Text);
-            if (vm.TextContentVariable != null)
-            {
-                TextContentVariable.RefId = vm.TextContentVariable.RefId;
-            }
+            Textkey = vm.Textkey;
+            Textstr = vm.Textstr;
             ClearTextContentCommand = new RelayCommand(ClearTextContent);
         }
 
         private void ClearTextContent()
         {
-            if (TextContentVariable != null)
-            {
-                TextContentVariable.RefId = null;
-            }
-            TextContentDisplayName = string.Empty;
+            Textkey = null;
+            Textstr = null;
         }
     }
 }

@@ -71,6 +71,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 // 2. 解析工位名称
                 var (stationName, _) = ResolveStationAndTaskTreeName();
 
+                // 清空输出缓存
+                outputMessage.Clear();
+
                 // 3. 读取文本变量内容
                 string textContent = ResolveTextContent();
 
@@ -122,8 +125,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// </summary>
         private string ResolveTextContent()
         {
-            var textVar = AlgElementNode.Inputs?.TextContentVariable;
-            if (textVar == null || string.IsNullOrEmpty(textVar.RefId))
+            var textKey = AlgElementNode.Inputs?.Textkey;
+            if (string.IsNullOrEmpty(textKey))
                 return string.Empty;
 
             try
@@ -132,7 +135,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 
                 // 1. 尝试全局变量
                 var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var globalVb = globalVbManager.Get(textVar.RefId);
+                var globalVb = globalVbManager.Get(textKey);
                 if (globalVb != null)
                 {
                     var value = variableScope.WaitVariable(globalVb).ToString();
@@ -141,7 +144,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 // 2. 尝试系统变量
                 var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
-                var systemVb = systemVbManager.GetVariableDefineById(textVar.RefId);
+                var systemVb = systemVbManager.GetVariableDefineById(textKey);
                 if (systemVb != null)
                 {
                     var value = variableScope.WaitVariable(systemVb).ToString();
@@ -150,11 +153,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 // 3. 尝试节点输出变量
                 var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var elementNode = designer.GetVariableElementNode(textVar.RefId);
+                var elementNode = designer.GetVariableElementNode(textKey);
                 if (elementNode != null)
                 {
                     var outputs = elementNode.GetOutputs();
-                    var targetOutput = outputs?.FirstOrDefault(o => o.Id == textVar.RefId);
+                    var targetOutput = outputs?.FirstOrDefault(o => o.Id == textKey);
                     if (targetOutput != null)
                     {
                         var textValue = (variableScope.WaitVariable(cancellation, targetOutput, 50) as SwTextVariableValue)?.Result;
@@ -164,7 +167,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             }
             catch (System.Exception ex)
             {
-                LogHelper.Warning($"警告日志读取文本变量失败: RefId={textVar.RefId}, {ex.Message}");
+                LogHelper.Warning($"警告日志读取文本变量失败: Key={textKey}, {ex.Message}");
             }
 
             return string.Empty;

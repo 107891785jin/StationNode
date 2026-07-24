@@ -249,7 +249,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// </summary>
         private string BuildLogContent(ProcessContext context, IConfig config)
         {
-            var sequence = LogElementNodeHelper.GetLogTemplateSequence(context.ProcessType);
+            var sequence = LogElementNodeHelper.GetProcessLogTemplateSequenceByProcessType(context.ProcessType);
             LogHelper.Debug($"流程模板序列长度: {sequence.Count}, 当前索引: {context.CurrentIndex}");
 
             if (sequence.Count == 0)
@@ -284,7 +284,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     1 => "正常",
                     2 => "多触发",
                     3 => "漏触发",
-                    _ => "未知状态"
+                    _ => "异常"
                 };
                 logContent += $"（触发状态：{stateDesc}）";
                 outputMessage.Append(logContent);
@@ -347,10 +347,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     triggeredState = (int)imageStatus;
 
                     if (cancelNum > 0)
-                        outputMessage.Append($"{name}多触发数量：{cancelNum}）");
+                        outputMessage.Append($"{name}漏触发数量：{cancelNum}）");
 
                     if (cacheNum > 0)
-                        outputMessage.Append($"{name}漏触发数量：{cacheNum}）");
+                        outputMessage.Append($"{name}多触发数量：{cacheNum}）");
                 }
                 return true;
             }));
@@ -375,7 +375,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             bool isException = triggeredState != 1;
 
             int windowExceptionCount;
-            bool shouldStop;
             lock (_triggerExceptionLock)
             {
                 if (!_triggerExceptionWindows.TryGetValue(stationName, out var window))
@@ -393,7 +392,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 // 统计窗口内异常轮次
                 windowExceptionCount = window.Count(v => v);
-                shouldStop = windowExceptionCount >= threshold;
+
+                if(windowExceptionCount >= threshold)
+                {
+                    // 触发连续异常报警
+                    _continuousExceptionAlarm = true;
+                    _triggerExceptionWindows[stationName].Clear(); // 清空窗口，避免重复报警
+                }
             }
 
             LogHelper.Warning($"[触发异常监控] 工位={stationName}, 本轮={(isException ? "异常" : "正常")}, 窗口大小={totalRounds}, 窗口内异常={windowExceptionCount}, 阈值={threshold}");
@@ -409,6 +414,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// </summary>
         private void SubmitLogWrite(ProcessContext context, string logContent, DateTime logTime, IConfig config)
         {
+            // 检查是否启用日志打印
+            if (StartUp.ParamModel != null && !StartUp.ParamModel.ProcessLogEnabled)
+            {
+                LogHelper.Debug($"流程日志打印已禁用，跳过写入");
+                return;
+            }
+
             LogHelper.Debug($"写入日志内容: {logContent}");
 
             // 量测/调试/复位模式：从全局变量获取所有工位单独写入

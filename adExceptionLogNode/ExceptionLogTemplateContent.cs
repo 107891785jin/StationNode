@@ -13,6 +13,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
         [DisplayName("异常节点（开始信号4）")]
         StartSignal4,
 
+        [DisplayName("异常节点（虚拟码异常）")]
+        VirtualCodeException,
+
         [DisplayName("异常节点（结束信号3）")]
         EndSignal3,
 
@@ -33,5 +36,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
 
         [DisplayName("异常节点（分档异常）")]
         GradeException
+
     }
 }

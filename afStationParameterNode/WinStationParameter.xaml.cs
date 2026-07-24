@@ -63,6 +63,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
                     VM.CopyFrom(node.Inputs);
                 }
                 VM.ToolName = node.Name;
+                VM.Label = node.Label;
                 node.Inputs ??= VM;
             }
         }
@@ -86,6 +87,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             {
                 VM.IsUpdated = true;
                 node.Name = VM.ToolName;
+                node.Label = VM.Label;
                 node.Inputs = new WinStationParameterVM(VM);
 
                 var factory = new StationParameterNodeFactory();
@@ -94,7 +96,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
 
                 if (result.IsSuccess())
                 {
-                    TipExtension.Info("更新成功！");
+                    TipExtension.Success("更新成功！");
                 }
                 else
                 {

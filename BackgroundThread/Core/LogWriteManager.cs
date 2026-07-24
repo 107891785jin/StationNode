@@ -63,6 +63,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         /// </summary>
         private readonly Dictionary<(string, string), (int Count, DateTime? LastTime)> _triggerLogState = new();
 
+        /// <summary>
+        /// 耗时节点缓存：缓存键 → (节点名, 执行时间) 列表
+        /// </summary>
+        private readonly Dictionary<string, List<(string NodeName, DateTime Time)>> _timingNodeCache = new();
+
         private readonly object _cacheLock = new();
 
         /// <summary>
@@ -554,6 +559,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 _processLogCache.Clear();
                 _triggerLogState.Clear();
                 _detectionLogCache.Clear();
+                _timingNodeCache.Clear();
             }
 
             lock (_processLogBufferLock)
@@ -613,6 +619,49 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 _triggerLogState.Remove(key);
             }
         }
+
+        #region 耗时节点缓存
+
+        /// <summary>
+        /// 缓存耗时节点执行记录
+        /// </summary>
+        public void CacheTimingNode(string cacheKey, string nodeName, DateTime time)
+        {
+            lock (_cacheLock)
+            {
+                if (!_timingNodeCache.ContainsKey(cacheKey))
+                    _timingNodeCache[cacheKey] = new List<(string, DateTime)>();
+
+                _timingNodeCache[cacheKey].Add((nodeName, time));
+            }
+        }
+
+        /// <summary>
+        /// 获取上一个耗时节点的执行记录
+        /// </summary>
+        public (string NodeName, DateTime Time)? GetPreviousTimingNode(string cacheKey)
+        {
+            lock (_cacheLock)
+            {
+                if (!_timingNodeCache.TryGetValue(cacheKey, out var list) || list.Count < 2)
+                    return null;
+
+                return list[list.Count - 2];
+            }
+        }
+
+        /// <summary>
+        /// 清理指定缓存键的耗时节点记录
+        /// </summary>
+        public void ClearTimingNodes(string cacheKey)
+        {
+            lock (_cacheLock)
+            {
+                _timingNodeCache.Remove(cacheKey);
+            }
+        }
+
+        #endregion
 
         /// <summary>
         /// 将检测相关条目加入流程日志缓冲区（委托 EnqueueTextLogWrite 统一走缓冲）

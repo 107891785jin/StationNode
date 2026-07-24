@@ -72,6 +72,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     return ExecutionResult.Error;
                 }
 
+                // 清空输出缓存
+                outputMessage.Clear();
+
                 // 2. 解析工位名称与流程类型
                 string stationName = ResolveStationName();
                 ProcessType processType = ResolveProcessType();
@@ -248,8 +251,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// </summary>
         private string ResolveExceptionInfo()
         {
-            var infoVar = AlgElementNode.Inputs?.ExceptionInfoVariable;
-            if (infoVar == null || string.IsNullOrEmpty(infoVar.RefId))
+            var infoKey = AlgElementNode.Inputs?.ExceptionInfoKey;
+            if (string.IsNullOrEmpty(infoKey))
                 return string.Empty;
 
             try
@@ -257,7 +260,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 IVariableScope variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
                 // 1. 尝试全局变量
                 var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var globalVb = globalVbManager.Get(infoVar.RefId);
+                var globalVb = globalVbManager.Get(infoKey);
                 if (globalVb != null)
                 {
                     var value = variableScope.WaitVariable(globalVb).ToString();
@@ -266,7 +269,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 // 2. 尝试系统变量
                 var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
-                var systemVb = systemVbManager.GetVariableDefineById(infoVar.RefId);
+                var systemVb = systemVbManager.GetVariableDefineById(infoKey);
                 if (systemVb != null)
                 {
                     var value = variableScope.WaitVariable(systemVb).ToString();
@@ -275,11 +278,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 // 3. 尝试节点输出变量
                 var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var elementNode = designer.GetVariableElementNode(infoVar.RefId);
+                var elementNode = designer.GetVariableElementNode(infoKey);
                 if (elementNode != null)
                 {
                     var outputs = elementNode.GetOutputs();
-                    var targetOutput = outputs?.FirstOrDefault(o => o.Id == infoVar.RefId);
+                    var targetOutput = outputs?.FirstOrDefault(o => o.Id == infoKey);
                     if (targetOutput != null)
                     {
                         var textValue = (variableScope.WaitVariable(cancellation, targetOutput, 50) as SwTextVariableValue)?.Result;
@@ -289,7 +292,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             }
             catch (System.Exception ex)
             {
-                LogHelper.Warning($"异常日志读取异常信息变量失败: RefId={infoVar.RefId}, {ex.Message}");
+                LogHelper.Warning($"异常日志读取异常信息变量失败: Key={infoKey}, {ex.Message}");
             }
 
             return string.Empty;

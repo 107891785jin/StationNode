@@ -14,6 +14,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             set => Set(ref _ToolName, value);
         }
 
+        private string _Label;
+        public string Label
+        {
+            get => _Label;
+            set => Set(ref _Label, value);
+        }
+
         private int _ProductCount = 1;
         public int ProductCount
         {
@@ -76,6 +83,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
                 return;
 
             ToolName = vm.ToolName;
+            Label = vm.Label;
             ProductCount = vm.ProductCount;
             DetectionCount = vm.DetectionCount;
             IsUpdated = vm.IsUpdated;
@@ -97,6 +105,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             if (vm == null)
                 return;
             ToolName = vm.ToolName;
+            Label = vm.Label;
             ProductCount = vm.ProductCount;
             DetectionCount = vm.DetectionCount;
             ImageSourceString = vm.ImageSourceString;
@@ -149,6 +158,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
                 if (!string.IsNullOrWhiteSpace(name) && seen.Add(name))
                     result.Add(name);
             }
+
             return result;
         }
     }

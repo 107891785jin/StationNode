@@ -58,6 +58,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             try
             {
+
+                // 检查是否启用检测日志打印
+                if (StartUp.ParamModel != null && !StartUp.ParamModel.DetectionLogEnabled)
+                {
+                    LogHelper.Debug($"检测日志打印已禁用，跳过写入");
+                    return ExecutionResult.Success;
+                }
+
                 // 1. 校验输入
                 if (AlgElementNode.Inputs == null)
                 {
@@ -71,6 +79,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 var taskTree = workflowDesigner.GetTaskTree(ElementNode);
                 if (taskTree == null)
                     return ExecutionResult.Error;
+
+                // 2.1 清空输出
+                outputMessage.Clear();
 
                 // 3. 解析检测上下文
                 var ctx = BuildDetectionContext(taskTree);
@@ -270,7 +281,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
 
             // 提取检测名（尖括号内容）
-            string detectionName = LogElementNodeHelper.GetDetectionName(taskTreeName);
+            string detectionName = LogElementNodeHelper.GetCameraInfo(taskTreeName) ?? string.Empty;
             if (string.IsNullOrWhiteSpace(detectionName))
             {
                 LogHelper.Debug($"无法识别检测名: {taskTreeName}");

@@ -68,6 +68,24 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     // 公共模式：写入所有工位的日志文件
                     LogFileHelper.WriteToAllStationLogs(dateDirectory, safeLogType, hourTime, sortedEntries);
                 }
+                else if (safeLogType == "耗时日志")
+                {
+                    // 耗时日志：文件夹 [耗时] 检测名，文件 [耗时] 检测名 HH时.txt
+                    var safeCategory = LogFileHelper.SanitizeFileNamePart((_request.DetectionName ?? "默认分类").Trim());
+                    var subDirName = $"[耗时] {safeCategory}";
+                    var fileDirectory = Path.Combine(dateDirectory, subDirName);
+                    Directory.CreateDirectory(fileDirectory);
+
+                    var fileName = $"[耗时] {safeCategory} {hourTime:HH}时.txt";
+                    var baseFilePath = Path.Combine(fileDirectory, fileName);
+                    var currentFile = LogFileHelper.GetCurrentFilePath(baseFilePath);
+
+                    LogFileHelper.AppendEntriesToFile(currentFile, sortedEntries);
+
+                    BackgroundThreadLog.Info($"[TextLogWriter] 耗时日志写入完成: 文件={currentFile}, " +
+                        $"写入行数={sortedEntries.Count}, " +
+                        $"时间范围={sortedEntries.First().Time:yyyy-MM-dd HH:mm:ss.fff} ~ {sortedEntries.Last().Time:yyyy-MM-dd HH:mm:ss.fff}");
+                }
                 else
                 {
                     // 普通模式：写入指定工位的日志文件

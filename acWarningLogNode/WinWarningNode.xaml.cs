@@ -5,6 +5,7 @@ using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.SDK.Extensions;
 using System.Windows;
 using System.Windows.Input;
 
@@ -40,14 +41,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             if (ElementNode is WarningLogNode node)
             {
                 VM.ToolName = node.Name;
+                VM.Label = node.Label;
                 node.Inputs ??= VM;
                 if (node.Inputs != null)
                 {
-                    VM.TextContentDisplayName = node.Inputs.TextContentDisplayName;
-                    if (node.Inputs.TextContentVariable != null)
-                    {
-                        VM.TextContentVariable.RefId = node.Inputs.TextContentVariable.RefId;
-                    }
+                    VM.Textkey = node.Inputs?.Textkey;
+                    VM.Textstr = !string.IsNullOrEmpty(VM.Textkey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.Textkey) : string.Empty;
                 }
             }
         }
@@ -68,34 +67,32 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             {
                 node.Inputs = new WinWarningNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
+                node.Label = VM.Label;
             }
             Close();
         }
 
         private void BtnSelectTextContent_Click(object sender, RoutedEventArgs e)
         {
-            if (VM.TextContentVariable == null)
-                return;
-
             try
             {
-                IWorkflowDesigner designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                designer.VariableSelector(VM.TextContentVariable, ElementNode);
-
-                if (VM.TextContentVariable.RefId != null)
+                string name = string.Empty;
+                string key = string.Empty;
+                if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
                 {
-                    VM.TextContentDisplayName = LogElementNodeHelper.ResolveVariableDisplayName(VM.TextContentVariable.RefId);
+                    VM.Textstr = name;
+                    VM.Textkey = key;
                 }
                 else
                 {
-                    VM.TextContentVariable.RefId = null;
-                    VM.TextContentDisplayName = string.Empty;
+                    VM.Textstr = string.Empty;
+                    VM.Textkey = string.Empty;
                 }
             }
             catch
             {
-                VM.TextContentVariable.RefId = null;
-                VM.TextContentDisplayName = string.Empty;
+                VM.Textstr = string.Empty;
+                VM.Textkey = string.Empty;
             }
         }
 

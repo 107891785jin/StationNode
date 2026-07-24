@@ -115,24 +115,23 @@
                     </TabControl.ItemsPanel>
                     <TabItem Header="通用" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="工具名称" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                                <hc:TextBox Grid.Column="1" Text="{Binding ToolName}"
-                                            Background="Transparent"
-                                            hc:BorderElement.CornerRadius="4"
-                                            hc:InfoElement.Placeholder="请输入工具名称" />
-                            </Grid>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="80" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="标签" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                                <hc:TextBox Grid.Column="1"
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="工具名称" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" Margin="0,0,8,8" />
+                                <hc:TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ToolName}"
+                                            Background="Transparent"
+                                            hc:BorderElement.CornerRadius="4"
+                                            hc:InfoElement.Placeholder="请输入工具名称"
+                                            Margin="0,0,0,8" />
+                                <TextBlock Grid.Row="1" Text="标签" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                <hc:TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Label}"
                                             Background="Transparent"
                                             hc:BorderElement.CornerRadius="4"
                                             hc:InfoElement.Placeholder="请输入标签" />

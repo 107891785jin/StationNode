@@ -74,18 +74,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
         }
 
         /// <summary>
-        /// 从任务树名称提取检测名称（尖括号内容）
-        /// 命名规范：[xxx工位]&lt;检测1&gt; → "检测1"
-        /// 用于检测日志节点的子目录命名与事件归集
-        /// </summary>
-        /// <param name="taskTreeName">任务树名称</param>
-        /// <returns>检测名称，未找到返回空字符串</returns>
-        public static string GetDetectionName(string taskTreeName)
-        {
-            return GetCameraInfo(taskTreeName) ?? string.Empty;
-        }
-
-        /// <summary>
         /// 判断任务树是否为检测流程（名称包含"检测"关键字）
         /// </summary>
         public static bool IsDetectionProcess(string taskTreeName)
@@ -159,10 +147,36 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
         #region 日志模板序列
 
         /// <summary>
+        /// 获取流程日志模板序列（全量，按顺序）
+        /// </summary>
+        /// <returns></returns>
+        public static List<ProcessLogTemplateContent> GetProcessLogTemplateSequence()
+        {
+            return new List<ProcessLogTemplateContent>
+            {
+                ProcessLogTemplateContent.StartMark,
+                ProcessLogTemplateContent.ReceiveStartSignal,
+                ProcessLogTemplateContent.ResetStartSignal,
+                ProcessLogTemplateContent.ReceiveEndSignal,
+                ProcessLogTemplateContent.ResetEndSignal,
+                ProcessLogTemplateContent.SummaryStart,
+                ProcessLogTemplateContent.SummaryEnd,
+                ProcessLogTemplateContent.MesStart,
+                ProcessLogTemplateContent.MesEnd,
+                ProcessLogTemplateContent.GradeStart,
+                ProcessLogTemplateContent.GradeEnd,
+                ProcessLogTemplateContent.EndMark,
+                ProcessLogTemplateContent.MeasurementMode,
+                ProcessLogTemplateContent.DebuggingMode,
+                ProcessLogTemplateContent.Reset
+            };
+        }
+
+        /// <summary>
         /// 根据流程类型获取对应的日志模板内容顺序列表
         /// 列表顺序对应同类型节点在任务树中的前序遍历次序
         /// </summary>
-        public static List<ProcessLogTemplateContent> GetLogTemplateSequence(ProcessType processType)
+        public static List<ProcessLogTemplateContent> GetProcessLogTemplateSequenceByProcessType(ProcessType processType)
         {
             return processType switch
             {
@@ -226,6 +240,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             {
                 ExceptionLogTemplateContent.StartSignal3,
                 ExceptionLogTemplateContent.StartSignal4,
+                ExceptionLogTemplateContent.VirtualCodeException,
                 ExceptionLogTemplateContent.EndSignal3,
                 ExceptionLogTemplateContent.EndSignal4,
                 ExceptionLogTemplateContent.ContinuousTriggerException,
@@ -249,6 +264,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 {
                     ExceptionLogTemplateContent.StartSignal3,
                     ExceptionLogTemplateContent.StartSignal4,
+                    ExceptionLogTemplateContent.VirtualCodeException,
                 },
                 ProcessType.End => new List<ExceptionLogTemplateContent>
                 {
@@ -275,6 +291,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             {
                 ExceptionLogTemplateContent.StartSignal3 => "错误：重复收到开始信号！",
                 ExceptionLogTemplateContent.StartSignal4 => "错误：上一轮还没完毕（仅运行到结束信号），无法执行开始信号！",
+                ExceptionLogTemplateContent.VirtualCodeException => "错误：虚拟码异常！",
                 ExceptionLogTemplateContent.EndSignal3 => "错误：本轮没有收到开始信号，无法执行结束信号！",
                 ExceptionLogTemplateContent.EndSignal4 => "错误：重复收到结束信号！",
                 ExceptionLogTemplateContent.ContinuousTriggerException => "异常：连续触发异常！",
@@ -283,6 +300,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 ExceptionLogTemplateContent.MesException => "异常：Mes异常！",
                 ExceptionLogTemplateContent.GradeException => "异常：分档异常！",
                 _ => string.Empty,
+
             };
         }
 
@@ -328,31 +346,24 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             if (string.IsNullOrWhiteSpace(stationName))
                 return new List<string>();
 
-            var tempList = new List<(int Num, string Value)>();
-
             try
             {
-                IGlobalVariableManager globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var allGlobalVars = globalVariableManager.GlobalVariableDefines;
+                // 使用 VariableHelper 查找虚拟码变量
+                var virtualCodeVars = VariableHelper.FindGlobalVariables(stationName, "虚拟码");
+                if (virtualCodeVars.Length == 0)
+                    return new List<string>();
+
                 IVariableScope variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
+                var tempList = new List<(int Num, string Value)>();
 
-                foreach (var item in allGlobalVars)
+                foreach (var varDef in virtualCodeVars)
                 {
-                    if (string.IsNullOrWhiteSpace(item.Name))
-                        continue;
-
-                    // 过滤：当前变量不包含目标工位则跳过
-                    var stationSegments = GetStationSegments(item.Name);
-                    if (!stationSegments.Any(s => s.Trim() == stationName.Trim()))
-                        continue;
-
-                    var virtualCodeValue = variableScope.WaitVariable(item).ToString();
-
                     // 提取虚拟码编号
-                    var match = Regex.Match(item.Name, @"虚拟码(\d+)");
-                    if (!match.Success || !int.TryParse(match.Groups[1].Value, out int codeNum))
+                    int codeNum = VariableHelper.ExtractNumberSuffix(varDef.Name, "虚拟码");
+                    if (codeNum <= 0)
                         continue;
 
+                    var virtualCodeValue = variableScope.WaitVariable(varDef).ToString();
                     tempList.Add((codeNum, virtualCodeValue));
                 }
 
@@ -433,35 +444,108 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
 
         /// <summary>
         /// 根据变量引用 ID 解析显示名称
-        /// 依次查询全局变量、系统变量、节点输出变量
+        /// 依次查询全局变量、系统变量、节点输出变量、数据队列
         /// </summary>
         public static string ResolveVariableDisplayName(string refId)
         {
+            string tmpstr = "";
             try
             {
-                var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var globalVb = globalVbManager.Get(refId);
-                if (globalVb != null)
-                    return $"全局变量.{globalVb.Name}";
-
-                var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
-                var systemVb = systemVbManager.GetVariableDefineById(refId);
-                if (systemVb != null)
-                    return $"系统变量.{systemVb.Name}";
-
-                var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var elementNode = designer.GetVariableElementNode(refId);
-                if (elementNode != null)
+                if (!string.IsNullOrEmpty(refId))
                 {
-                    var vd = elementNode.OutputDefines?.FirstOrDefault(r => r.Id == refId);
-                    if (vd != null)
-                        return $"{elementNode.Name}.{vd.Name}";
+                    var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+                    var globalVb = globalVbManager.Get(refId);
+                    if (globalVb != null)
+                    {
+                        tmpstr = $"全局变量.{globalVb.Name}";
+                    }
+                    else
+                    {
+                        var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
+                        var systemVb = systemVbManager.GetVariableDefineById(refId);
+                        if (systemVb != null)
+                        {
+                            tmpstr = $"系统变量.{systemVb.Name}";
+                        }
+                        else
+                        {
+                            var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+                            var elementNode = designer.GetVariableElementNode(refId);
+                            if (elementNode != null)
+                            {
+                                var vd = designer.GetVariableDefine(refId);
+                                if (vd != null) tmpstr = $"{elementNode.Name}.{vd.Name}";
+                            }
+                            else
+                            {
+                                var queneManager = ContainerBuilderHelper.Resolve<IVariableScope>();
+                                if (queneManager != null)
+                                {
+                                    var qu = queneManager.Variables?.Where(r => r.KeyId == refId).FirstOrDefault();
+                                    if (qu != null) tmpstr = $"数据队列.{qu.Name}";
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            catch
+            catch(Exception ex)
             {
+                LogHelper.Error("解析变量显示名称失败", ex);
+                return string.Empty;
             }
-            return "未知变量";
+            return tmpstr;
+        }
+
+        /// <summary>
+        /// 选择变量并解析显示名称和引用键
+        /// </summary>
+        /// <param name="vb">变量定义</param>
+        /// <param name="elementNode">当前节点</param>
+        /// <param name="displayName">输出显示名称</param>
+        /// <param name="refKey">输出引用键</param>
+        /// <returns>是否选择成功</returns>
+        public static bool GetInputValues(VariableDefine vb, AElementNode elementNode, ref string displayName, ref string refKey)
+        {
+            displayName = string.Empty;
+            refKey = string.Empty;
+
+            var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            designer.VariableSelector(vb, elementNode);
+            if (vb.RefId == null)
+                return false;
+
+            var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+            var globalVb = globalVbManager.Get(vb.RefId);
+            if (globalVb != null)
+            {
+                displayName = $"全局变量.{globalVb.Name}";
+                refKey = vb.RefId;
+                return true;
+            }
+
+            var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
+            var systemVb = systemVbManager.GetVariableDefineById(vb.RefId);
+            if (systemVb != null)
+            {
+                displayName = $"系统变量.{systemVb.Name}";
+                refKey = vb.RefId;
+                return true;
+            }
+
+            var element = designer.GetVariableElementNode(vb.RefId);
+            if (element != null)
+            {
+                var vd = element.OutputDefines?.FirstOrDefault(r => r.Id == vb.RefId);
+                if (vd != null)
+                {
+                    displayName = $"{element.Name}.{vd.Name}";
+                    refKey = vb.RefId;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         #endregion

@@ -47,6 +47,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             if (ElementNode is PorcessLogNode node)
             {
                 VM.ToolName = node.Name;
+                VM.Label = node.Label;
                 node.Inputs ??= VM;
 
                 var config = ContainerBuilderHelper.Resolve<IConfig>();
@@ -58,6 +59,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
                     VM.TriggerMonitorEnabled = config.ReadConfig("日志参数", "触发监控启用", true);
                     VM.TriggerMonitorTotalRounds = config.ReadConfig("日志参数", "触发监控轮次", 5);
                     VM.TriggerMonitorExceptionThreshold = config.ReadConfig("日志参数", "触发监控阈值", 3);
+                    VM.EnablePrint = config.ReadConfig("日志参数", "流程日志启用打印", true);
                 }
             }
         }
@@ -83,6 +85,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             {
                 node2.Inputs = new WinProcessNodeVM(VM);
                 node2.Name = node2.Inputs.ToolName;
+                node2.Label = VM.Label;
             }
 
             var config = ContainerBuilderHelper.Resolve<IConfig>();
@@ -94,6 +97,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
                 config.WriteConfig("日志参数", "触发监控启用", VM.TriggerMonitorEnabled);
                 config.WriteConfig("日志参数", "触发监控轮次", VM.TriggerMonitorTotalRounds);
                 config.WriteConfig("日志参数", "触发监控阈值", VM.TriggerMonitorExceptionThreshold);
+                config.WriteConfig("日志参数", "流程日志启用打印", VM.EnablePrint);
             }
 
             // 同步更新全局参数模型，避免项目保存时覆盖用户修改的参数
@@ -103,55 +107,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             BackgroundThread.StartUp.ParamModel.TriggerMonitorEnabled = VM.TriggerMonitorEnabled;
             BackgroundThread.StartUp.ParamModel.TriggerMonitorTotalRounds = VM.TriggerMonitorTotalRounds;
             BackgroundThread.StartUp.ParamModel.TriggerMonitorExceptionThreshold = VM.TriggerMonitorExceptionThreshold;
+            BackgroundThread.StartUp.ParamModel.ProcessLogEnabled = VM.EnablePrint;
 
             Close();
-        }
-
-        private bool GetInputValues(VariableDefine vb, ref string vbname, ref string vbkey)
-        {
-            IWorkflowDesigner designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-            designer.VariableSelector(vb, ElementNode);
-            if (vb.RefId != null)
-            {
-                IGlobalVariableManager globalvbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var globalvb = globalvbManager.Get(vb.RefId);
-                if (globalvb != null)
-                {
-                    vbname = $"全局变量.{globalvb.Name}";
-                    vbkey = vb.RefId;
-                    return true;
-                }
-                else
-                {
-                    ISystemVariableManager systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
-                    var systemvb = systemVbManager.GetVariableDefineById(vb.RefId);
-                    if (systemvb != null)
-                    {
-                        vbname = $"系统变量.{systemvb.Name}";
-                        vbkey = vb.RefId;
-                        return true;
-                    }
-                    else
-                    {
-                        var elementNode = designer.GetVariableElementNode(vb.RefId);
-                        if (elementNode != null)
-                        {
-                            var vd = elementNode.OutputDefines.Where(r => r.Id == vb.RefId).FirstOrDefault();
-                            vbname = $"{elementNode.Name}.{vd.Name}";
-                            vbkey = vb.RefId;
-                            return true;
-                        }
-                        else
-                        {
-                            return false;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                return false;
-            }
         }
 
     }
