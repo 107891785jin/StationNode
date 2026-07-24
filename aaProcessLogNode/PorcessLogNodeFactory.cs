@@ -1,6 +1,5 @@
 using HandyControl.Tools;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
-using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
 using Samsun.SGamma.FlowTools.LogElementNode.Views;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;

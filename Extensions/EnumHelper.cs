@@ -21,7 +21,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Extensions
             var attr = field?.GetCustomAttributes(typeof(DisplayNameAttribute), false)
                             .FirstOrDefault() as DisplayNameAttribute;
             return attr?.Name ?? enumVal.ToString();
-
         }
     }
 }

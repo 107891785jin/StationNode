@@ -24,6 +24,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
             this.Name = DefaultName;
             Inputs = new WinExceptionNodeVM();
 
+            InputDefines = new VariableDefine[] { new VariableDefine("异常信息", EnumVariableType.Text) };
+
             OutputDefines = new VariableDefine[]
             {
                 new VariableDefine("执行状态", EnumVariableType.Boolean),

@@ -53,6 +53,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 var inputs = AlgElementNode.Inputs;
 
+                // 清空输出缓存
+                outputMessage.Clear();
+
                 if (!inputs.IsUpdated)
                 {
                     outputMessage.Append("未点击更新按钮，跳过工位参数执行逻辑");

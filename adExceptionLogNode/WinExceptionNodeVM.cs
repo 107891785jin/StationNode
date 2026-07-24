@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
 using Samsun.SGamma.FlowTools.Base;
-using Samsun.SGamma.SDK;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
 {
@@ -13,11 +12,18 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             set => Set(ref _ToolName, value);
         }
 
-        private VariableDefine _ExceptionInfoVariable;
-        public VariableDefine ExceptionInfoVariable
+        private string _Label;
+        public string Label
         {
-            get => _ExceptionInfoVariable;
-            set => Set(ref _ExceptionInfoVariable, value);
+            get => _Label;
+            set => Set(ref _Label, value);
+        }
+
+        private string _ExceptionInfoKey;
+        public string ExceptionInfoKey
+        {
+            get => _ExceptionInfoKey;
+            set => Set(ref _ExceptionInfoKey, value);
         }
 
         private string _ExceptionInfoDisplayName;
@@ -31,7 +37,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
 
         public WinExceptionNodeVM()
         {
-            ExceptionInfoVariable = new VariableDefine("异常信息", EnumVariableType.Text);
             ClearExceptionInfoCommand = new RelayCommand(ClearExceptionInfo);
         }
 
@@ -42,24 +47,18 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
                 return;
             }
             ToolName = vm.ToolName;
+            Label = vm.Label;
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;
+            ExceptionInfoKey = vm.ExceptionInfoKey;
             ExceptionInfoDisplayName = vm.ExceptionInfoDisplayName;
-            ExceptionInfoVariable = new VariableDefine("异常信息", EnumVariableType.Text);
-            if (vm.ExceptionInfoVariable != null)
-            {
-                ExceptionInfoVariable.RefId = vm.ExceptionInfoVariable.RefId;
-            }
             ClearExceptionInfoCommand = new RelayCommand(ClearExceptionInfo);
         }
 
         private void ClearExceptionInfo()
         {
-            if (ExceptionInfoVariable != null)
-            {
-                ExceptionInfoVariable.RefId = null;
-            }
+            ExceptionInfoKey = null;
             ExceptionInfoDisplayName = string.Empty;
         }
     }

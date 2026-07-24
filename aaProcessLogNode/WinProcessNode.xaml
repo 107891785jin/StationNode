@@ -86,6 +86,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="auto" />
                 <RowDefinition />
+                <RowDefinition Height="1" />
                 <RowDefinition Height="auto" />
             </Grid.RowDefinitions>
             <Grid Height="36" Background="{DynamicResource BrushBlack}" MouseDown="OnDragWindow">
@@ -113,119 +114,104 @@
                     </TabControl.ItemsPanel>
                     <TabItem Header="通用" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="工具名称" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                                <hc:TextBox Grid.Column="1" Text="{Binding ToolName}"
-                                            Background="Transparent"
-                                            hc:BorderElement.CornerRadius="4"
-                                            hc:InfoElement.Placeholder="请输入工具名称" />
-                            </Grid>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="标签" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                                <hc:TextBox Grid.Column="1"
-                                            Background="Transparent"
-                                            hc:BorderElement.CornerRadius="4"
-                                            hc:InfoElement.Placeholder="请输入标签" />
-                            </Grid>
+                            <hc:Divider Margin="0" Content="基本信息" FontSize="14" />
+                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
+                                <StackPanel Orientation="Vertical">
+                                    <hc:TextBox Text="{Binding ToolName}"
+                                                Height="32"
+                                                hc:BorderElement.CornerRadius="4"
+                                                hc:InfoElement.Title="工具名称"
+                                                hc:InfoElement.TitlePlacement="Left"
+                                                hc:InfoElement.TitleWidth="80"
+                                                hc:InfoElement.Placeholder="请输入工具名称"
+                                                Margin="0,0,0,8" />
+                                    <hc:TextBox Text="{Binding Label}"
+                                                Height="32"
+                                                hc:BorderElement.CornerRadius="4"
+                                                hc:InfoElement.Title="标签"
+                                                hc:InfoElement.TitlePlacement="Left"
+                                                hc:InfoElement.TitleWidth="80"
+                                                hc:InfoElement.Placeholder="请输入标签" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </TabItem>
                     <TabItem Header="参数" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <!-- 阶段超时设置 -->
-                            <TextBlock Text="阶段超时设置（毫秒，0=不检测）" FontSize="12" FontWeight="Bold"
-                                       Foreground="{DynamicResource TextBrush}" Margin="0,0,0,10" />
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                            <hc:Divider Margin="0" Content="打印设置" FontSize="14" />
+                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,10">
                                 <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="auto" />
-                                        <RowDefinition Height="auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Text="汇总超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,4" />
-                                    <hc:NumericUpDown Grid.Row="1" Value="{Binding SummaryTimeout}" Minimum="0" Maximum="3600000"
-                                                      hc:BorderElement.CornerRadius="4" Height="32" />
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="启用日志打印" Style="{StaticResource LabelStyle}" />
+                                    <ToggleButton Grid.Column="1" IsChecked="{Binding EnablePrint}"
+                                                  Style="{DynamicResource ToggleButtonSwitch}" Width="44" Height="22" />
                                 </Grid>
-                                <Grid Grid.Column="2">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="auto" />
-                                        <RowDefinition Height="auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Text="Mes超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,4" />
-                                    <hc:NumericUpDown Grid.Row="1" Value="{Binding MesTimeout}" Minimum="0" Maximum="3600000"
-                                                      hc:BorderElement.CornerRadius="4" Height="32" />
-                                </Grid>
-                            </Grid>
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="auto" />
-                                        <RowDefinition Height="auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Text="分档超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,4" />
-                                    <hc:NumericUpDown Grid.Row="1" Value="{Binding GradeTimeout}" Minimum="0" Maximum="3600000"
-                                                      hc:BorderElement.CornerRadius="4" Height="32" />
-                                </Grid>
-                            </Grid>
+                            </Border>
 
-                            <!-- 分隔线 -->
-                            <Rectangle Height="1" Fill="{DynamicResource BorderBrush}" Margin="0,4,0,8" />
+                            <hc:Divider Margin="0" Content="阶段超时设置" FontSize="14" />
+                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,10">
+                                <StackPanel Orientation="Vertical">
+                                    <TextBlock Text="（单位：毫秒，0=不检测）" FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" Margin="0,0,0,8" />
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="汇总超时" Style="{StaticResource LabelStyle}" />
+                                        <hc:NumericUpDown Grid.Column="1" Value="{Binding SummaryTimeout}" Minimum="0" Maximum="3600000"
+                                                          hc:BorderElement.CornerRadius="4" Height="32" />
+                                        <TextBlock Grid.Column="2" Text="Mes超时" Style="{StaticResource LabelStyle}" Margin="8,0,0,0" />
+                                        <hc:NumericUpDown Grid.Column="3" Value="{Binding MesTimeout}" Minimum="0" Maximum="3600000"
+                                                          hc:BorderElement.CornerRadius="4" Height="32" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="分档超时" Style="{StaticResource LabelStyle}" />
+                                        <hc:NumericUpDown Grid.Column="1" Value="{Binding GradeTimeout}" Minimum="0" Maximum="3600000"
+                                                          hc:BorderElement.CornerRadius="4" Height="32" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
-                            <!-- 触发异常监控设置 -->
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="触发异常监控" FontSize="12" FontWeight="Bold"
-                                           Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
-                                <ToggleButton Grid.Column="1" IsChecked="{Binding TriggerMonitorEnabled}"
-                                              Style="{DynamicResource ToggleButtonSwitch}" Width="44" Height="22" />
-                            </Grid>
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="auto" />
-                                        <RowDefinition Height="auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Text="监控轮次" Style="{StaticResource LabelStyle}" Margin="0,0,0,4" />
-                                    <hc:NumericUpDown Grid.Row="1" Value="{Binding TriggerMonitorTotalRounds}" Minimum="1" Maximum="99"
-                                                      hc:BorderElement.CornerRadius="4" Height="32" />
-                                </Grid>
-                                <Grid Grid.Column="2">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="auto" />
-                                        <RowDefinition Height="auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Text="异常阈值" Style="{StaticResource LabelStyle}" Margin="0,0,0,4" />
-                                    <hc:NumericUpDown Grid.Row="1" Value="{Binding TriggerMonitorExceptionThreshold}" Minimum="1" Maximum="99"
-                                                      hc:BorderElement.CornerRadius="4" Height="32" />
-                                </Grid>
-                            </Grid>
-                            <TextBlock Text="说明：在N轮监控中，若触发异常（多触发/漏触发）累计达到M次，则停机并写入异常日志。"
-                                       FontSize="11" Foreground="{DynamicResource TextBrushSecondary}"
-                                       TextWrapping="Wrap" Margin="0,0,0,0" />
+                            <hc:Divider Margin="0" Content="触发异常监控" FontSize="14" />
+                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
+                                <StackPanel Orientation="Vertical">
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ToggleButton Grid.Column="1" IsChecked="{Binding TriggerMonitorEnabled}"
+                                                      Style="{DynamicResource ToggleButtonSwitch}" Width="44" Height="22" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="监控轮次" Style="{StaticResource LabelStyle}" />
+                                        <hc:NumericUpDown Grid.Column="1" Value="{Binding TriggerMonitorTotalRounds}" Minimum="1" Maximum="99"
+                                                          hc:BorderElement.CornerRadius="4" Height="32" />
+                                        <TextBlock Grid.Column="2" Text="异常阈值" Style="{StaticResource LabelStyle}" Margin="8,0,0,0" />
+                                        <hc:NumericUpDown Grid.Column="3" Value="{Binding TriggerMonitorExceptionThreshold}" Minimum="1" Maximum="99"
+                                                          hc:BorderElement.CornerRadius="4" Height="32" />
+                                    </Grid>
+                                    <TextBlock Text="说明：在N轮监控中，若触发异常（多触发/漏触发）累计达到M次，则停机并写入异常日志。"
+                                               FontSize="11" Foreground="{DynamicResource TextBrushSecondary}"
+                                               TextWrapping="Wrap" Margin="0,0,0,0" />
+                                </StackPanel>
+                            </Border>
+
                         </StackPanel>
                     </TabItem>
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
@@ -312,7 +298,8 @@
                 </TabControl>
             </ScrollViewer>
 
-            <Border Grid.Row="2" Background="{DynamicResource BrushLight}" Padding="10">
+            <Rectangle Grid.Row="2" Height="1" Fill="{DynamicResource BorderBrush}" Margin="10,0" />
+            <Border Grid.Row="3" Background="{DynamicResource BrushLight}" Padding="10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -321,12 +308,12 @@
                         <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="1" Content="日志目录" Width="85" Height="32" Margin="0,0,8,0"
-                            FontSize="13" hc:BorderElement.CornerRadius="4" Click="BtnOpenLogDir_Click" />
+                                FontSize="13" hc:BorderElement.CornerRadius="4" Click="BtnOpenLogDir_Click" />
                     <Button Grid.Column="2" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
-                            FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
+                                FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
                     <Button Grid.Column="3" Content="确认" Width="85" Height="32"
-                            FontSize="13" hc:BorderElement.CornerRadius="4"
-                            Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click" />
+                                FontSize="13" hc:BorderElement.CornerRadius="4"
+                                Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click" />
                 </Grid>
             </Border>
         </Grid>

@@ -14,6 +14,24 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             set => Set(ref _ToolName, value);
         }
 
+        private string _Label;
+        public string Label
+        {
+            get => _Label;
+            set => Set(ref _Label, value);
+        }
+
+        #region 打印参数
+
+        private bool _EnablePrint = true;
+        public bool EnablePrint
+        {
+            get => _EnablePrint;
+            set => Set(ref _EnablePrint, value);
+        }
+
+        #endregion
+
         public WinDetectionNodeVM()
         {
 
@@ -30,9 +48,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             }
 
             ToolName = vm.ToolName;
+            Label = vm.Label;
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;
+            EnablePrint = vm.EnablePrint;
         }
     }
 }

@@ -14,6 +14,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             set => Set(ref _ToolName, value);
         }
 
+        private string _Label;
+        public string Label
+        {
+            get => _Label;
+            set => Set(ref _Label, value);
+        }
+
         #region 阶段超时参数（毫秒，0=不检测）
 
         private int _SummaryTimeout;
@@ -64,6 +71,17 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
 
         #endregion
 
+        #region 打印参数
+
+        private bool _EnablePrint = true;
+        public bool EnablePrint
+        {
+            get => _EnablePrint;
+            set => Set(ref _EnablePrint, value);
+        }
+
+        #endregion
+
         public WinProcessNodeVM()
         {
 
@@ -79,6 +97,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             }
 
             ToolName = vm.ToolName;
+            Label = vm.Label;
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;
@@ -88,6 +107,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             TriggerMonitorEnabled = vm.TriggerMonitorEnabled;
             TriggerMonitorTotalRounds = vm.TriggerMonitorTotalRounds;
             TriggerMonitorExceptionThreshold = vm.TriggerMonitorExceptionThreshold;
+            EnablePrint = vm.EnablePrint;
         }
     }
 }

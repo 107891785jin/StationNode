@@ -3,7 +3,7 @@ using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.Extensions
 {
-    public static class ProcessLogTemplateContentExtension
+    public static class LogTemplateContentExtension
     {
         public static string ToDisplayName(this ProcessLogTemplateContent content)
         {

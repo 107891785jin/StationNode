@@ -87,6 +87,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="auto" />
                 <RowDefinition />
+                <RowDefinition Height="1" />
                 <RowDefinition Height="auto" />
             </Grid.RowDefinitions>
             <Grid Height="36" Background="{DynamicResource BrushBlack}" MouseDown="OnDragWindow">
@@ -114,65 +115,69 @@
                     </TabControl.ItemsPanel>
                     <TabItem Header="通用" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="工具名称" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                                <hc:TextBox Grid.Column="1" Text="{Binding ToolName}"
-                                            Background="Transparent"
-                                            hc:BorderElement.CornerRadius="4"
-                                            hc:InfoElement.Placeholder="请输入工具名称" />
-                            </Grid>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="标签" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                                <hc:TextBox Grid.Column="1"
-                                            Background="Transparent"
-                                            hc:BorderElement.CornerRadius="4"
-                                            hc:InfoElement.Placeholder="请输入标签" />
-                            </Grid>
+                            <hc:Divider Margin="0" Content="基本信息" FontSize="14" />
+                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
+                                <StackPanel Orientation="Vertical">
+                                    <hc:TextBox Text="{Binding ToolName}"
+                                                Height="32"
+                                                hc:BorderElement.CornerRadius="4"
+                                                hc:InfoElement.Title="工具名称"
+                                                hc:InfoElement.TitlePlacement="Left"
+                                                hc:InfoElement.TitleWidth="80"
+                                                hc:InfoElement.Placeholder="请输入工具名称"
+                                                Margin="0,0,0,8" />
+                                    <hc:TextBox Text="{Binding Label}"
+                                                Height="32"
+                                                hc:BorderElement.CornerRadius="4"
+                                                hc:InfoElement.Title="标签"
+                                                hc:InfoElement.TitlePlacement="Left"
+                                                hc:InfoElement.TitleWidth="80"
+                                                hc:InfoElement.Placeholder="请输入标签" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </TabItem>
                     <TabItem Header="参数" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="auto" />
-                                    <ColumnDefinition Width="auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="日志内容" Style="{StaticResource LabelStyle}" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                                <hc:TextBox Grid.Column="1" Margin="0,0,8,0"
-                                            Background="Transparent"
-                                            Focusable="False"
-                                            IsReadOnly="True"
-                                            hc:InfoElement.TitleWidth="0"
-                                            Text="{Binding TextContentDisplayName}"
-                                            hc:InfoElement.Placeholder="请选择文本变量"
-                                            hc:BorderElement.CornerRadius="4" />
-                                <sam:SButton Grid.Column="2" Margin="0,0,4,0"
-                                             Background="{DynamicResource BrushPrimary}"
-                                             BorderThickness="0"
-                                             Click="BtnSelectTextContent_Click"
-                                             CornerRadius="4"
-                                             Foreground="White"
-                                             Icon="{DynamicResource Icon_Link}"
-                                             IconSize="12" />
-                                <sam:SButton Grid.Column="3"
-                                             Background="#FFE5E5"
-                                             BorderThickness="0"
-                                             Command="{Binding ClearTextContentCommand}"
-                                             CornerRadius="4"
-                                             Foreground="#FF5252"
-                                             Icon="{DynamicResource Icon_Close}"
-                                             IconSize="12" />
-                            </Grid>
+                            <hc:Divider Margin="0" Content="日志内容配置" FontSize="14" />
+                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
+                                <StackPanel Orientation="Vertical">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="auto" />
+                                            <ColumnDefinition Width="auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <hc:TextBox Grid.Column="0" Margin="0,0,8,0"
+                                                    Height="32"
+                                                    Background="White"
+                                                    Focusable="False"
+                                                    IsReadOnly="True"
+                                                    hc:BorderElement.CornerRadius="4"
+                                                    hc:InfoElement.Title="日志内容"
+                                                    hc:InfoElement.TitlePlacement="Left"
+                                                    hc:InfoElement.TitleWidth="80"
+                                                    Text="{Binding Textstr}"
+                                                    hc:InfoElement.Placeholder="请选择文本变量" />
+                                        <sam:SButton Grid.Column="2" Margin="0,0,4,0"
+                                                     Background="{DynamicResource BrushPrimary}"
+                                                     BorderThickness="0"
+                                                     Click="BtnSelectTextContent_Click"
+                                                     CornerRadius="4"
+                                                     Foreground="White"
+                                                     Icon="{DynamicResource Icon_Link}"
+                                                     IconSize="12" />
+                                        <sam:SButton Grid.Column="1" Margin="0,0,4,0"
+                                                     Background="{DynamicResource BrushDanger}"
+                                                     BorderThickness="0"
+                                                     Command="{Binding ClearTextContentCommand}"
+                                                     CornerRadius="4"
+                                                     Foreground="White"
+                                                     Icon="{DynamicResource Icon_Close}"
+                                                     IconSize="12" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </TabItem>
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
@@ -229,7 +234,8 @@
                 </TabControl>
             </ScrollViewer>
 
-            <Border Grid.Row="2" Background="{DynamicResource BrushLight}" Padding="10">
+            <Rectangle Grid.Row="2" Height="1" Fill="{DynamicResource BorderBrush}" Margin="10,0" />
+            <Border Grid.Row="3" Background="{DynamicResource BrushLight}" Padding="10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -238,12 +244,12 @@
                         <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="1" Content="日志目录" Width="85" Height="32" Margin="0,0,8,0"
-                            FontSize="13" hc:BorderElement.CornerRadius="4" Click="BtnOpenLogDir_Click" />
+                                FontSize="13" hc:BorderElement.CornerRadius="4" Click="BtnOpenLogDir_Click" />
                     <Button Grid.Column="2" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
-                            FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
+                                FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
                     <Button Grid.Column="3" Content="确认" Width="85" Height="32"
-                            FontSize="13" hc:BorderElement.CornerRadius="4"
-                            Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click" />
+                                FontSize="13" hc:BorderElement.CornerRadius="4"
+                                Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click" />
                 </Grid>
             </Border>
         </Grid>
