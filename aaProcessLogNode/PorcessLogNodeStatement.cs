@@ -353,10 +353,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         triggeredState = (int)imageStatus;
 
                         if (cancelNum > 0)
-                            outputMessage.Append($"{name}漏触发数量：{cancelNum}");
+                            outputMessage.Append($"{name}漏触发数量：{cancelNum}；");
 
                         if (cacheNum > 0)
-                            outputMessage.Append($"{name}多触发数量：{cacheNum}");
+                            outputMessage.Append($"{name}多触发数量：{cacheNum}；");
                     }
                 }
                 return true;
