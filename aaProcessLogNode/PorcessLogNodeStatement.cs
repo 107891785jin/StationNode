@@ -327,6 +327,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// </summary>
         private void ProcessEndFlowImageCapture(IVariableScope variableScope, dynamic taskTree)
         {
+            // 初始化为正常状态
+            triggeredState = 1;
+
+            outputMessage.Clear();
+
             taskTree.Preorder(new Func<AElementNode, bool>(r =>
             {
                 if (r == null)
@@ -344,13 +349,17 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     var cacheNum = (variableScope.WaitVariable(cancellation, outputs[2], 50) as SwNumberVariableValue)?.Result ?? -9999;  // 相机缓存数量
                     var imageStatus = (variableScope.WaitVariable(cancellation, outputs[3], 50) as SwNumberVariableValue)?.Result ?? -9999; // 触发状态 1正常 2多触发 3漏触发
 
-                    triggeredState = (int)imageStatus;
+                    // 只要有一个不是1（正常），就标记为异常状态
+                    if ((int)imageStatus != 1)
+                    {
+                        triggeredState = (int)imageStatus;
 
-                    if (cancelNum > 0)
-                        outputMessage.Append($"{name}漏触发数量：{cancelNum}）");
+                        if (cancelNum > 0)
+                            outputMessage.Append($"{name}漏触发数量：{cancelNum}");
 
-                    if (cacheNum > 0)
-                        outputMessage.Append($"{name}多触发数量：{cacheNum}）");
+                        if (cacheNum > 0)
+                            outputMessage.Append($"{name}多触发数量：{cacheNum}");
+                    }
                 }
                 return true;
             }));
@@ -393,7 +402,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 // 统计窗口内异常轮次
                 windowExceptionCount = window.Count(v => v);
 
-                if(windowExceptionCount >= threshold)
+                if (windowExceptionCount >= threshold)
                 {
                     // 触发连续异常报警
                     _continuousExceptionAlarm = true;
