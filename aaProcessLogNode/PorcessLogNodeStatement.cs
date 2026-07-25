@@ -286,8 +286,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     3 => "漏触发",
                     _ => "异常"
                 };
-                logContent += $"（触发状态：{stateDesc}）";
-                outputMessage.Append(logContent);
+
+                outputMessage.Append($"（触发状态：{stateDesc}）");
             }
             else
             {
@@ -329,8 +329,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             // 初始化为正常状态
             triggeredState = 1;
-
-            outputMessage.Clear();
 
             taskTree.Preorder(new Func<AElementNode, bool>(r =>
             {
