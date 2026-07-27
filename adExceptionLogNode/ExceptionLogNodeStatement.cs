@@ -189,8 +189,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         exceptionNodeCount++;
                     }
                     else if (r.NodeType == WarningLogNode.StrNodeType
-                             && exceptionNodeCount >= 3
-                             && exceptionNodeCount < 4
+                             && exceptionNodeCount >= 2
+                             && exceptionNodeCount < 3
                              && !warningNodeAdded)
                     {
                         sameTypeNodes.Add(r);

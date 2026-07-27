@@ -64,6 +64,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
         /// <summary>触发日志内容</summary>
         public string TriggerLog { get; set; } = string.Empty;
 
+
         /// <summary>阶段日志内容</summary>
         public string StageLog { get; set; } = string.Empty;
 

@@ -235,6 +235,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 if (match.Success && !string.IsNullOrWhiteSpace(match.Groups[1].Value))
                 {
                     stationNames.Add(match.Groups[1].Value);
+
                 }
             }
 

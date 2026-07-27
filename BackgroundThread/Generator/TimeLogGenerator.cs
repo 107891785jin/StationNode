@@ -126,6 +126,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     var camera = match.Groups[1].Value;
                     if (!collection.CameraSummaryQueueTime.ContainsKey(camera))
                         collection.CameraSummaryQueueTime[camera] = entry.Time;
+
                 }
             }
 
