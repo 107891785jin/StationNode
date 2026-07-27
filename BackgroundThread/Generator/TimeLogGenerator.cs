@@ -126,7 +126,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     var camera = match.Groups[1].Value;
                     if (!collection.CameraSummaryQueueTime.ContainsKey(camera))
                         collection.CameraSummaryQueueTime[camera] = entry.Time;
-
                 }
             }
 
@@ -204,21 +203,22 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         /// 根据提取的时间点计算并构建时间日志内容
         /// 【机构】CT / 【软件】耗时 / 【检测】CT
         /// </summary>
-        private const int LeftColumnWidth = 48;
-
         private static List<LogEntry> BuildTimeLogContent(TimePointCollection tp, string startContent, DateTime time, Dictionary<string, List<double>> triggerIntervals)
         {
             var logs = new List<LogEntry>();
 
+            // -----Start（前导三行空行）
             logs.Add(new LogEntry { TimeValue = time, Content = $"\n\n\n{startContent}" });
 
+            // ===================== 【机构】=====================
             logs.Add(new LogEntry { TimeValue = time, Content = "\n【机构】", SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = AlignPipe($"1 重置开始信号 → 触发开始：{FormatInterval(tp.ResetStartSignalTime, tp.TriggerStartTime)}", "等待触发CT"), SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = AlignPipe($"2 触发开始 → 触发结束：{FormatInterval(tp.TriggerStartTime, tp.TriggerEndTime)}", "触发CT"), SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = AlignPipe($"3 重置开始信号 → 收到结束信号：{FormatInterval(tp.ResetStartSignalTime, tp.ReceiveEndSignalTime)}", "运动CT"), SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = AlignPipe($"4 收到结束信号 → 完成信号：{FormatInterval(tp.ReceiveEndSignalTime, tp.End)}", "等待CT"), SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = AlignPipe($"5 重置开始信号 → 完成信号：{FormatInterval(tp.ResetStartSignalTime, tp.End)}", "总CT：运动CT+等待CT"), SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"1 等待触发CT（重置开始信号 → 触发开始）：{FormatInterval(tp.ResetStartSignalTime, tp.TriggerStartTime)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"2 触发CT（触发开始 → 触发结束）：{FormatInterval(tp.TriggerStartTime, tp.TriggerEndTime)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"3 运动CT（重置开始信号 → 收到结束信号）：{FormatInterval(tp.ResetStartSignalTime, tp.ReceiveEndSignalTime)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"4 等待CT（收到结束信号 → 完成信号）：{FormatInterval(tp.ReceiveEndSignalTime, tp.End)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"5 总CT（重置开始信号 → 完成信号）：{FormatInterval(tp.ResetStartSignalTime, tp.End)}", SkipTimeStamp = true });
 
+            // 结束信号时机判断
             var triggerToEndSignal = CalcInterval(tp.TriggerEndTime, tp.ReceiveEndSignalTime);
             var measureToEndSignal = CalcInterval(tp.MeasureEndTime, tp.ReceiveEndSignalTime);
             if (triggerToEndSignal.HasValue && triggerToEndSignal.Value < 0)
@@ -234,20 +234,32 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 logs.Add(new LogEntry { TimeValue = time, Content = "6 结束信号的时机正确！", SkipTimeStamp = true });
             }
 
+            // ===================== 【软件】=====================
             logs.Add(new LogEntry { TimeValue = time, Content = "\n【软件】", SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = $"1 开始信号耗时：{FormatInterval(tp.ReceiveStartSignalTime, tp.ResetStartSignalTime)}", SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = $"2 结束信号耗时：{FormatInterval(tp.ReceiveEndSignalTime, tp.ResetEndSignalTime)}", SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = $"3 汇总耗时：{FormatInterval(tp.SummaryStartTime, tp.SummaryEndTime)}", SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = $"4 Mes耗时：{FormatInterval(tp.MesStartTime, tp.MesEndTime)}", SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = $"5 分档耗时：{FormatInterval(tp.GradeStartTime, tp.GradeEndTime)}", SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = AlignPipe($"6 触发开始 → 完成信号：{FormatInterval(tp.TriggerStartTime, tp.End)}", "软件CT"), SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = AlignPipe($"7 触发结束 → 完成信号：{FormatInterval(tp.TriggerEndTime, tp.End)}", "软件耽误机构CT"), SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"1 开始信号CT：{FormatInterval(tp.ReceiveStartSignalTime, tp.ResetStartSignalTime)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"2 结束信号CT：{FormatInterval(tp.ReceiveEndSignalTime, tp.ResetEndSignalTime)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"3 汇总CT：{FormatInterval(tp.SummaryStartTime, tp.SummaryEndTime)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"4 Mes CT：{FormatInterval(tp.MesStartTime, tp.MesEndTime)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"5 分档CT：{FormatInterval(tp.GradeStartTime, tp.GradeEndTime)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"6 软件CT（触发开始 → 完成信号）：{FormatInterval(tp.TriggerStartTime, tp.End)}", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"7 软件耽误机构CT（触发结束 → 完成信号）：{FormatInterval(tp.TriggerEndTime, tp.End)}", SkipTimeStamp = true });
 
+            // ===================== 【检测】=====================
             if (tp.CameraDetectLast.Count > 0)
             {
                 logs.Add(new LogEntry { TimeValue = time, Content = "\n【检测】", SkipTimeStamp = true });
 
-                foreach (var camera in tp.CameraDetectLast.Keys)
+                // 按相机名称中的数字序号排序（检测1、检测2、检测3...）
+                var sortedCameras = tp.CameraDetectLast.Keys
+                    .OrderBy(cam =>
+                    {
+                        // 提取名称中的数字，提取失败则默认0
+                        var match = Regex.Match(cam, @"\d+");
+                        return match.Success ? int.Parse(match.Value) : 0;
+                    })
+                    .ToList();
+
+                foreach (var camera in sortedCameras)
                 {
                     var interval = "N/A";
                     if (tp.CameraTriggerFirst.TryGetValue(camera, out var triggerFirst)
@@ -255,12 +267,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     {
                         interval = FormatIntervalValue(CalcInterval(triggerFirst, summaryQueueTime));
                     }
-                    logs.Add(new LogEntry { TimeValue = time, Content = AlignPipe($"<{camera}> 触发开始 → 汇总队列：{interval}", "检测CT"), SkipTimeStamp = true });
+                    logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 检测CT（触发开始 → 汇总队列）：{interval}", SkipTimeStamp = true });
                 }
 
+                // 空行分隔
                 logs.Add(new LogEntry { TimeValue = time, Content = "\n", SkipTimeStamp = true });
 
-                foreach (var camera in tp.CameraDetectLast.Keys)
+                foreach (var camera in sortedCameras)
                 {
                     var interval = "N/A";
                     if (tp.CameraTriggerLast.TryGetValue(camera, out var triggerLast)
@@ -268,46 +281,18 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     {
                         interval = FormatIntervalValue(CalcInterval(triggerLast, summaryQueueTime));
                     }
-                    logs.Add(new LogEntry { TimeValue = time, Content = AlignPipe($"<{camera}> 触发结束 → 汇总队列：{interval}", "检测耽误机构CT"), SkipTimeStamp = true });
+                    logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 检测耽误机构CT（触发结束 → 汇总队列）：{interval}", SkipTimeStamp = true });
                 }
             }
 
-            logs.Add(new LogEntry { TimeValue = time, Content = "\n【总】", SkipTimeStamp = true });
-            logs.Add(new LogEntry { TimeValue = time, Content = $"Start → End：{FormatInterval(tp.ReceiveStartSignalTime, tp.End)}", SkipTimeStamp = true });
+            // 总耗时
+            logs.Add(new LogEntry { TimeValue = time, Content = "\n【设备】", SkipTimeStamp = true });
+            logs.Add(new LogEntry { TimeValue = time, Content = $"总CT（Start → End）：{FormatInterval(tp.ReceiveStartSignalTime, tp.End)}", SkipTimeStamp = true });
 
+            // -----End
             logs.Add(new LogEntry { TimeValue = DateTime.Now, Content = "\n-----End" });
 
             return logs;
-        }
-
-        private static int GetDisplayWidth(string str)
-        {
-            int width = 0;
-            foreach (char c in str)
-            {
-                if (IsDoubleWidthChar(c))
-                    width += 2;
-                else
-                    width += 1;
-            }
-            return width;
-        }
-
-        private static bool IsDoubleWidthChar(char c)
-        {
-            return c >= '\u4e00' && c <= '\u9fff' ||
-                   c >= '\u3040' && c <= '\u30ff' ||
-                   c >= '\uac00' && c <= '\ud7af' ||
-                   c >= '\uff00' && c <= '\uffef';
-        }
-
-        private static string AlignPipe(string leftContent, string rightLabel)
-        {
-            int currentWidth = GetDisplayWidth(leftContent);
-            int paddingCount = LeftColumnWidth - currentWidth;
-            if (paddingCount < 0)
-                paddingCount = 0;
-            return leftContent + new string(' ', paddingCount) + "| " + rightLabel;
         }
 
         #endregion
