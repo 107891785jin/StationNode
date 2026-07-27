@@ -26,6 +26,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private StringBuilder outputMessage = new StringBuilder();
         private int triggeredState;
         private bool _continuousExceptionAlarm;
+        /// <summary>
+        /// 每个任务的触发状态详情：(任务名, 状态, 次数)
+        /// 状态：2=多触发, 3=漏触发
+        /// </summary>
+        private List<(string TaskName, int Status, int Count)> _triggerDetails = new();
 
         /// <summary>
         /// 阶段开始时间记录：(工位名, 阶段标识) → 开始时间
@@ -126,6 +131,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             outputMessage.Clear();
             triggeredState = 1;
             _continuousExceptionAlarm = false;
+            _triggerDetails.Clear();
         }
 
         /// <summary>
@@ -279,20 +285,19 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             // 结束流程第2步：追加触发状态（triggeredState 已在 ProcessFlowSpecificLogic 中确定）
             if (context.ProcessType == ProcessType.End && index == 1)
             {
-                string stateDesc = triggeredState switch
+                string stateDesc = triggeredState == 1 ? "正常" : "异常";
+                outputMessage.AppendLine($"触发状态：{stateDesc}");
+                logContent += $"（触发状态：{stateDesc}）";
+                foreach (var d in _triggerDetails)
                 {
-                    1 => "正常",
-                    2 => "多触发",
-                    3 => "漏触发",
-                    _ => "异常"
-                };
-
-                outputMessage.Append($"（触发状态：{stateDesc}）");
+                    string statusText = d.Status == 2 ? "多触发" : "漏触发";
+                    outputMessage.AppendLine($"{d.TaskName}{statusText}{d.Count}次");
+                }
             }
             else
             {
                 //构建输出消息（触发异常输出消息在ProcessFlowSpecificLogic已构建）
-                outputMessage.Append(logContent);
+                outputMessage.AppendLine(logContent);
             }
 
             return logContent;
@@ -329,6 +334,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             // 初始化为正常状态
             triggeredState = 1;
+            _triggerDetails.Clear();
 
             taskTree.Preorder(new Func<AElementNode, bool>(r =>
             {
@@ -351,12 +357,17 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     if ((int)imageStatus != 1)
                     {
                         triggeredState = (int)imageStatus;
+                    }
 
-                        if (cancelNum > 0)
-                            outputMessage.Append($"{name}漏触发数量：{cancelNum}；");
+                    // 收集每个任务的触发详情
+                    if (cacheNum > 0)
+                    {
+                        _triggerDetails.Add((name, 2, (int)cacheNum)); // 2=多触发
+                    }
 
-                        if (cacheNum > 0)
-                            outputMessage.Append($"{name}多触发数量：{cacheNum}；");
+                    if (cancelNum > 0)
+                    {
+                        _triggerDetails.Add((name, 3, (int)cancelNum)); // 3=漏触发
                     }
                 }
                 return true;

@@ -17,6 +17,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
             Time = time;
             Content = content;
             SkipTimeStamp = skipTimeStamp;
+
         }
     }
 }

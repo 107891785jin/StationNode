@@ -1,3 +1,4 @@
+using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread;
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.Language;
@@ -270,8 +271,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 {
                     ExceptionLogTemplateContent.EndSignal3,
                     ExceptionLogTemplateContent.EndSignal4,
-                    ExceptionLogTemplateContent.ContinuousTriggerException,
                     ExceptionLogTemplateContent.TriggerException,
+                    ExceptionLogTemplateContent.ContinuousTriggerException,
                     ExceptionLogTemplateContent.SummaryException,
                     ExceptionLogTemplateContent.MesException,
                     ExceptionLogTemplateContent.GradeException,
@@ -294,7 +295,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 ExceptionLogTemplateContent.VirtualCodeException => "错误：虚拟码异常！",
                 ExceptionLogTemplateContent.EndSignal3 => "错误：本轮没有收到开始信号，无法执行结束信号！",
                 ExceptionLogTemplateContent.EndSignal4 => "错误：重复收到结束信号！",
-                ExceptionLogTemplateContent.ContinuousTriggerException => "异常：连续触发异常！",
+                ExceptionLogTemplateContent.ContinuousTriggerException => $"异常：连续触发异常！(最近{StartUp.ParamModel.TriggerMonitorTotalRounds}轮出现{StartUp.ParamModel.TriggerMonitorExceptionThreshold}轮)",
                 ExceptionLogTemplateContent.TriggerException => "异常：触发异常！",
                 ExceptionLogTemplateContent.SummaryException => "异常：汇总异常！",
                 ExceptionLogTemplateContent.MesException => "异常：Mes异常！",

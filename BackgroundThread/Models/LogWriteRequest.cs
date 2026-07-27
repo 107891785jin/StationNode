@@ -32,6 +32,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
         /// 日志行集合
         /// </summary>
         public IList<LogEntry> Entries { get; set; } = new List<LogEntry>();
+
     }
 
     /// <summary>

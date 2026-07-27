@@ -45,6 +45,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
         /// </summary>
         public string StartTimeLabel { get; set; } = string.Empty;
 
+
         /// <summary>
         /// 起始时间显示内容
         /// </summary>

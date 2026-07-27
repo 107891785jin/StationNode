@@ -506,32 +506,42 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             var hasEnd = entries.Any(e => e.Content?.Contains("-----End") == true);
             if (hasEnd)
             {
-                try
+                // 触发异常时不生成时间日志
+                var hasTriggerException = cache.Any(e => e.Content?.Contains("触发状态：异常") == true);
+                if (hasTriggerException)
                 {
-                    // 使用当前轮次的时间范围过滤触发时间，避免拾取下一轮的触发事件
-                    var roundStartTime = cache.Count > 0 ? cache.Min(e => e.Time) : DateTime.MinValue;
-                    var roundEndTime = cache.Count > 0 ? cache.Max(e => e.Time) : DateTime.MaxValue;
-                    var cameraTriggers = ExtractCameraTriggers(stationName, roundStartTime, roundEndTime);
-                    var timeLogEntries = TimeLogGenerator.Generate(cache, stationName, cameraTriggers);
-                    var timeLogRequest = new LogWriteRequest
-                    {
-                        OutputRootDirectory = outputRootDirectory,
-                        StationName = stationName,
-                        LogType = "时间日志",
-                        Entries = timeLogEntries
-                    };
-                    var task = new TextLogWriteTask(timeLogRequest);
-                    _taskQueue.Enqueue(task);
-                    _signal.Release();
-                    BackgroundThreadLog.Info($"[TimeLogGenerator] 时间日志已生成并入队: 工位={stationName}, 缓存条目数={cache.Count}");
-                }
-                catch (Exception ex)
-                {
-                    BackgroundThreadLog.Error($"[TimeLogGenerator] 生成时间日志异常: 工位={stationName}", ex);
-                }
-                finally
-                {
+                    BackgroundThreadLog.Info($"[TimeLogGenerator] 触发异常，跳过时间日志生成: 工位={stationName}");
                     _processLogCache.Remove(stationName);
+                }
+                else
+                {
+                    try
+                    {
+                        // 使用当前轮次的时间范围过滤触发时间，避免拾取下一轮的触发事件
+                        var roundStartTime = cache.Count > 0 ? cache.Min(e => e.Time) : DateTime.MinValue;
+                        var roundEndTime = cache.Count > 0 ? cache.Max(e => e.Time) : DateTime.MaxValue;
+                        var cameraTriggers = ExtractCameraTriggers(stationName, roundStartTime, roundEndTime);
+                        var timeLogEntries = TimeLogGenerator.Generate(cache, stationName, cameraTriggers);
+                        var timeLogRequest = new LogWriteRequest
+                        {
+                            OutputRootDirectory = outputRootDirectory,
+                            StationName = stationName,
+                            LogType = "时间日志",
+                            Entries = timeLogEntries
+                        };
+                        var task = new TextLogWriteTask(timeLogRequest);
+                        _taskQueue.Enqueue(task);
+                        _signal.Release();
+                        BackgroundThreadLog.Info($"[TimeLogGenerator] 时间日志已生成并入队: 工位={stationName}, 缓存条目数={cache.Count}");
+                    }
+                    catch (Exception ex)
+                    {
+                        BackgroundThreadLog.Error($"[TimeLogGenerator] 生成时间日志异常: 工位={stationName}", ex);
+                    }
+                    finally
+                    {
+                        _processLogCache.Remove(stationName);
+                    }
                 }
             }
         }

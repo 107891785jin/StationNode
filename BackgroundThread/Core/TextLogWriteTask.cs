@@ -110,6 +110,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     BackgroundThreadLog.Info($"[TextLogWriter] 直接写入完成: 文件={currentFile}, " +
                         $"写入行数={sortedEntries.Count}, " +
                         $"时间范围={sortedEntries.First().Time:yyyy-MM-dd HH:mm:ss.fff} ~ {sortedEntries.Last().Time:yyyy-MM-dd HH:mm:ss.fff}");
+
                 }
             }
 
