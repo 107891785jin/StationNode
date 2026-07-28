@@ -38,7 +38,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             result.DetectionLog = BuildDetectionLog(triggers, stagePairs, stationName, detectionName, logStartTime, logEndTime);
 
             return result;
-
         }
 
         public static string GenerateStartLine(string stationName, DateTime startTime)

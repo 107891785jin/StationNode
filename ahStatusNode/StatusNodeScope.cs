@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
@@ -94,16 +95,20 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 {
                     LogHelper.Debug($"状态节点: 条件不满足，跳过子节点执行");
                     this.SetResultOK();
+                    Assign(1,new SwBooleanVariableValue(false));
                     return ExecutionResult.Success;
                 }
 
                 // 7. 条件满足，执行子节点
                 LogHelper.Debug($"状态节点: 条件满足，开始执行子节点");
+                Assign(1, new SwBooleanVariableValue(true));
                 return ExecuteChildren();
             }
             catch (Exception ex)
             {
                 this.SetResultNG("执行异常，".ToLanguage() + ex.Message);
+                Assign(1, new SwBooleanVariableValue(false));
+                TipExtension.Error("状态节点执行异常");
                 return ExecutionResult.Error;
             }
         }

@@ -57,7 +57,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             }
             catch (System.Exception ex)
             {
-                LogHelper.Error($"节点[{AlgElementNode?.Name}]执行结果写回失败", ex);
+                LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
+                SetResultNG($"执行异常: {ex.Message}");
                 return ExecutionResult.Error;
             }
 
@@ -78,6 +79,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     LogHelper.Debug("参数为空");
                     Assign(2, new SwBooleanVariableValue(false));
                     Assign(3, new SwTextVariableValue("参数为空"));
+                    SetResultNG("参数为空");
                     return ExecutionResult.Error;
                 }
 
@@ -156,6 +158,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行异常", ex);
                 Assign(1, new SwBooleanVariableValue(false));
                 Assign(2, new SwTextVariableValue($"执行异常: {ex.Message}"));
+                SetResultNG($"执行异常: {ex.Message}");
                 return ExecutionResult.Error;
 
             }

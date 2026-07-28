@@ -44,8 +44,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 else
                     SetResultNG();
             }
-            catch (System.Exception)
+            catch (System.Exception ex)
             {
+                SetResultNG($"执行异常: {ex.Message}");
+                LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
             return re;
@@ -130,7 +132,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             }
             catch (System.Exception ex)
             {
-                LogHelper.Error("检测日志节点执行异常", ex);
+                SetResultNG($"执行异常: {ex.Message}");
+                LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
         }
@@ -139,10 +142,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         /// <summary>
         /// 按节点位置写入流程日志条目，每项每轮每相机仅写入一次：
-        /// - 触发first：第一阶段开始（PairIndex==0）
-        /// - 触发last：最后一个非结果阶段开始（获取到最后一次触发时间后立即写入）
-        /// - 检测last：最后一个非结果阶段结束（或2节点时的结果结束）
-        /// - 汇总队列：结果节点最后一个执行
+        /// - 触发开始：第一阶段开始（PairIndex==0）
+        /// - 触发结束：最后一个非结果阶段开始（获取到最后一次触发时间后立即写入）
+        /// - 算法阶段结束：最后一个非结果阶段结束（或2节点时的结果结束）
+        /// - 结果阶段结束：结果节点最后一个执行
         /// </summary>
         private void WriteProcessLogEntries(DetectionContext ctx, DetectionEvent stageEvent, DateTime? triggerTime)
         {
@@ -157,26 +160,26 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 LogWriteManager.Instance.EnqueueTriggerLogStart(ctx.StationName, ctx.DetectionName, triggerLogStartTime);
             }
 
-            // --- 触发first（第一阶段开始且有触发时间） ---
+            // --- 触发开始（第一阶段开始且有触发时间） ---
             if (triggerTime.HasValue && ctx.PairIndex == 0)
             {
                 LogWriteManager.Instance.ClearTriggerTracking(ctx.StationName, ctx.DetectionName);
                 LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName, new List<System.DateTime> { triggerTime.Value });
                 LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
-                    $"\t<{ctx.DetectionName}>触发first", triggerTime.Value);
+                    $"\t<{ctx.DetectionName}>触发开始", triggerTime.Value);
             }
 
-            // --- 后续阶段开始的触发时间（写入触发日志，不写触发first） ---
+            // --- 后续阶段开始的触发时间（写入触发日志，不写触发开始） ---
             if (triggerTime.HasValue && ctx.PairIndex > 0)
             {
                 LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName, new List<System.DateTime> { triggerTime.Value });
             }
 
-            // --- 触发last（最后一个非结果阶段开始，获取到最后一次触发时间后立即写入） ---
+            // --- 触发结束（最后一个非结果阶段开始，获取到最后一次触发时间后立即写入） ---
             if (triggerTime.HasValue && IsLastNonResultStageStart(ctx))
             {
                 LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
-                    $"\t\t\t<{ctx.DetectionName}>触发last", triggerTime.Value);
+                    $"\t\t\t<{ctx.DetectionName}>触发结束", triggerTime.Value);
             }
 
             // --- 阶段日志（所有阶段结束节点） ---
@@ -185,13 +188,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 WriteStageLog(ctx, stageEvent);
             }
 
-            // --- 检测last（最后一个非结果阶段结束） ---
+            // --- 算法阶段结束（最后一个非结果阶段结束） ---
             if (ctx.IsEndNode && IsLastNonResultStageEnd(ctx))
             {
                 WriteDetectLast(ctx, stageEvent);
             }
 
-            // --- 汇总队列 + End + 检测日志（结果节点最后执行） ---
+            // --- 结果阶段结束（结果节点最后执行） ---
             if (ctx.IsLastPair && ctx.PairIndex == ctx.TotalNodes - 1)
             {
                 WriteResultStageEntries(ctx, stageEvent);
@@ -247,11 +250,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private void WriteDetectLast(DetectionContext ctx, DetectionEvent stageEvent)
         {
             LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
-                $"\t\t\t\t\t<{ctx.DetectionName}>检测last", stageEvent.Time);
+                $"\t\t\t\t\t<{ctx.DetectionName}>算法阶段结束", stageEvent.Time);
         }
 
         /// <summary>
-        /// 写入结果阶段的日志：End行 + 检测日志 + 汇总队列
+        /// 写入结果阶段的日志：End行 + 检测日志 + 结果阶段结束
         /// </summary>
         private void WriteResultStageEntries(DetectionContext ctx, DetectionEvent stageEvent)
         {
@@ -262,7 +265,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             LogWriteManager.Instance.EnqueueEndLine(ctx.StationName, ctx.DetectionName, triggerEndTime, stageEvent.Time);
             LogWriteManager.Instance.GenerateAndEnqueueDetectionLog(ctx.StationName, ctx.DetectionName, firstTriggerTime, stageEvent.Time);
             LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
-                $"\t\t\t\t\t\t\t<{ctx.DetectionName}>汇总队列", stageEvent.Time);
+                $"\t\t\t\t\t\t\t<{ctx.DetectionName}>结果阶段结束", stageEvent.Time);
         }
 
         #endregion

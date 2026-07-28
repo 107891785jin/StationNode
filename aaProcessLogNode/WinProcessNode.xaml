@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:Samsun.SGamma.FlowTools.LogElementNode.ViewModels"
         xmlns:hc="https://handyorg.github.io/handycontrol"
         xmlns:controls="clr-namespace:Samsun.SGamma.FlowTools.LogElementNode.Controls"
-        mc:Ignorable="d" Title="流程节点 V1.1.1"
+        mc:Ignorable="d" Title="[工位] 流程节点 V1.2"
         WindowStartupLocation="CenterScreen"
         Width="520"
         MinHeight="350"
@@ -95,7 +95,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="流程节点 V1.1.1" VerticalAlignment="Center"
+                <TextBlock Grid.Column="0" Text="[工位] 流程节点 V1.2" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"
@@ -229,7 +229,7 @@
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="• 名称包含「开始信号」→ 写入开始信号日志" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 名称包含「检测」→ 写入检测流程日志（触发first/last、检测last等）" FontSize="12"
+                                <TextBlock Text="• 名称包含「检测」→ 写入检测流程日志（触发开始/结束、算法阶段结束等）" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="• 名称包含「结束信号」→ 写入结束信号日志，触发时间日志生成" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
@@ -242,7 +242,7 @@
                             <StackPanel Orientation="Vertical" Margin="4,0,0,0">
                                 <TextBlock Text="开始信号：-----Start → 收到开始信号 → 重置开始信号" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="检测：&lt;相机&gt;触发first → &lt;相机&gt;触发last → &lt;相机&gt;检测last → &lt;相机&gt;汇总结束" FontSize="12"
+                                <TextBlock Text="检测：&lt;相机&gt;触发开始 → &lt;相机&gt;触发结束 → &lt;相机&gt;算法阶段结束 → &lt;相机&gt;汇总结束" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="结束信号：收到结束信号 → 重置结束信号 → 汇总开始 → 汇总结束 → Mes开始 → Mes结束 → 分档开始 → 分档结束 → -----End" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
@@ -264,9 +264,9 @@
                             <StackPanel Orientation="Vertical" Margin="4,0,0,0">
                                 <TextBlock Text="根目录：D:\SAMSUN-Log\SGamma标准日志" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="文件格式：{日期}\[xxx工位] 流程日志 HH时.txt" FontSize="12"
+                                <TextBlock Text="文件格式：{日期}\{日期时}\[xxx工位] 流程日志 HH时.txt" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="示例：2026年06月24日\[工位A] 流程日志 10时.txt" FontSize="12"
+                                <TextBlock Text="示例：2026年06月24日\2026年06月24日10时\[工位A] 流程日志 10时.txt" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="自动分片：单个文件超过5MB时自动创建 -001、-002..." FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
@@ -277,7 +277,7 @@
                             <StackPanel Orientation="Vertical" Margin="4,0,0,0">
                                 <TextBlock Text="检测到 -----End 时自动生成时间日志" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="文件格式：[xxx工位] 时间日志 HH时.txt" FontSize="12"
+                                <TextBlock Text="文件格式：{日期}\{日期时}\[xxx工位] 时间日志 HH时.txt" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                             </StackPanel>
 
@@ -313,7 +313,8 @@
                                 FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
                     <Button Grid.Column="3" Content="确认" Width="85" Height="32"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
-                                Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click" />
+                                Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click"
+                                FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />
                 </Grid>
             </Border>
         </Grid>

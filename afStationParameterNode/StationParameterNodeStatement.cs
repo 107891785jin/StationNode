@@ -34,8 +34,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 else
                     SetResultNG();
             }
-            catch (System.Exception)
+            catch (System.Exception ex)
             {
+                SetResultNG($"执行异常: {ex.Message}");
+                LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
             return re;
@@ -120,7 +122,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 globalVariableManager.SetGlobalVariables(finalList.ToArray());
 
-                int groupsRemoved = 0, groupsAdded = 0;
+                int groupsRemoved = 0, groupsAdded = 0, groupsKept = 0;
                 string queuePart;
                 IDataQueueManager queueManager = ContainerBuilderHelper.Resolve<IDataQueueManager>();
                 if (queueManager == null)
@@ -131,6 +133,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 {
                     DataQueueGroup[] dataQueueGroups = queueManager.GetDataQueueGroups();
                     var finalGroups = new List<DataQueueGroup>();
+                    var existingStationGroups = new HashSet<string>();
 
                     if (dataQueueGroups != null)
                     {
@@ -138,24 +141,42 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         {
                             if (g == null) continue;
                             if (IsStationGroupName(g.Name))
-                                groupsRemoved++;
+                            {
+                                // 检查是否满足当前格式要求
+                                if (IsValidStationGroup(g, stations, detectionCount))
+                                {
+                                    finalGroups.Add(g);
+                                    existingStationGroups.Add(g.Name);
+                                    groupsKept++;
+                                }
+                                else
+                                {
+                                    groupsRemoved++;
+                                }
+                            }
                             else
+                            {
                                 finalGroups.Add(g);
+                            }
                         }
                     }
 
                     foreach (var station in stations)
                     {
-                        var columns = new List<DataQueueColumn>();
-                        for (int i = 0; i < detectionCount; i++)
-                            columns.Add(new DataQueueColumn { Name = $"检测{i + 1}", MaxLength = 10, VariableType = EnumVariableType.Text });
-                        var group = new DataQueueGroup(columns) { Name = $"[{station}]汇总队列" };
-                        finalGroups.Add(group);
-                        groupsAdded++;
+                        var groupName = $"[{station}]汇总队列";
+                        if (!existingStationGroups.Contains(groupName))
+                        {
+                            var columns = new List<DataQueueColumn>();
+                            for (int i = 0; i < detectionCount; i++)
+                                columns.Add(new DataQueueColumn { Name = $"检测{i + 1}", MaxLength = 10, VariableType = EnumVariableType.Text });
+                            var group = new DataQueueGroup(columns) { Name = groupName };
+                            finalGroups.Add(group);
+                            groupsAdded++;
+                        }
                     }
 
                     queueManager.SetDataQueueGroups(finalGroups.ToArray());
-                    queuePart = $"队列组: 新增={groupsAdded}, 删除={groupsRemoved}";
+                    queuePart = $"队列组: 保留={groupsKept}, 新增={groupsAdded}, 删除={groupsRemoved}";
                 }
 
                 outputMessage.Append($"产品数={productCount}, 检测数={detectionCount}, 工位数={stations.Count}, 变量: 保留={kept}, 新增={added}, 删除={removed}; {queuePart}");
@@ -166,6 +187,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             catch (System.Exception ex)
             {
                 LogHelper.Error("全局变量设置节点执行异常", ex);
+                SetResultNG($"执行异常: {ex.Message}");
                 return ExecutionResult.Error;
             }
             finally
@@ -220,6 +242,42 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 return false;
 
             return System.Text.RegularExpressions.Regex.IsMatch(name, @"^\[.+\]");
+        }
+
+        private bool IsValidStationGroup(DataQueueGroup group, List<string> stations, int detectionCount)
+        {
+            if (group == null || string.IsNullOrWhiteSpace(group.Name))
+                return false;
+
+            // 检查名称格式是否为 [工位名]汇总队列
+            var match = System.Text.RegularExpressions.Regex.Match(group.Name, @"^\[(.+)\]汇总队列$");
+            if (!match.Success)
+                return false;
+
+            var stationName = match.Groups[1].Value;
+            
+            // 检查工位名是否在当前工位列表中
+            if (!stations.Contains(stationName))
+                return false;
+
+            // 检查列数是否等于检测数
+            var columns = group.Data;
+            if (columns == null || columns.Count != detectionCount)
+                return false;
+
+            // 检查每列的名称和属性
+            for (int i = 0; i < detectionCount; i++)
+            {
+                var col = columns[i];
+                if (col == null)
+                    return false;
+                
+                // 检查列名是否为 检测1, 检测2, ...
+                if (col.Name != $"检测{i + 1}")
+                    return false;
+            }
+
+            return true;
         }
 
         private VariableDefine CreateVariableDefine(string name, int stationIndex, int productCount)

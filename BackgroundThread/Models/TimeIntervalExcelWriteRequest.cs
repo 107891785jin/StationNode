@@ -34,7 +34,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
     /// </summary>
     public class TimeIntervalExcelWriteInterval
     {
-
         /// <summary>
         /// 执行顺序
         /// </summary>

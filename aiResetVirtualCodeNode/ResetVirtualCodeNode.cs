@@ -16,15 +16,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
 
         public ResetVirtualCodeNode()
         {
-            DefaultName = "重置虚拟码".ToLanguage();
+            DefaultName = "虚拟码重置节点".ToLanguage();
             NodeType = StrNodeType;
             this.Name = DefaultName;
             Inputs = new WinResetVirtualCodeNodeVM();
 
             OutputDefines = new VariableDefine[]
             {
-                new VariableDefine("执行状态", EnumVariableType.Boolean),
-                new VariableDefine("输出文本", EnumVariableType.Text)
+                new VariableDefine("执行状态", EnumVariableType.Boolean)
             };
         }
     }

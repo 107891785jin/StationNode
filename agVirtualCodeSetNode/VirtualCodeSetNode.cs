@@ -19,7 +19,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
 
         public VirtualCodeSetNode()
         {
-            DefaultName = "虚拟码设置".ToLanguage();
+            DefaultName = "虚拟码设置节点".ToLanguage();
             NodeType = StrNodeType;
             this.Name = DefaultName;
             Inputs = new WinVirtualCodeSetNodeVM();

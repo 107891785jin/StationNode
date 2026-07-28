@@ -73,13 +73,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public string GetDisplayName()
         {
-            return "重置虚拟码".ToLanguage();
+            return "[工位] 虚拟码重置节点 V1.2".ToLanguage();
         }
 
         public object GetIcon()
         {
             LoadResource();
-            return ResourceHelper.GetResource<DrawingImage>("Image_ResetVirtualCode");
+            return ResourceHelper.GetResource<DrawingImage>("Image_VirtualCodeSet");
         }
 
         public string GetGroupName()

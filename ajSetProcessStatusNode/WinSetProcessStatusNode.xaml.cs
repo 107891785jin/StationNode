@@ -62,7 +62,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
                 VM.ToolName = node0.Name;
                 VM.Label = node0.Label;
                 node0.Inputs ??= VM;
-                VM.WindowTitle = "设置流程状态为0";
+                VM.WindowTitle = "[工位] 流程状态设置为0节点 V1.2";
                 VM.StatusDescription = "4. 将状态设置为 0";
             }
             else if (ElementNode is SetProcessStatus1Node node1)
@@ -70,7 +70,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
                 VM.ToolName = node1.Name;
                 VM.Label = node1.Label;
                 node1.Inputs ??= VM;
-                VM.WindowTitle = "设置流程状态为1";
+                VM.WindowTitle = "[工位] 流程状态设置为1节点 V1.2";
                 VM.StatusDescription = "4. 将状态设置为 1";
             }
             else if (ElementNode is SetProcessStatus2Node node2)
@@ -78,7 +78,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
                 VM.ToolName = node2.Name;
                 VM.Label = node2.Label;
                 node2.Inputs ??= VM;
-                VM.WindowTitle = "设置流程状态为2";
+                VM.WindowTitle = "[工位] 流程状态设置为2节点 V1.2";
                 VM.StatusDescription = "4. 将状态设置为 2";
             }
         }

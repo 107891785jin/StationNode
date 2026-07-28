@@ -59,25 +59,22 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             {
                 var hourTime = group.Key;
                 var dateDirectory = Path.Combine(_request.OutputRootDirectory, $"{hourTime:yyyy年MM月dd日}");
-                Directory.CreateDirectory(dateDirectory);
+                var hourDirectory = Path.Combine(dateDirectory, $"{hourTime:yyyy年MM月dd日HH时}");
+                Directory.CreateDirectory(hourDirectory);
 
                 var sortedEntries = group.OrderBy(e => e.Time).ToList();
 
                 if (safeStation == "公共")
                 {
                     // 公共模式：写入所有工位的日志文件
-                    LogFileHelper.WriteToAllStationLogs(dateDirectory, safeLogType, hourTime, sortedEntries);
+                    LogFileHelper.WriteToAllStationLogs(hourDirectory, safeLogType, hourTime, sortedEntries);
                 }
                 else if (safeLogType == "耗时日志")
                 {
-                    // 耗时日志：文件夹 [耗时] 检测名，文件 [耗时] 检测名 HH时.txt
+                    // 耗时日志：文件 [耗时] 分类名 HH时.txt，直接放在小时目录下
                     var safeCategory = LogFileHelper.SanitizeFileNamePart((_request.DetectionName ?? "默认分类").Trim());
-                    var subDirName = $"[耗时] {safeCategory}";
-                    var fileDirectory = Path.Combine(dateDirectory, subDirName);
-                    Directory.CreateDirectory(fileDirectory);
-
                     var fileName = $"[耗时] {safeCategory} {hourTime:HH}时.txt";
-                    var baseFilePath = Path.Combine(fileDirectory, fileName);
+                    var baseFilePath = Path.Combine(hourDirectory, fileName);
                     var currentFile = LogFileHelper.GetCurrentFilePath(baseFilePath);
 
                     LogFileHelper.AppendEntriesToFile(currentFile, sortedEntries);
@@ -88,21 +85,16 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 }
                 else
                 {
-                    // 普通模式：写入指定工位的日志文件
-                    // 检测类日志（DetectionName 非空）写入子目录 [工位]《检测名》
-                    string fileDirectory = dateDirectory;
+                    // 普通模式：写入指定工位的日志文件，直接放在小时目录下
                     string fileNamePrefix = $"[{safeStation}]";
                     if (!string.IsNullOrWhiteSpace(_request.DetectionName))
                     {
                         var safeDetection = LogFileHelper.SanitizeFileNamePart(_request.DetectionName.Trim());
-                        var subDirName = $"{fileNamePrefix}《{safeDetection}》";
-                        fileDirectory = Path.Combine(dateDirectory, subDirName);
                         fileNamePrefix = $"{fileNamePrefix}《{safeDetection}》";
                     }
-                    Directory.CreateDirectory(fileDirectory);
 
                     var fileName = $"{fileNamePrefix} {safeLogType} {hourTime:HH}时.txt";
-                    var baseFilePath = Path.Combine(fileDirectory, fileName);
+                    var baseFilePath = Path.Combine(hourDirectory, fileName);
                     var currentFile = LogFileHelper.GetCurrentFilePath(baseFilePath);
 
                     LogFileHelper.AppendEntriesToFile(currentFile, sortedEntries);

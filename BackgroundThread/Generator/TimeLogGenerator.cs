@@ -50,7 +50,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
         /// <summary>
         /// 从流程日志条目中提取各阶段时间点，区分收到信号与重置信号
-        /// 检测流程的触发First/Last、检测Last、汇总结束由DetectionLogNode写入后正则提取
+        /// 检测流程的触发开始/结束、算法阶段结束、汇总结束由DetectionLogNode写入后正则提取
         /// </summary>
         private static TimePointCollection ExtractTimePoints(List<CachedLogEntry> entries)
         {
@@ -104,42 +104,46 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 if (content.Contains("-----End"))
                     collection.End = entry.Time;
 
-                // <相机x>触发first
-                var match = Regex.Match(content, @"<([^>]+)>触发first");
+                // <相机x>触发开始
+                var match = Regex.Match(content, @"<([^>]+)>触发开始");
                 if (match.Success)
-                    collection.CameraTriggerFirst[match.Groups[1].Value] = entry.Time;
+                    collection.CameraTriggerStart[match.Groups[1].Value] = entry.Time;
 
-                // <相机x>触发last
-                match = Regex.Match(content, @"<([^>]+)>触发last");
+                // <相机x>触发结束
+                match = Regex.Match(content, @"<([^>]+)>触发结束");
                 if (match.Success)
-                    collection.CameraTriggerLast[match.Groups[1].Value] = entry.Time;
+                    collection.CameraTriggerEnd[match.Groups[1].Value] = entry.Time;
 
-                // <相机x>检测last
-                match = Regex.Match(content, @"<([^>]+)>检测last");
+                // <相机x>算法阶段结束
+                match = Regex.Match(content, @"<([^>]+)>算法阶段结束");
                 if (match.Success)
-                    collection.CameraDetectLast[match.Groups[1].Value] = entry.Time;
+                    collection.CameraAlgorithmEnd[match.Groups[1].Value] = entry.Time;
 
-                // <相机x>汇总队列（用于检测流程的汇总队列时间）
-                match = Regex.Match(content, @"<([^>]+)>汇总队列");
+                // <相机x>结果阶段结束（用于检测流程的结果阶段结束时间）
+                match = Regex.Match(content, @"<([^>]+)>结果阶段结束");
                 if (match.Success)
                 {
                     var camera = match.Groups[1].Value;
-                    if (!collection.CameraSummaryQueueTime.ContainsKey(camera))
-                        collection.CameraSummaryQueueTime[camera] = entry.Time;
+                    if (!collection.CameraResultEnd.ContainsKey(camera))
+                        collection.CameraResultEnd[camera] = entry.Time;
                 }
             }
 
-            // 触发开始 = 所有相机触发First的Min
-            if (collection.CameraTriggerFirst.Count > 0)
-                collection.TriggerStartTime = collection.CameraTriggerFirst.Values.Min();
+            // 触发开始 = 所有相机触发开始的最早时间
+            if (collection.CameraTriggerStart.Count > 0)
+                collection.TriggerStartTime = collection.CameraTriggerStart.Values.Min();
 
-            // 触发结束 = 所有相机触发Last的Max
-            if (collection.CameraTriggerLast.Count > 0)
-                collection.TriggerEndTime = collection.CameraTriggerLast.Values.Max();
+            // 触发结束 = 所有相机触发结束的最晚时间
+            if (collection.CameraTriggerEnd.Count > 0)
+                collection.TriggerEndTime = collection.CameraTriggerEnd.Values.Max();
 
-            // 量测结束 = 所有相机检测Last的Max
-            if (collection.CameraDetectLast.Count > 0)
-                collection.MeasureEndTime = collection.CameraDetectLast.Values.Max();
+            // 量测结束 = 所有相机算法阶段结束的最晚时间
+            if (collection.CameraAlgorithmEnd.Count > 0)
+                collection.MeasureEndTime = collection.CameraAlgorithmEnd.Values.Max();
+
+            // 结果阶段结束 = 所有相机结果阶段结束的最晚时间
+            if (collection.CameraResultEnd.Count > 0)
+                collection.ResultEndTime = collection.CameraResultEnd.Values.Max();
 
             return collection;
         }
@@ -245,12 +249,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             logs.Add(new LogEntry { TimeValue = time, Content = $"7 软件耽误机构CT（触发结束 → 完成信号）：{FormatInterval(tp.TriggerEndTime, tp.End)}", SkipTimeStamp = true });
 
             // ===================== 【检测】=====================
-            if (tp.CameraDetectLast.Count > 0)
+            if (tp.CameraAlgorithmEnd.Count > 0)
             {
                 logs.Add(new LogEntry { TimeValue = time, Content = "\n【检测】", SkipTimeStamp = true });
 
                 // 按相机名称中的数字序号排序（检测1、检测2、检测3...）
-                var sortedCameras = tp.CameraDetectLast.Keys
+                var sortedCameras = tp.CameraAlgorithmEnd.Keys
                     .OrderBy(cam =>
                     {
                         // 提取名称中的数字，提取失败则默认0
@@ -262,12 +266,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 foreach (var camera in sortedCameras)
                 {
                     var interval = "N/A";
-                    if (tp.CameraTriggerFirst.TryGetValue(camera, out var triggerFirst)
-                        && tp.CameraSummaryQueueTime.TryGetValue(camera, out var summaryQueueTime))
+                    if (tp.CameraTriggerStart.TryGetValue(camera, out var triggerStart)
+                        && tp.CameraResultEnd.TryGetValue(camera, out var resultEndTime))
                     {
-                        interval = FormatIntervalValue(CalcInterval(triggerFirst, summaryQueueTime));
+                        interval = FormatIntervalValue(CalcInterval(triggerStart, resultEndTime));
                     }
-                    logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 检测CT（触发开始 → 汇总队列）：{interval}", SkipTimeStamp = true });
+                    logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 检测CT（触发开始 → 结果阶段结束）：{interval}", SkipTimeStamp = true });
                 }
 
                 // 空行分隔
@@ -276,10 +280,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 foreach (var camera in sortedCameras)
                 {
                     var interval = "N/A";
-                    if (tp.CameraTriggerLast.TryGetValue(camera, out var triggerLast)
+                    if (tp.CameraTriggerEnd.TryGetValue(camera, out var triggerEnd)
                         && tp.CameraSummaryQueueTime.TryGetValue(camera, out var summaryQueueTime))
                     {
-                        interval = FormatIntervalValue(CalcInterval(triggerLast, summaryQueueTime));
+                        interval = FormatIntervalValue(CalcInterval(triggerEnd, summaryQueueTime));
                     }
                     logs.Add(new LogEntry { TimeValue = time, Content = $"<{camera}> 检测耽误机构CT（触发结束 → 汇总队列）：{interval}", SkipTimeStamp = true });
                 }
@@ -375,26 +379,29 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             /// <summary>流程结束时间（-----End）</summary>
             public DateTime? End { get; set; }
 
-            /// <summary>触发开始时间（所有相机触发First的Min）</summary>
+            /// <summary>触发开始时间（所有相机触发开始的最早时间）</summary>
             public DateTime? TriggerStartTime { get; set; }
 
-            /// <summary>触发结束时间（所有相机触发Last的Max）</summary>
+            /// <summary>触发结束时间（所有相机触发结束的最晚时间）</summary>
             public DateTime? TriggerEndTime { get; set; }
 
             /// <summary>量测结束时间（所有相机检测Last的Max）</summary>
             public DateTime? MeasureEndTime { get; set; }
 
-            /// <summary>各相机触发First时间</summary>
-            public Dictionary<string, DateTime> CameraTriggerFirst { get; } = [];
+            /// <summary>结果阶段结束时间（所有相机结果阶段结束的最晚时间）</summary>
+            public DateTime? ResultEndTime { get; set; }
 
-            /// <summary>各相机触发Last时间</summary>
-            public Dictionary<string, DateTime> CameraTriggerLast { get; } = [];
+            /// <summary>各相机触发开始时间</summary>
+            public Dictionary<string, DateTime> CameraTriggerStart { get; } = [];
 
-            /// <summary>各相机检测Last时间（汇总队列）</summary>
-            public Dictionary<string, DateTime> CameraDetectLast { get; } = [];
+            /// <summary>各相机触发结束时间</summary>
+            public Dictionary<string, DateTime> CameraTriggerEnd { get; } = [];
 
-            /// <summary>各相机汇总队列时间</summary>
-            public Dictionary<string, DateTime> CameraSummaryQueueTime { get; } = [];
+            /// <summary>各相机算法阶段结束时间（汇总队列）</summary>
+            public Dictionary<string, DateTime> CameraAlgorithmEnd { get; } = [];
+
+            /// <summary>各相机结果阶段结束时间</summary>
+            public Dictionary<string, DateTime> CameraResultEnd { get; } = [];
         }
 
         #endregion

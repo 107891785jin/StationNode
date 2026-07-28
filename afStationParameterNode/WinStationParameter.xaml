@@ -8,7 +8,7 @@
         xmlns:controls="clr-namespace:Samsun.SGamma.FlowTools.LogElementNode.Controls"
         mc:Ignorable="d" 
         d:DesignWidth="520" d:DesignHeight="500"
-        Title="工位参数设置 V1.1"
+        Title="[工位] 参数设置 V1.2"
         WindowStartupLocation="CenterScreen"
         Width="520"
         MinHeight="350"
@@ -96,7 +96,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="工位参数设置 V1.1" VerticalAlignment="Center"
+                <TextBlock Grid.Column="0" Text="[工位] 参数设置 V1.2" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"
@@ -276,7 +276,8 @@
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
                             <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                            <TextBlock Text="根据产品数、检测数和工位名称，自动创建/删除全局变量和队列组，支持多工位管理。"
+                            <TextBlock Text="根据产品数、检测数和工位名称，自动创建/删除全局变量和队列组，支持多工位管理。
+                                             产品数对应虚拟码的个数，检测数对应检测流程的个数"
                                        FontSize="12" Foreground="{DynamicResource TextBrush}"
                                        TextWrapping="Wrap" Margin="0,0,0,6" />
 
@@ -306,7 +307,8 @@
                             FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
                     <Button Grid.Column="2" Content="更新" Width="85" Height="32"
                             FontSize="13" hc:BorderElement.CornerRadius="4"
-                            Style="{StaticResource ButtonPrimary}" Click="BtnUpdate_Click" />
+                            Style="{StaticResource ButtonPrimary}" Click="BtnUpdate_Click"
+                            FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />
                 </Grid>
             </Border>
         </Grid>

@@ -17,14 +17,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
         public StatusNode()
         {
             this.NodeType = StrNodeType;
-            this.DefaultName = "状态节点".ToLanguage();
-            this.Name = "状态节点".ToLanguage();
+            this.DefaultName = "流程状态判断节点".ToLanguage();
+            this.Name = "流程状态判断节点".ToLanguage();
             this.CanHasChildren = true;
 
             this.OutputDefines = new VariableDefine[]
             {
                 new VariableDefine("是否成功".ToLanguage(), EnumVariableType.Boolean),
-                new VariableDefine("消息".ToLanguage(), EnumVariableType.Text)
+                new VariableDefine("判断值".ToLanguage(), EnumVariableType.Boolean)
             };
         }
 

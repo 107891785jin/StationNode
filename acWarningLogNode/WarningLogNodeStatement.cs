@@ -47,8 +47,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 else
                     SetResultNG();
             }
-            catch (System.Exception)
+            catch (System.Exception ex)
             {
+                SetResultNG($"执行异常: {ex.Message}");
+                LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
             return re;
@@ -90,7 +92,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             }
             catch (System.Exception ex)
             {
-                LogHelper.Error("警告日志节点执行异常", ex);
+                SetResultNG($"执行异常: {ex.Message}");
+                LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
         }

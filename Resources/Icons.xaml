@@ -136,15 +136,23 @@ M12 2 L13.5 4.5 L16.5 3.8 L17.5 6.5 L20.5 7.2 L19.8 10.2 L22 11.5 L22 12.5 L19.8
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <!-- 设置全局变量图标：文档样式带变量符号 -->
-    <Geometry x:Key="Geometry_VirtualCodeSet">M3 3 H21 C21.55 3 22 3.45 22 4 V20 C22 20.55 21.55 21 21 21 H3 C2.45 21 2 20.55 2 20 V4 C2 3.45 2.45 3 3 3 Z M7 8 H17 V10 H7 Z M7 12 H17 V14 H7 Z M5 8 H6 V10 H5 Z M5 12 H6 V14 H5 Z M5 16 H19 V18 H5 Z</Geometry>
+    <!-- 虚拟码设置图标：文档 + 代码花括号 + 变量行 -->
+    <Geometry x:Key="Geometry_VirtualCodeSet">
+        M4 3 H20 C20.552 3 21 3.448 21 4 V20 C21 20.552 20.552 21 20 21 H4 C3.448 21 3 20.552 3 20 V4 C3 3.448 3.448 3 4 3 Z
+        M3 7 H21
+        M8 10 C7 10.5 7 11.5 8 12 C7 12.5 7 13.5 8 14
+        M16 10 C17 10.5 17 11.5 16 12 C17 12.5 17 13.5 16 14
+        M10 10.5 H14
+        M10 12 H15
+        M10 13.5 H13
+    </Geometry>
 
     <DrawingImage x:Key="Image_VirtualCodeSet">
         <DrawingImage.Drawing>
             <DrawingGroup>
                 <GeometryDrawing Geometry="{StaticResource Geometry_VirtualCodeSet}">
                     <GeometryDrawing.Pen>
-                        <Pen Brush="Black" Thickness="1.5" />
+                        <Pen Brush="Black" Thickness="1.2" LineJoin="Round" StartLineCap="Round" EndLineCap="Round" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>

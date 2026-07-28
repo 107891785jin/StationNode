@@ -34,8 +34,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 string stationName = VariableHelper.GetCurrentStationName(AlgElementNode);
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
-                    Assign(0, new SwBooleanVariableValue(false));
-                    Assign(1, new SwTextVariableValue("无法获取任务树或工位名称"));
+                    SetResultNG("无法获取任务树或工位名称");
                     return ExecutionResult.Error;
                 }
 
@@ -43,8 +42,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 var virtualCodeVars = VariableHelper.FindGlobalVariables(stationName, "虚拟码");
                 if (virtualCodeVars.Length == 0)
                 {
-                    Assign(0, new SwBooleanVariableValue(false));
-                    Assign(1, new SwTextVariableValue($"未找到工位[{stationName}]的虚拟码变量"));
+                    SetResultNG($"未找到工位[{stationName}]的虚拟码变量");
                     return ExecutionResult.Error;
                 }
 
@@ -67,20 +65,17 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                 if (resetCount == 0)
                 {
-                    Assign(0, new SwBooleanVariableValue(false));
-                    Assign(1, new SwTextVariableValue($"未找到有效的虚拟码变量"));
+                    SetResultNG($"未找到有效的虚拟码变量");
                     return ExecutionResult.Error;
                 }
 
-                Assign(0, new SwBooleanVariableValue(true));
-                Assign(1, new SwTextVariableValue($"成功重置{resetCount}个虚拟码"));
+                SetResultOK();
                 return ExecutionResult.Success;
             }
             catch (Exception ex)
             {
                 LogHelper.Error($"重置虚拟码节点执行异常", ex);
-                Assign(0, new SwBooleanVariableValue(false));
-                Assign(1, new SwTextVariableValue($"执行异常: {ex.Message}"));
+                SetResultNG($"执行异常: {ex.Message}");
                 return ExecutionResult.Error;
             }
         }

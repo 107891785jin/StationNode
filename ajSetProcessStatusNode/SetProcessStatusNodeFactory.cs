@@ -73,13 +73,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public string GetDisplayName()
         {
-            return "设置流程状态为0".ToLanguage();
+            return "[工位] 流程状态设置为0节点 V1.2".ToLanguage();
         }
 
         public object GetIcon()
         {
             LoadResource();
-            return ResourceHelper.GetResource<DrawingImage>("Image_SetProcessStatus0");
+            return ResourceHelper.GetResource<DrawingImage>("Image_StatusNode");
         }
 
         public string GetGroupName()
@@ -182,13 +182,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public string GetDisplayName()
         {
-            return "设置流程状态为1".ToLanguage();
+            return "[工位] 流程状态设置为1节点 V1.2".ToLanguage();
         }
 
         public object GetIcon()
         {
             LoadResource();
-            return ResourceHelper.GetResource<DrawingImage>("Image_SetProcessStatus1");
+            return ResourceHelper.GetResource<DrawingImage>("Image_StatusNode");
         }
 
         public string GetGroupName()
@@ -291,13 +291,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public string GetDisplayName()
         {
-            return "设置流程状态为2".ToLanguage();
+            return "[工位] 流程状态设置为2节点 V1.2".ToLanguage();
         }
 
         public object GetIcon()
         {
             LoadResource();
-            return ResourceHelper.GetResource<DrawingImage>("Image_SetProcessStatus2");
+            return ResourceHelper.GetResource<DrawingImage>("Image_StatusNode");
         }
 
         public string GetGroupName()

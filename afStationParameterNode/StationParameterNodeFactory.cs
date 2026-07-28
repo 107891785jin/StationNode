@@ -64,7 +64,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public string GetDisplayName()
         {
-            return "工位参数节点 V1.1".ToLanguage();
+            return "[工位] 参数节点 V1.2".ToLanguage();
         }
 
         public object GetIcon()

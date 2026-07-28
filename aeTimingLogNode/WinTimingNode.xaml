@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Samsun.SGamma.FlowTools.LogElementNode.ViewModels"
         xmlns:hc="https://handyorg.github.io/handycontrol"
-        mc:Ignorable="d" Title="耗时节点 V1.1"
+        mc:Ignorable="d" Title="[工位] 耗时节点 V1.2"
         WindowStartupLocation="CenterScreen"
         Width="520"
         MinHeight="350"
@@ -94,7 +94,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="耗时节点 V1.1" VerticalAlignment="Center"
+                <TextBlock Grid.Column="0" Text="[工位] 耗时节点 V1.2" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"
@@ -194,9 +194,9 @@
                             <StackPanel Orientation="Vertical" Margin="4,0,0,0">
                                 <TextBlock Text="根目录：D:\SAMSUN-Log\SGamma标准日志" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="子目录：{日期}\[耗时]《流程名》《分类》\" FontSize="12"
+                                <TextBlock Text="子目录：{日期}\{日期时}\" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="文件格式：[耗时]《流程名》《分类》 耗时日志 HH时.txt" FontSize="12"
+                                <TextBlock Text="文件格式：[耗时]《分类》 HH时.txt（直接放在小时目录下）" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>
@@ -219,7 +219,8 @@
                                 FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
                     <Button Grid.Column="3" Content="确认" Width="85" Height="32"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
-                                Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click" />
+                                Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click"
+                                FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />
                 </Grid>
             </Border>
         </Grid>

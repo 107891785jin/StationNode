@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Samsun.SGamma.FlowTools.LogElementNode.ViewModels"
         xmlns:hc="https://handyorg.github.io/handycontrol"
-        mc:Ignorable="d" Title="设置流程状态"
+        mc:Ignorable="d" Title="[工位] 流程状态设置节点 V1.2"
         WindowStartupLocation="CenterScreen"
         Width="600"
         MinHeight="400"
@@ -82,13 +82,17 @@
     </Window.DataContext>
     <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
         <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="43*"/>
+                <ColumnDefinition Width="555*"/>
+            </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="auto" />
                 <RowDefinition />
                 <RowDefinition Height="1" />
                 <RowDefinition Height="auto" />
             </Grid.RowDefinitions>
-            <Grid Height="36" Background="{DynamicResource BrushBlack}" MouseDown="OnDragWindow">
+            <Grid Height="36" Background="{DynamicResource BrushBlack}" MouseDown="OnDragWindow" Grid.ColumnSpan="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="auto" />
                     <ColumnDefinition Width="*" />
@@ -104,7 +108,7 @@
                         IsCancel="True" />
             </Grid>
 
-            <ScrollViewer Grid.Row="1" Margin="10,10,10,10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer Grid.Row="1" Margin="10,10,10,10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Grid.ColumnSpan="2">
                 <TabControl Style="{StaticResource CustomTabControlStyle}">
                     <TabControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -156,8 +160,8 @@
                 </TabControl>
             </ScrollViewer>
 
-            <Rectangle Grid.Row="2" Height="1" Fill="{DynamicResource BorderBrush}" Margin="10,0" />
-            <Border Grid.Row="3" Background="{DynamicResource BrushLight}" Padding="10">
+            <Rectangle Grid.Row="2" Height="1" Fill="{DynamicResource BorderBrush}" Margin="10,0,10,42" Grid.ColumnSpan="2" Grid.RowSpan="2" />
+            <Border Grid.Row="3" Background="{DynamicResource BrushLight}" Padding="10" Grid.ColumnSpan="2">
                 <Grid Margin="16,-10,32,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="auto" />
@@ -171,7 +175,8 @@
                     <Button Grid.Column="3" Content="确认" Width="85" Height="32"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
                                 Style="{StaticResource ButtonPrimary}"
-                                Click="BtnConfirm_Click" />
+                                Click="BtnConfirm_Click"
+                                FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />
                 </Grid>
             </Border>
         </Grid>

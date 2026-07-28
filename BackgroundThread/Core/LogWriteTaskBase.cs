@@ -10,6 +10,5 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         public abstract string Description { get; }
 
         public abstract Task ExecuteAsync();
-
     }
 }

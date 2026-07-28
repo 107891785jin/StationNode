@@ -31,8 +31,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 string stationName = VariableHelper.GetCurrentStationName(ElementNode);
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
-                    Assign(0, new SwBooleanVariableValue(false));
-                    Assign(1, new SwTextVariableValue("无法获取任务树或工位名称"));
+                    SetResultNG("无法获取工位名称");
                     return ExecutionResult.Error;
                 }
 
@@ -40,8 +39,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 var statusVars = VariableHelper.FindGlobalVariables(stationName, "状态");
                 if (statusVars.Length == 0)
                 {
-                    Assign(0, new SwBooleanVariableValue(false));
-                    Assign(1, new SwTextVariableValue($"未找到工位[{stationName}]的状态变量"));
+                    SetResultNG($"未找到工位[{stationName}]的状态变量");
                     return ExecutionResult.Error;
                 }
 
@@ -50,16 +48,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 VariableHelper.SetGlobalVariableValue(varDef.Id, TargetStatus, varDef.VariableType);
                 
                 LogHelper.Debug($"设置流程状态: {varDef.Name} = {TargetStatus}");
-
-                Assign(0, new SwBooleanVariableValue(true));
-                Assign(1, new SwTextVariableValue($"成功设置工位[{stationName}]状态为{TargetStatus}"));
+                SetResultOK();
                 return ExecutionResult.Success;
             }
             catch (Exception ex)
             {
                 LogHelper.Error($"{NodeTypeName}节点执行异常", ex);
-                Assign(0, new SwBooleanVariableValue(false));
-                Assign(1, new SwTextVariableValue($"执行异常: {ex.Message}"));
+                SetResultNG($"执行异常: {ex.Message}");
                 return ExecutionResult.Error;
             }
         }

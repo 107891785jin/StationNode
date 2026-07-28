@@ -16,15 +16,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
 
         public SetProcessStatus1Node()
         {
-            DefaultName = "设置流程状态为1".ToLanguage();
+            DefaultName = "流程状态设置为1节点".ToLanguage();
             NodeType = StrNodeType;
             this.Name = DefaultName;
             Inputs = new WinSetProcessStatusNodeVM();
 
             OutputDefines = new VariableDefine[]
             {
-                new VariableDefine("执行状态", EnumVariableType.Boolean),
-                new VariableDefine("输出文本", EnumVariableType.Text)
+                new VariableDefine("执行状态", EnumVariableType.Boolean)
             };
         }
     }
