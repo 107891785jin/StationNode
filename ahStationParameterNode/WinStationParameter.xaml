@@ -140,41 +140,6 @@
                     </TabItem>
                     <TabItem Header="参数" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,0,0,10">
-                                <StackPanel Orientation="Vertical">
-                                    <Grid Margin="0,0,0,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="⚙️" FontSize="16" Margin="0,0,8,0" />
-                                        <TextBlock Grid.Column="1" Text="基础配置" FontSize="13" FontWeight="Bold"
-                                                   Foreground="{DynamicResource TextBrush}" />
-                                    </Grid>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="16" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Background="White" CornerRadius="4" Padding="8">
-                                            <StackPanel>
-                                                <TextBlock Text="产品数" Style="{StaticResource LabelStyle}" Margin="0,0,0,4" />
-                                                <hc:NumericUpDown Value="{Binding ProductCount}" Minimum="1" Maximum="99"
-                                                                  hc:BorderElement.CornerRadius="3" Height="30" />
-                                            </StackPanel>
-                                        </Border>
-                                        <Border Grid.Column="2" Background="White" CornerRadius="4" Padding="8">
-                                            <StackPanel>
-                                                <TextBlock Text="检测数" Style="{StaticResource LabelStyle}" Margin="0,0,0,4" />
-                                                <hc:NumericUpDown Value="{Binding DetectionCount}" Minimum="1" Maximum="99"
-                                                                  hc:BorderElement.CornerRadius="3" Height="30" />
-                                            </StackPanel>
-                                        </Border>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
                             <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12">
                                 <StackPanel Orientation="Vertical">
                                     <Grid Margin="0,0,0,10">
@@ -207,7 +172,7 @@
                                              SelectionMode="Single"
                                              Background="Transparent"
                                              BorderThickness="0"
-                                             MaxHeight="200"
+                                             MaxHeight="260"
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                              ScrollViewer.VerticalScrollBarVisibility="Auto"
                                              ScrollViewer.CanContentScroll="True">
@@ -236,36 +201,59 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate DataType="{x:Type local:StationInfo}">
                                                 <Border Background="White" CornerRadius="4" Padding="8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="36" />
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="40" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0" Background="{DynamicResource PrimaryBrush}" 
-                                                                CornerRadius="4" Width="28" Height="28" 
-                                                                HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Index}" FontSize="13" FontWeight="Bold"
-                                                                       Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                        </Border>
-                                                        <hc:TextBox Grid.Column="1" Margin="8,0,8,0"
+                                                    <StackPanel Orientation="Vertical">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="36" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="40" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border Grid.Column="0" Background="{DynamicResource PrimaryBrush}" 
+                                                                    CornerRadius="4" Width="28" Height="28" 
+                                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Index}" FontSize="13" FontWeight="Bold"
+                                                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            </Border>
+                                                            <hc:TextBox Grid.Column="1" Margin="8,0,8,0"
+                                                                        Background="Transparent" BorderThickness="0"
+                                                                        Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                                                        hc:InfoElement.Placeholder="请输入工位名称"
+                                                                        FontSize="13" />
+                                                            <Button Grid.Column="2" Content="×" Width="28" Height="28"
+                                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                    FontSize="18" FontWeight="Bold" Foreground="#FF5252"
                                                                     Background="Transparent" BorderThickness="0"
-                                                                    Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                                                    hc:InfoElement.Placeholder="请输入工位名称"
-                                                                    FontSize="13" />
-                                                        <Button Grid.Column="2" Content="×" Width="28" Height="28"
-                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                FontSize="18" FontWeight="Bold" Foreground="#FF5252"
-                                                                Background="Transparent" BorderThickness="0"
-                                                                Command="{Binding DataContext.RemoveStationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                CommandParameter="{Binding}"
-                                                                hc:BorderElement.CornerRadius="4" />
-                                                    </Grid>
+                                                                    Command="{Binding DataContext.RemoveStationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                    CommandParameter="{Binding}"
+                                                                    hc:BorderElement.CornerRadius="4" />
+                                                        </Grid>
+                                                        <Grid Margin="0,8,0,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="16" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border Grid.Column="0" Background="{DynamicResource BrushLight}" CornerRadius="4" Padding="6">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="产品数" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                                                    <hc:NumericUpDown Value="{Binding ProductCount}" Minimum="1" Maximum="99"
+                                                                                      hc:BorderElement.CornerRadius="3" Height="26" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <Border Grid.Column="2" Background="{DynamicResource BrushLight}" CornerRadius="4" Padding="6">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="检测数" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                                                    <hc:NumericUpDown Value="{Binding DetectionCount}" Minimum="1" Maximum="99"
+                                                                                      hc:BorderElement.CornerRadius="3" Height="26" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </Grid>
+                                                    </StackPanel>
                                                 </Border>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox>
-                                    <TextBlock Text="提示：工位名称会作为全局变量和队列组的前缀（如 [工位A]开始信号地址）"
+                                    <TextBlock Text="提示：每个工位独立配置产品数与检测数；工位名称作为全局变量和队列组的前缀（如 [工位A]开始信号地址）"
                                                FontSize="11" Foreground="{DynamicResource TextBrushSecondary}"
                                                Margin="0,10,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -276,17 +264,16 @@
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
                             <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                            <TextBlock Text="根据产品数、检测数和工位名称，自动创建/删除全局变量和队列组，支持多工位管理。
-                                             产品数对应虚拟码的个数，检测数对应检测流程的个数"
+                            <TextBlock Text="根据每个工位独立的产品数、检测数，自动创建/删除对应的全局变量和队列组，支持多工位管理。&#10;产品数对应虚拟码的个数，检测数对应检测流程的个数。各工位参数相互独立。"
                                        FontSize="12" Foreground="{DynamicResource TextBrush}"
                                        TextWrapping="Wrap" Margin="0,0,0,6" />
 
                             <TextBlock Text="使用方法" FontSize="13" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
                             <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 在基础配置中输入产品数和检测数" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="• 在工位管理中添加或删除工位名称" FontSize="12"
+                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="• 在每个工位项内独立设置该工位的产品数和检测数" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="• 点击「更新」按钮保存参数并执行全局变量和队列组的增删" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />

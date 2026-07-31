@@ -3,19 +3,25 @@ using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System;
+using System.Collections.Generic;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 {
     /// <summary>
-    /// 设置流程状态节点执行逻辑（通用基类）
-    /// 流程状态是 Number 类型
+    /// 设置流程状态节点（统一）执行逻辑。
+    /// 根据流程类型与同类型节点次序自动确定目标状态：
+    /// 开始流程：设置为 1
+    /// 结束流程：第 1 个设置为 2，后续设置为 0
+    /// 其他流程：设置为 0
     /// </summary>
-    internal abstract class SetProcessStatusNodeStatementBase : BaseStatement
+    internal class SetProcessStatusNodeStatement : BaseStatement
     {
-        protected SetProcessStatusNodeStatementBase(AElementNode elementNode) : base(elementNode) { }
+        private SetProcessStatusNode AlgElementNode { get; set; }
 
-        protected abstract double TargetStatus { get; }
-        protected abstract string NodeTypeName { get; }
+        public SetProcessStatusNodeStatement(SetProcessStatusNode elementNode) : base(elementNode)
+        {
+            AlgElementNode = elementNode;
+        }
 
         public override EnumValidationStatus Validate()
         {
@@ -27,75 +33,153 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             try
             {
-                // 1. 获取当前工位名称
-                string stationName = VariableHelper.GetCurrentStationName(ElementNode);
+                // 1. 解析任务树与工位名称
+                var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+                var taskTree = workflowDesigner.GetTaskTree(ElementNode);
+                if (taskTree == null)
+                {
+                    SetResultNG("无法获取任务树");
+                    return ExecutionResult.Error;
+                }
+
+                dynamic taskTreeDynamic = taskTree;
+                string taskTreeName = taskTreeDynamic.Data.Name;
+
+                // 初始化流程：将所有工位的流程状态全部重置为 0
+                if (taskTreeName.Contains("初始化".ToLanguage()))
+                {
+                    return ResetAllStationStatus();
+                }
+
+                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
                     SetResultNG("无法获取工位名称");
                     return ExecutionResult.Error;
                 }
 
-                // 2. 查找当前工位的状态变量
-                var statusVars = VariableHelper.FindGlobalVariables(stationName, "状态");
+                // 2. 识别流程类型
+                var processType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
+
+                // 3. 计算当前节点在同类型节点中的次序
+                int currentIndex = CalculateCurrentIndex(taskTreeDynamic);
+
+                // 4. 根据流程类型和次序确定目标状态
+                double targetStatus = ResolveTargetStatus(processType, currentIndex);
+
+                // 5. 同步节点名称
+                string nodeName = $"设置流程状态为{(int)targetStatus}";
+                if (AlgElementNode.Name != nodeName)
+                    AlgElementNode.Name = nodeName;
+
+                // 6. 查找状态变量并赋值
+                var statusVars = VariableHelper.FindGlobalVariables(stationName, "流程状态");
                 if (statusVars.Length == 0)
                 {
                     SetResultNG($"未找到工位[{stationName}]的状态变量");
                     return ExecutionResult.Error;
                 }
 
-                // 3. 设置状态值（Number 类型）
                 var varDef = statusVars[0];
-                VariableHelper.SetGlobalVariableValue(varDef.Id, TargetStatus, varDef.VariableType);
-                
-                LogHelper.Debug($"设置流程状态: {varDef.Name} = {TargetStatus}");
+                VariableHelper.SetGlobalVariableValue(varDef.Id, targetStatus, varDef.VariableType);
+
+                LogHelper.Debug($"设置流程状态: 工位={stationName}, 流程={processType}, 次序={currentIndex}, 目标值={targetStatus}");
                 SetResultOK();
                 return ExecutionResult.Success;
             }
             catch (Exception ex)
             {
-                LogHelper.Error($"{NodeTypeName}节点执行异常", ex);
+                LogHelper.Error("设置流程状态节点执行异常", ex);
                 SetResultNG($"执行异常: {ex.Message}");
                 return ExecutionResult.Error;
             }
         }
-    }
 
-    /// <summary>
-    /// 设置流程状态为0节点执行逻辑
-    /// </summary>
-    internal class SetProcessStatus0NodeStatement : SetProcessStatusNodeStatementBase
-    {
-        public SetProcessStatus0NodeStatement(SetProcessStatus0Node elementNode) : base(elementNode)
+        /// <summary>
+        /// 根据流程类型和节点次序确定目标状态值
+        /// 开始流程：1
+        /// 结束流程：第 1 个=2，后续=0
+        /// 其他流程：0
+        /// </summary>
+        private static double ResolveTargetStatus(ProcessType? processType, int currentIndex)
         {
+            if (processType == ProcessType.Start)
+                return 1;
+
+            if (processType == ProcessType.End)
+                return currentIndex == 0 ? 2 : 0;
+
+            return 0;
         }
 
-        protected override double TargetStatus => 0;
-        protected override string NodeTypeName => "设置流程状态为0";
-    }
-
-    /// <summary>
-    /// 设置流程状态为1节点执行逻辑
-    /// </summary>
-    internal class SetProcessStatus1NodeStatement : SetProcessStatusNodeStatementBase
-    {
-        public SetProcessStatus1NodeStatement(SetProcessStatus1Node elementNode) : base(elementNode)
+        /// <summary>
+        /// 初始化流程：将所有工位的流程状态变量全部重置为 0
+        /// </summary>
+        private ExecutionResult ResetAllStationStatus()
         {
+            try
+            {
+                var globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+                var allVars = globalVariableManager.GlobalVariableDefines;
+                if (allVars == null)
+                {
+                    SetResultNG("无法获取全局变量列表");
+                    return ExecutionResult.Error;
+                }
+
+                string statusKey = "流程状态".ToLanguage();
+                int count = 0;
+                foreach (var vd in allVars)
+                {
+                    if (string.IsNullOrWhiteSpace(vd.Name))
+                        continue;
+
+                    if (!vd.Name.Contains(statusKey))
+                        continue;
+
+                    VariableHelper.SetGlobalVariableValue(vd.Id, 0.0, vd.VariableType);
+                    count++;
+                }
+
+                // 同步节点名称
+                string nodeName = "设置流程状态为0";
+                if (AlgElementNode.Name != nodeName)
+                    AlgElementNode.Name = nodeName;
+
+                LogHelper.Debug($"初始化流程：已重置 {count} 个流程状态变量为 0");
+                SetResultOK();
+                return ExecutionResult.Success;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error("初始化流程重置状态异常", ex);
+                SetResultNG($"执行异常: {ex.Message}");
+                return ExecutionResult.Error;
+            }
         }
 
-        protected override double TargetStatus => 1;
-        protected override string NodeTypeName => "设置流程状态为1";
-    }
-
-    /// <summary>
-    /// 设置流程状态为2节点执行逻辑
-    /// </summary>
-    internal class SetProcessStatus2NodeStatement : SetProcessStatusNodeStatementBase
-    {
-        public SetProcessStatus2NodeStatement(SetProcessStatus2Node elementNode) : base(elementNode)
+        /// <summary>
+        /// 前序遍历任务树，统计同类型节点数量并确定当前节点的次序索引
+        /// </summary>
+        private int CalculateCurrentIndex(dynamic taskTree)
         {
-        }
+            var sameTypeNodes = new List<AElementNode>();
+            taskTree.Preorder(new Func<AElementNode, bool>(r =>
+            {
+                if (r == null)
+                    return true;
 
-        protected override double TargetStatus => 2;
-        protected override string NodeTypeName => "设置流程状态为2";
+                if (!string.IsNullOrWhiteSpace(AlgElementNode.NodeType) && r.NodeType == AlgElementNode.NodeType)
+                    sameTypeNodes.Add(r);
+
+                return true;
+            }));
+
+            int index = sameTypeNodes.IndexOf(ElementNode);
+            if (index < 0)
+                index = 0;
+
+            return index;
+        }
     }
 }

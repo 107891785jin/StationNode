@@ -143,17 +143,17 @@
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
                             <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                            <TextBlock Text="自动识别当前流程的工位名称，并将该工位的流程状态设置为指定值。"
+                            <TextBlock Text="自动识别当前流程类型与工位名称，并根据流程类型与节点次序自动设置该工位的流程状态值。"
                                        FontSize="12" Foreground="{DynamicResource TextBrush}"
                                        TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                            <TextBlock Text="执行逻辑" FontSize="13" FontWeight="Bold"
+                            <TextBlock Text="执行规则" FontSize="13" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,4" />
                             <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="1. 获取当前流程名称" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                <TextBlock Text="2. 提取工位名称（如：工位1）" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                <TextBlock Text="3. 查找全局变量 [工位1]状态" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                <TextBlock Text="{Binding StatusDescription}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="• 开始流程：自动设置为 1" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="• 结束流程：第 1 个节点设置为 2，后续节点设置为 0" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="• 其他流程：默认设置为 0" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="• 节点名称会同步为目标状态值（如 设置流程状态为1）" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>
                     </TabItem>

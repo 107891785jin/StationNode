@@ -57,29 +57,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         /// </summary>
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            if (ElementNode is SetProcessStatus0Node node0)
+            if (ElementNode is SetProcessStatusNode node)
             {
-                VM.ToolName = node0.Name;
-                VM.Label = node0.Label;
-                node0.Inputs ??= VM;
-                VM.WindowTitle = "[工位] 流程状态设置为0节点 V1.2";
-                VM.StatusDescription = "4. 将状态设置为 0";
-            }
-            else if (ElementNode is SetProcessStatus1Node node1)
-            {
-                VM.ToolName = node1.Name;
-                VM.Label = node1.Label;
-                node1.Inputs ??= VM;
-                VM.WindowTitle = "[工位] 流程状态设置为1节点 V1.2";
-                VM.StatusDescription = "4. 将状态设置为 1";
-            }
-            else if (ElementNode is SetProcessStatus2Node node2)
-            {
-                VM.ToolName = node2.Name;
-                VM.Label = node2.Label;
-                node2.Inputs ??= VM;
-                VM.WindowTitle = "[工位] 流程状态设置为2节点 V1.2";
-                VM.StatusDescription = "4. 将状态设置为 2";
+                VM.ToolName = node.Name;
+                VM.Label = node.Label;
+                node.Inputs ??= VM;
+                VM.WindowTitle = "[工位] 设置流程状态节点 V1.2";
+                VM.StatusDescription = "根据流程类型自动设置状态：开始流程=1，结束流程依次=2/0，其他流程=0";
             }
         }
 
@@ -96,23 +80,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         /// </summary>
         private void BtnConfirm_Click(object sender, RoutedEventArgs e)
         {
-            if (ElementNode is SetProcessStatus0Node node0)
+            if (ElementNode is SetProcessStatusNode node)
             {
-                node0.Inputs = new WinSetProcessStatusNodeVM(VM);
-                node0.Name = node0.Inputs.ToolName;
-                node0.Label = VM.Label;
-            }
-            else if (ElementNode is SetProcessStatus1Node node1)
-            {
-                node1.Inputs = new WinSetProcessStatusNodeVM(VM);
-                node1.Name = node1.Inputs.ToolName;
-                node1.Label = VM.Label;
-            }
-            else if (ElementNode is SetProcessStatus2Node node2)
-            {
-                node2.Inputs = new WinSetProcessStatusNodeVM(VM);
-                node2.Name = node2.Inputs.ToolName;
-                node2.Label = VM.Label;
+                node.Inputs = new WinSetProcessStatusNodeVM(VM);
+                node.Name = node.Inputs.ToolName;
+                node.Label = VM.Label;
             }
             Close();
         }

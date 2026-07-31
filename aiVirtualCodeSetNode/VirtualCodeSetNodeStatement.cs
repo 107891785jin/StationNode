@@ -138,7 +138,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         LogHelper.Info($"开始{mapping.ItemLabel}");
                         success = variableScope.AssignVariable(mapping.VariableId, value);
                         LogHelper.Info($"完成{mapping.ItemLabel}，值：{value}");
-
                     }
 
                     if (!success)

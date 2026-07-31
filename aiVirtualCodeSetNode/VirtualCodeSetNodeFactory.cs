@@ -94,7 +94,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             var panel = CreateElementPropertyPanel();
             panel.ElementNode = elementNode;
             panel.ShowProperty();
-
         }
     }
 }

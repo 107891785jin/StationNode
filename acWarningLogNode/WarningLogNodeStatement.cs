@@ -180,6 +180,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 LogType = "警告日志",
                 Entries = entries
             };
+
             LogWriteManager.Instance.EnqueueTextLogWrite(logRequest);
         }
 

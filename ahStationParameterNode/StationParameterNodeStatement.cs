@@ -1,6 +1,7 @@
 using Samsun.SGamma.Common;
 using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
+using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Collections.Generic;
 using System.Linq;
@@ -70,9 +71,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                     return ExecutionResult.Success;
                 }
-                int productCount = inputs.ProductCount < 1 ? 1 : inputs.ProductCount;
-                int detectionCount = inputs.DetectionCount < 1 ? 1 : inputs.DetectionCount;
-                var stations = inputs.ParseStationNames();
+                var stations = inputs.ParseStationConfigs();
 
                 if (stations.Count == 0)
                 {
@@ -90,7 +89,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 }
 
                 var existing = globalVariableManager.GlobalVariableDefines?.ToList() ?? new List<VariableDefine>();
-                var expectedVariables = GenerateExpectedVariables(stations, productCount);
+                var expectedVariables = GenerateExpectedVariables(stations);
                 var expectedNameSet = new HashSet<string>(expectedVariables.Select(v => v.Name));
 
                 int added = 0, removed = 0, kept = 0;
@@ -121,7 +120,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 {
                     if (expectedNameSet.Contains(ev.Name))
                     {
-                        finalList.Add(CreateVariableDefine(ev.Name, ev.StationIndex, productCount));
+                        finalList.Add(CreateVariableDefine(ev.Name, ev.StationIndex, ev.ProductCount, ev.AddressBase));
                         added++;
                     }
                 }
@@ -149,7 +148,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                             if (IsStationGroupName(g.Name))
                             {
                                 // 检查是否满足当前格式要求
-                                if (IsValidStationGroup(g, stations, detectionCount))
+                                if (IsValidStationGroup(g, stations))
                                 {
                                     finalGroups.Add(g);
                                     existingStationGroups.Add(g.Name);
@@ -169,11 +168,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
                     foreach (var station in stations)
                     {
-                        var groupName = $"[{station}]汇总队列";
+                        var groupName = $"[{station.Name}]汇总队列";
                         if (!existingStationGroups.Contains(groupName))
                         {
                             var columns = new List<DataQueueColumn>();
-                            for (int i = 0; i < detectionCount; i++)
+                            for (int i = 0; i < station.DetectionCount; i++)
                                 columns.Add(new DataQueueColumn { Name = $"检测{i + 1}", MaxLength = 10, VariableType = EnumVariableType.Text });
                             var group = new DataQueueGroup(columns) { Name = groupName };
                             finalGroups.Add(group);
@@ -185,7 +184,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     queuePart = $"队列组: 保留={groupsKept}, 新增={groupsAdded}, 删除={groupsRemoved}";
                 }
 
-                outputMessage.Append($"产品数={productCount}, 检测数={detectionCount}, 工位数={stations.Count}, 变量: 保留={kept}, 新增={added}, 删除={removed}; {queuePart}");
+                outputMessage.Append($"工位数={stations.Count}, 变量: 保留={kept}, 新增={added}, 删除={removed}; {queuePart}");
                 Assign(1, new SwTextVariableValue(outputMessage.ToString()));
 
                 return ExecutionResult.Success;
@@ -209,26 +208,38 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             public string Name;
             public int StationIndex;
+            public int ProductCount;
+            /// <summary>该工位信号在全局地址空间中的起始偏移（基于前面所有工位信号数累加）</summary>
+            public int AddressBase;
         }
 
-        private List<ExpectedVariable> GenerateExpectedVariables(List<string> stations, int productCount)
+        /// <summary>
+        /// 按工位独立的产品数生成期望变量列表。
+        /// 地址分配：各工位信号数累加，保证不同产品数的工位地址不重叠。
+        /// </summary>
+        private List<ExpectedVariable> GenerateExpectedVariables(List<StationConfig> stations)
         {
             var list = new List<ExpectedVariable>();
 
             for (int i = 0; i <= 5; i++)
-                list.Add(new ExpectedVariable { Name = $"常量{i}", StationIndex = -1 });
+                list.Add(new ExpectedVariable { Name = $"常量{i}", StationIndex = -1, ProductCount = 0, AddressBase = 0 });
 
+            int addressBase = 0;
             for (int s = 0; s < stations.Count; s++)
             {
                 var station = stations[s];
-                list.Add(new ExpectedVariable { Name = $"[{station}]开始信号地址", StationIndex = s });
-                list.Add(new ExpectedVariable { Name = $"[{station}]结束信号地址", StationIndex = s });
-                list.Add(new ExpectedVariable { Name = $"[{station}]完成信号地址", StationIndex = s });
+                int productCount = station.ProductCount;
+                list.Add(new ExpectedVariable { Name = $"[{station.Name}]开始信号地址", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+                list.Add(new ExpectedVariable { Name = $"[{station.Name}]结束信号地址", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+                list.Add(new ExpectedVariable { Name = $"[{station.Name}]完成信号地址", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
                 for (int i = 1; i <= productCount; i++)
-                    list.Add(new ExpectedVariable { Name = $"[{station}]分档信号地址{i}", StationIndex = s });
+                    list.Add(new ExpectedVariable { Name = $"[{station.Name}]分档信号地址{i}", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
                 for (int i = 1; i <= productCount; i++)
-                    list.Add(new ExpectedVariable { Name = $"[{station}]虚拟码{i}", StationIndex = s });
-                list.Add(new ExpectedVariable { Name = $"[{station}]状态", StationIndex = s });
+                    list.Add(new ExpectedVariable { Name = $"[{station.Name}]虚拟码{i}", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+                list.Add(new ExpectedVariable { Name = $"[{station.Name}]流程状态", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+
+                // 累加该工位信号数（开始/结束/完成 + productCount 个分档信号），虚拟码与流程状态不占用信号地址
+                addressBase += 3 + productCount;
             }
 
             return list;
@@ -250,7 +261,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             return System.Text.RegularExpressions.Regex.IsMatch(name, @"^\[.+\]");
         }
 
-        private bool IsValidStationGroup(DataQueueGroup group, List<string> stations, int detectionCount)
+        private bool IsValidStationGroup(DataQueueGroup group, List<StationConfig> stations)
         {
             if (group == null || string.IsNullOrWhiteSpace(group.Name))
                 return false;
@@ -261,12 +272,15 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 return false;
 
             var stationName = match.Groups[1].Value;
-            
+
             // 检查工位名是否在当前工位列表中
-            if (!stations.Contains(stationName))
+            var stationConfig = stations.Find(s => s.Name == stationName);
+            if (stationConfig.Name == null)
                 return false;
 
-            // 检查列数是否等于检测数
+            int detectionCount = stationConfig.DetectionCount;
+
+            // 检查列数是否等于该工位的检测数
             var columns = group.Data;
             if (columns == null || columns.Count != detectionCount)
                 return false;
@@ -286,7 +300,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             return true;
         }
 
-        private VariableDefine CreateVariableDefine(string name, int stationIndex, int productCount)
+        private VariableDefine CreateVariableDefine(string name, int stationIndex, int productCount, int addressBase)
         {
             VariableDefine vd;
 
@@ -310,7 +324,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 return vd;
             }
 
-            int signalsPerStation = 3 + productCount;
             int localIndex = -1;
 
             if (name.EndsWith("开始信号地址"))
@@ -328,7 +341,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
             if (localIndex >= 0 && stationIndex >= 0)
             {
-                int globalIndex = stationIndex * signalsPerStation + localIndex;
+                // 基于前面所有工位信号数累加的 addressBase，保证不同产品数的工位地址不重叠
+                int globalIndex = addressBase + localIndex;
                 int address = 1000 + 2 * globalIndex;
                 vd = new VariableDefine(name, EnumVariableType.Number);
                 vd.DefaultValue = new SwNumberVariableValue(address);

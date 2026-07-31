@@ -21,42 +21,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             set => Set(ref _Label, value);
         }
 
-        private int _ProductCount = 1;
-        public int ProductCount
-        {
-            get => _ProductCount;
-            set
-            {
-                try
-                {
-                    if (value >= 1 && value <= 99)
-                        Set(ref _ProductCount, value);
-                }
-                catch
-                {
-                    // 忽略无效值导致的绑定异常
-                }
-            }
-        }
-
-        private int _DetectionCount = 1;
-        public int DetectionCount
-        {
-            get => _DetectionCount;
-            set
-            {
-                try
-                {
-                    if (value >= 1 && value <= 99)
-                        Set(ref _DetectionCount, value);
-                }
-                catch
-                {
-                    // 忽略无效值导致的绑定异常
-                }
-            }
-        }
-
         public ObservableCollection<StationInfo> Stations { get; set; } = new ObservableCollection<StationInfo>();
 
         public bool IsUpdated { get; set; }
@@ -84,15 +48,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
 
             ToolName = vm.ToolName;
             Label = vm.Label;
-            ProductCount = vm.ProductCount;
-            DetectionCount = vm.DetectionCount;
             IsUpdated = vm.IsUpdated;
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;
 
             foreach (var s in vm.Stations)
-                Stations.Add(new StationInfo(s.Name));
+                Stations.Add(new StationInfo(s));
 
             RefreshIndices();
 
@@ -106,14 +68,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
                 return;
             ToolName = vm.ToolName;
             Label = vm.Label;
-            ProductCount = vm.ProductCount;
-            DetectionCount = vm.DetectionCount;
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;
             Stations.Clear();
             foreach (var s in vm.Stations)
-                Stations.Add(new StationInfo(s.Name));
+                Stations.Add(new StationInfo(s));
             RefreshIndices();
         }
 
@@ -148,6 +108,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
                 Stations[i].Index = i + 1;
         }
 
+        /// <summary>
+        /// 解析去重后的工位名称列表
+        /// </summary>
         public List<string> ParseStationNames()
         {
             var result = new List<string>();
@@ -161,5 +124,39 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
 
             return result;
         }
+
+        /// <summary>
+        /// 解析去重后的工位配置列表（名称 + 产品数 + 检测数），同一名称以第一次出现为准
+        /// </summary>
+        public List<StationConfig> ParseStationConfigs()
+        {
+            var result = new List<StationConfig>();
+            var seen = new HashSet<string>();
+            foreach (var s in Stations)
+            {
+                var name = s.Name?.Trim();
+                if (string.IsNullOrWhiteSpace(name) || !seen.Add(name))
+                    continue;
+
+                result.Add(new StationConfig
+                {
+                    Name = name,
+                    ProductCount = s.ProductCount < 1 ? 1 : s.ProductCount,
+                    DetectionCount = s.DetectionCount < 1 ? 1 : s.DetectionCount
+                });
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>
+    /// 工位配置（去重后），携带该工位独立的产品数与检测数
+    /// </summary>
+    public struct StationConfig
+    {
+        public string Name;
+        public int ProductCount;
+        public int DetectionCount;
     }
 }

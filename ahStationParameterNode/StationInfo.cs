@@ -5,6 +5,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
 {
     /// <summary>
     /// 工位信息项，支持双向绑定与编辑
+    /// 每个工位独立配置产品数与检测数
     /// </summary>
     public class StationInfo : INotifyPropertyChanged
     {
@@ -37,6 +38,40 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             }
         }
 
+        private int _ProductCount = 1;
+        /// <summary>
+        /// 该工位的产品数（对应虚拟码个数、分档信号地址个数）
+        /// </summary>
+        public int ProductCount
+        {
+            get => _ProductCount;
+            set
+            {
+                if (value >= 1 && value <= 99 && _ProductCount != value)
+                {
+                    _ProductCount = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private int _DetectionCount = 1;
+        /// <summary>
+        /// 该工位的检测数（对应检测流程个数、汇总队列列数）
+        /// </summary>
+        public int DetectionCount
+        {
+            get => _DetectionCount;
+            set
+            {
+                if (value >= 1 && value <= 99 && _DetectionCount != value)
+                {
+                    _DetectionCount = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         public bool IsNotEmpty => !string.IsNullOrWhiteSpace(_Name);
 
         public StationInfo() { }
@@ -44,6 +79,18 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
         public StationInfo(string name)
         {
             _Name = name ?? string.Empty;
+        }
+
+        /// <summary>
+        /// 拷贝构造，保留产品数/检测数
+        /// </summary>
+        public StationInfo(StationInfo other)
+        {
+            if (other == null)
+                return;
+            _Name = other._Name ?? string.Empty;
+            _ProductCount = other._ProductCount;
+            _DetectionCount = other._DetectionCount;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
