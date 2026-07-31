@@ -7,15 +7,15 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
     /// <summary>
     /// 流程日志节点定义
     /// </summary>
-    public class PorcessLogNode : AElementNode
+    public class ProcessLogNode : AElementNode
     {
         /// <summary>节点类型标识</summary>
-        public const string StrNodeType = "PorcessLogNode";
+        public const string StrNodeType = "ProcessLogNode";
 
         /// <summary>输入参数</summary>
         public WinProcessNodeVM Inputs { get; set; }
 
-        public PorcessLogNode()
+        public ProcessLogNode()
         {
             DefaultName = "流程节点".ToLanguage();
             NodeType = StrNodeType;

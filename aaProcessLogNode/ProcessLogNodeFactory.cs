@@ -1,5 +1,5 @@
 using HandyControl.Tools;
-using Samsun.SGamma.Common.UI.Helpers;
+using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.Views;
 using Samsun.SGamma.ImageControl;
@@ -11,38 +11,19 @@ using System.Windows.Media;
 namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 {
     /// <summary>
-    /// 设置全局变量节点工厂
+    /// 需修改整个项目的名称，查询TestNode后整个切换成自己节点的名称
     /// </summary>
-    public class VirtualCodeSetNodeFactory : IElementFactoryInterface
+    public class ProcessLogNodeFactory : IElementFactoryInterface
     {
-        private static bool _resourceLoaded;
-
-        private static void LoadResource()
-        {
-            if (_resourceLoaded)
-            {
-                return;
-            }
-
-            try
-            {
-                var resourceDictionary = new ResourceDictionary
-                {
-                    Source = new Uri("pack://application:,,,/Samsun.SGamma.FlowTools.LogElementNode;component/Resources/Icons.xaml", UriKind.Absolute)
-                };
-                Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
-                _resourceLoaded = true;
-            }
-            catch
-            {
-            }
-        }
-
         public bool CanShowToToolBar()
         {
             return true;
         }
-
+        /// <summary>
+        /// 需修改，如需在主界面上画图需要修改，请参考 ReferencePointImageDraw.cs
+        /// </summary>
+        /// <param name="elementNode"></param>
+        /// <returns></returns>
         public IImageDraw? CreateElementDraw(AElementNode elementNode)
         {
             return null;
@@ -50,73 +31,86 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public AElementNode? CreateElementNode()
         {
-            return new VirtualCodeSetNode();
+            return new ProcessLogNode();
         }
 
         public IElementPropertyPanel CreateElementPropertyPanel()
         {
-            return new WinVirtualCodeSetNode();
+            return new WinProcessNode();
         }
 
         public IStatement? CreateStatement(AElementNode elementNode, Dictionary<string, ElementOutputInfo> elementOutputInfos)
         {
             if (IsElementNode(elementNode))
             {
-                return new VirtualCodeSetNodeStatement((VirtualCodeSetNode)elementNode);
+                return new ProcessLogNodeStatement((ProcessLogNode)elementNode);
             }
             else
             {
                 return null;
             }
         }
-
+        /// <summary>
+        /// 需修改，改成需要的节点名字
+        /// </summary>
+        /// <returns></returns>
         public string GetDisplayName()
         {
-            return "[工位] 虚拟码设置节点 V1.2".ToLanguage();
+            return "[工位] 流程节点 V1.2".ToLanguage();
         }
-
+        /// <summary>
+        /// 需修改，改成需要的节点图标
+        /// </summary>
+        /// <returns></returns>
         public object GetIcon()
         {
-            LoadResource();
-            return ResourceHelper.GetResource<DrawingImage>("Image_VirtualCodeSet");
+            IconResourceHelper.EnsureLoaded();
+            return ResourceHelper.GetResource<DrawingImage>("Image_ProcessLog");
         }
-
+        /// <summary>
+        /// 需修改，改成需要的组名称
+        /// </summary>
+        /// <returns></returns>
         public string GetGroupName()
         {
             return "应用工具".ToLanguage();
         }
-
+        /// <summary>
+        /// 需修改，改成需要的组图标，如果现有的组，无需改
+        /// </summary>
+        /// <returns></returns>
         public object GetGroupIcon()
         {
             return null;
         }
 
+
+
         public int GetIndex()
         {
-            return 0;
+            return 1;
         }
 
         public Type GetNodeType()
         {
-            return typeof(VirtualCodeSetNode);
+            return typeof(ProcessLogNode);
         }
 
         public string GetTypeName()
         {
-            return VirtualCodeSetNode.StrNodeType;
+            return ProcessLogNode.StrNodeType;
         }
 
         public bool IsElementNode(AElementNode node)
         {
-            return node is VirtualCodeSetNode;
+            return node is ProcessLogNode;
         }
 
         public void ShowPropertyPanel(AElementNode elementNode)
         {
             var panel = CreateElementPropertyPanel();
-            panel.ElementNode = elementNode;
+            panel.ElementNode = new ProcessLogNode();
             panel.ShowProperty();
-
         }
     }
 }

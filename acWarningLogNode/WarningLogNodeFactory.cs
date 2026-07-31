@@ -1,4 +1,5 @@
 using HandyControl.Tools;
+using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.Views;
 using Samsun.SGamma.ImageControl;
@@ -14,29 +15,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
     /// </summary>
     public class WarningLogNodeFactory : IElementFactoryInterface
     {
-        private static bool _resourceLoaded;
-
-        private static void LoadResource()
-        {
-            if (_resourceLoaded)
-            {
-                return;
-            }
-
-            try
-            {
-                var resourceDictionary = new ResourceDictionary
-                {
-                    Source = new Uri("pack://application:,,,/Samsun.SGamma.FlowTools.LogElementNode;component/Resources/Icons.xaml", UriKind.Absolute)
-                };
-                Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
-                _resourceLoaded = true;
-            }
-            catch
-            {
-            }
-        }
-
         public bool CanShowToToolBar()
         {
             return true;
@@ -73,7 +51,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public object GetIcon()
         {
-            LoadResource();
+            IconResourceHelper.EnsureLoaded();
             return ResourceHelper.GetResource<DrawingImage>("Image_WarningLog");
         }
 
@@ -89,7 +67,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public int GetIndex()
         {
-            return 0;
+            return 3;
         }
 
         public Type GetNodeType()

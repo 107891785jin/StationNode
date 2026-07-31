@@ -27,7 +27,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
             OutputDefines = new VariableDefine[]
             {
                 new VariableDefine("执行状态", EnumVariableType.Boolean),
-                new VariableDefine("虚拟码重复", EnumVariableType.Boolean),
+                new VariableDefine("虚拟码重复状态", EnumVariableType.Boolean),
                 new VariableDefine("输出文本", EnumVariableType.Text)
             };
         }

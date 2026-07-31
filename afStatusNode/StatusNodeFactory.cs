@@ -1,6 +1,6 @@
 using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.FlowTools.LogElementNode.Core;
+using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.Views;
 using Samsun.SGamma.ImageControl;
@@ -9,36 +9,13 @@ using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
+namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 {
     /// <summary>
-    /// 重置虚拟码节点工厂
+    /// 状态节点工厂
     /// </summary>
-    public class ResetVirtualCodeNodeFactory : IElementFactoryInterface
+    public class StatusNodeFactory : IElementFactoryInterface
     {
-        private static bool _resourceLoaded;
-
-        private static void LoadResource()
-        {
-            if (_resourceLoaded)
-            {
-                return;
-            }
-
-            try
-            {
-                var resourceDictionary = new ResourceDictionary
-                {
-                    Source = new Uri("pack://application:,,,/Samsun.SGamma.FlowTools.LogElementNode;component/Resources/Icons.xaml", UriKind.Absolute)
-                };
-                Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
-                _resourceLoaded = true;
-            }
-            catch
-            {
-            }
-        }
-
         public bool CanShowToToolBar()
         {
             return true;
@@ -51,19 +28,19 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public AElementNode? CreateElementNode()
         {
-            return new ResetVirtualCodeNode();
+            return new StatusNode();
         }
 
         public IElementPropertyPanel CreateElementPropertyPanel()
         {
-            return new WinResetVirtualCodeNode();
+            return new WinStatusNode();
         }
 
         public IStatement? CreateStatement(AElementNode elementNode, Dictionary<string, ElementOutputInfo> elementOutputInfos)
         {
             if (IsElementNode(elementNode))
             {
-                return new ResetVirtualCodeNodeStatement((ResetVirtualCodeNode)elementNode);
+                return new StatusNodeScope((StatusNode)elementNode);
             }
             else
             {
@@ -73,13 +50,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public string GetDisplayName()
         {
-            return "[工位] 虚拟码重置节点 V1.2".ToLanguage();
+            return "[工位] 流程状态判断节点 V1.2".ToLanguage();
         }
 
         public object GetIcon()
         {
-            LoadResource();
-            return ResourceHelper.GetResource<DrawingImage>("Image_VirtualCodeSet");
+            IconResourceHelper.EnsureLoaded();
+            return ResourceHelper.GetResource<DrawingImage>("Image_StatusNode");
         }
 
         public string GetGroupName()
@@ -94,27 +71,29 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public int GetIndex()
         {
-            return 0;
+            return 6;
         }
 
         public Type GetNodeType()
         {
-            return typeof(ResetVirtualCodeNode);
+            return typeof(StatusNode);
         }
 
         public string GetTypeName()
         {
-            return ResetVirtualCodeNode.StrNodeType;
+            return StatusNode.StrNodeType;
         }
 
         public bool IsElementNode(AElementNode node)
         {
-            return node is ResetVirtualCodeNode;
+            return node is StatusNode;
         }
 
         public void ShowPropertyPanel(AElementNode elementNode)
         {
-            // 无需属性面板
+            var panel = CreateElementPropertyPanel();
+            panel.ElementNode = elementNode;
+            panel.ShowProperty();
         }
     }
 }

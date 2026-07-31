@@ -8,19 +8,34 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
         public int SummaryTimeout
         {
             get => StartUp.ParamModel.SummaryTimeout;
-            set => Set(ref StartUp.ParamModel.SummaryTimeout, value);
+            set
+            {
+                int current = StartUp.ParamModel.SummaryTimeout;
+                Set(ref current, value);
+                StartUp.ParamModel.SummaryTimeout = current;
+            }
         }
 
         public int MesTimeout
         {
             get => StartUp.ParamModel.MesTimeout;
-            set => Set(ref StartUp.ParamModel.MesTimeout, value);
+            set
+            {
+                int current = StartUp.ParamModel.MesTimeout;
+                Set(ref current, value);
+                StartUp.ParamModel.MesTimeout = current;
+            }
         }
 
         public int GradeTimeout
         {
             get => StartUp.ParamModel.GradeTimeout;
-            set => Set(ref StartUp.ParamModel.GradeTimeout, value);
+            set
+            {
+                int current = StartUp.ParamModel.GradeTimeout;
+                Set(ref current, value);
+                StartUp.ParamModel.GradeTimeout = current;
+            }
         }
     }
 }

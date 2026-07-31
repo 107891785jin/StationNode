@@ -12,33 +12,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         private const double TriggerAnomalyMultiplier = 2.0;
         private const double StageStallMultiplier = 2.0;
 
-        public static GeneratedDetectionLogs Generate(List<DetectionEvent> events, string stationName, string detectionName)
-        {
-            var result = new GeneratedDetectionLogs();
-            if (events == null || events.Count == 0)
-                return result;
-
-            var sorted = events.OrderBy(e => e.Time).ToList();
-            var triggers = sorted
-                .Where(e => e.Type == DetectionEventType.Trigger)
-                .Select(e => e.Time)
-                .Distinct()
-                .OrderBy(t => t)
-                .ToList();
-            var stagePairs = PairStages(sorted);
-
-            var firstStageStart = sorted.FirstOrDefault(e => e.Type == DetectionEventType.StageStart);
-            var lastStageEnd = sorted.LastOrDefault(e => e.Type == DetectionEventType.StageEnd);
-            var logStartTime = firstStageStart?.Time ?? DateTime.Now;
-            var logEndTime = lastStageEnd?.Time ?? DateTime.Now;
-            var triggerEndTime = triggers.Count > 0 ? triggers.Last() : logEndTime;
-
-            result.TriggerLog = BuildTriggerLog(triggers, stationName, detectionName, logStartTime, triggerEndTime);
-            result.StageLog = BuildStageLog(stagePairs, stationName, detectionName, logStartTime, logEndTime);
-            result.DetectionLog = BuildDetectionLog(triggers, stagePairs, stationName, detectionName, logStartTime, logEndTime);
-
-            return result;
-        }
+        /// <summary>检测日志中间隔超过此阈值（毫秒）时追加 ★★★ 后缀</summary>
+        private const double DetectionLogIntervalAlertMs = 1000;
 
         public static string GenerateStartLine(string stationName, DateTime startTime)
         {
@@ -51,12 +26,38 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             return BuildEndLine(endTime);
         }
 
+        /// <summary>
+        /// 生成触发CT行（触发开始到结束的总耗时）
+        /// </summary>
+        public static string GenerateTriggerCTLog(DateTime firstTriggerTime, DateTime lastTriggerTime)
+        {
+            var ct = (lastTriggerTime - firstTriggerTime).TotalMilliseconds;
+            return $"{FormatTime(lastTriggerTime)}\t\t\t触发CT（耗时：{ct:F0}毫秒）";
+        }
+
+        /// <summary>
+        /// 生成算法阶段CT行（各算法阶段耗时之和）
+        /// </summary>
+        public static string GenerateStageCTLog(double totalDurationMs, DateTime displayTime)
+        {
+            return $"{FormatTime(displayTime)}\t\t\t\t算法阶段CT（耗时：{totalDurationMs:F0}毫秒）";
+        }
+
+        /// <summary>
+        /// 生成检测CT行（检测总耗时，从首次触发到结果阶段结束）
+        /// </summary>
+        public static string GenerateDetectionCTLog(DateTime startTime, DateTime endTime)
+        {
+            var ct = (endTime - startTime).TotalMilliseconds;
+            return $"{FormatTime(endTime)}\t\t\t\t\t\t检测CT（耗时：{ct:F0}毫秒）";
+        }
+
         public static string GenerateTriggerLog(List<DateTime> triggers, bool includeHeader = false)
         {
             var sb = new StringBuilder();
             if (triggers.Count == 0)
             {
-                sb.AppendLine($"{FormatTime(DateTime.Now)}\t（无触发事件）");
+                sb.AppendLine($"{FormatTime(DateTime.Now)}（无触发事件）");
             }
             else
             {
@@ -68,7 +69,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                         var interval = (triggers[i] - triggers[i - 1]).TotalMilliseconds;
                         intervalInfo = $"（间隔：{interval:F0}毫秒）";
                     }
-                    sb.AppendLine($"{FormatTime(triggers[i])}\t触发{i + 1}{intervalInfo}");
+                    sb.AppendLine($"{FormatTime(triggers[i])}触发{i + 1}{intervalInfo}");
                 }
             }
             return sb.ToString();
@@ -104,7 +105,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     var interval = (t - newLast.Value).TotalMilliseconds;
                     intervalInfo = $"（间隔：{interval:F0}毫秒）";
                 }
-                sb.AppendLine($"{FormatTime(t)}\t触发{count}{intervalInfo}");
+                sb.AppendLine($"{FormatTime(t)}触发{count}{intervalInfo}");
                 newLast = t;
             }
 
@@ -130,7 +131,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 }
                 var endTime = endEvent?.Time ?? startEvent.Time;
                 var durationText = durationMs.HasValue ? $"{durationMs.Value:F0}" : (endEvent == null ? "缺少结束" : "N/A");
-                sb.AppendLine($"{FormatTime(endTime)}\t{stageName}（耗时：{durationText}毫秒）");
+                sb.AppendLine($"{FormatTime(endTime)}{stageName}（耗时：{durationText}毫秒）");
             }
             return sb.ToString();
         }
@@ -199,8 +200,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                         var interval = (triggers[i] - triggers[i - 1]).TotalMilliseconds;
                         intervalInfo = $"（间隔：{interval:F0}毫秒）";
                     }
-                    sb.AppendLine($"{FormatTime(triggers[i])}\t触发{i + 1}{intervalInfo}");
+                    sb.AppendLine($"{FormatTime(triggers[i])}触发{i + 1}{intervalInfo}");
                 }
+
+                // 触发CT（触发开始到结束的总耗时）
+                sb.AppendLine(GenerateTriggerCTLog(triggers[0], triggers[triggers.Count - 1]));
             }
 
             sb.AppendLine(BuildEndLine(logEndTime));
@@ -224,17 +228,27 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             }
             else
             {
+                var algoPairs = stagePairs.Where(p => !p.IsLastPair && p.Start != null).ToList();
+
                 foreach (var pair in stagePairs)
                 {
                     if (pair.Start == null)
                         continue;
+
+                    // 在结果阶段前插入算法阶段CT（各算法阶段耗时之和）
+                    if (pair.IsLastPair && algoPairs.Count > 0)
+                    {
+                        var algoDurationSum = algoPairs.Sum(p => p.Duration?.TotalMilliseconds ?? 0);
+                        var lastAlgoEnd = algoPairs.Last().End?.Time ?? algoPairs.Last().Start.Time;
+                        sb.AppendLine(GenerateStageCTLog(algoDurationSum, lastAlgoEnd));
+                    }
 
                     var stageName = pair.IsLastPair ? "结果阶段" : pair.StageName;
                     var endTime = pair.End?.Time ?? pair.Start.Time;
                     var durationMs = pair.Duration?.TotalMilliseconds;
                     var durationText = durationMs.HasValue ? $"{durationMs.Value:F0}" : (pair.End == null ? "缺少结束" : "N/A");
 
-                    sb.AppendLine($"{FormatTime(endTime)}\t{stageName}（耗时：{durationText}毫秒）");
+                    sb.AppendLine($"{FormatTime(endTime)}{stageName}（耗时：{durationText}毫秒）");
                 }
             }
 
@@ -268,12 +282,15 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 if (!useStage || (useTrigger && triggers[triggerIdx] <= (algoPairs[stageIdx].End?.Time ?? algoPairs[stageIdx].Start.Time)))
                 {
                     var intervalInfo = string.Empty;
+                    var alertSuffix = string.Empty;
                     if (lastNodeTime.HasValue)
                     {
                         var interval = (triggers[triggerIdx] - lastNodeTime.Value).TotalMilliseconds;
                         intervalInfo = $"（间隔：{interval:F0}毫秒）";
+                        if (interval >= DetectionLogIntervalAlertMs)
+                            alertSuffix = "★★★";
                     }
-                    sb.AppendLine($"{FormatTime(triggers[triggerIdx])}\t触发{triggerIdx + 1}{intervalInfo}");
+                    sb.AppendLine($"{FormatTime(triggers[triggerIdx])}触发{triggerIdx + 1}{intervalInfo}{alertSuffix}");
                     lastNodeTime = triggers[triggerIdx];
                     triggerIdx++;
                 }
@@ -288,12 +305,15 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
                     var endTime = pair.End?.Time ?? pair.Start.Time;
                     double? intervalMs = null;
+                    var alertSuffix = string.Empty;
                     if (lastNodeTime.HasValue)
                     {
                         intervalMs = (endTime - lastNodeTime.Value).TotalMilliseconds;
+                        if (intervalMs.Value >= DetectionLogIntervalAlertMs)
+                            alertSuffix = "★★★";
                     }
 
-                    sb.AppendLine($"{FormatTime(endTime)}\t\t\t{pair.StageName}（间隔：{(intervalMs.HasValue ? $"{intervalMs.Value:F0}" : "N/A")}毫秒）");
+                    sb.AppendLine($"{FormatTime(endTime)}\t\t\t{pair.StageName}（间隔：{(intervalMs.HasValue ? $"{intervalMs.Value:F0}" : "N/A")}毫秒）{alertSuffix}");
                     lastNodeTime = endTime;
                     stageIdx++;
                 }
@@ -303,13 +323,19 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             {
                 var endTime = resultPair.End?.Time ?? resultPair.Start.Time;
                 double? intervalMs = null;
+                var alertSuffix = string.Empty;
                 if (lastNodeTime.HasValue)
                 {
                     intervalMs = (endTime - lastNodeTime.Value).TotalMilliseconds;
+                    if (intervalMs.Value >= DetectionLogIntervalAlertMs)
+                        alertSuffix = "★★★";
                 }
 
-                sb.AppendLine($"{FormatTime(endTime)}\t\t\t\t\t\t结果阶段（间隔：{(intervalMs.HasValue ? $"{intervalMs.Value:F0}" : "N/A")}毫秒）");
+                sb.AppendLine($"{FormatTime(endTime)}\t\t\t结果阶段（间隔：{(intervalMs.HasValue ? $"{intervalMs.Value:F0}" : "N/A")}毫秒）{alertSuffix}");
             }
+
+            // 检测CT（检测总耗时，从开始到结束）
+            sb.AppendLine(GenerateDetectionCTLog(logStartTime, logEndTime));
 
             sb.AppendLine(BuildEndLine(logEndTime));
             return sb.ToString();

@@ -1,6 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <AssemblyName>Samsun.SGamma.StationNode</AssemblyName>
     <TargetFramework>net10.0-windows7.0</TargetFramework>
     <Nullable>disable</Nullable>
     <UseWPF>true</UseWPF>
@@ -44,6 +45,6 @@
     <Resource Include="Resources\Icons.xaml" />
   </ItemGroup>
 	<Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipXCopyPostBuild)' != 'true'">
-		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\双鸿尺寸\SGamma_V3.2.0_20260609103746\bin\&quot; /Y" />
+		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\SGamma_V3.2.0_20260609103746\bin\&quot; /Y" />
 	</Target>
 </Project>

@@ -44,7 +44,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            if (ElementNode is PorcessLogNode node)
+            if (ElementNode is ProcessLogNode node)
             {
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
@@ -81,7 +81,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
 
         private void BtnConfirm_Click(object sender, RoutedEventArgs e)
         {
-            if (ElementNode is PorcessLogNode node2)
+            if (ElementNode is ProcessLogNode node2)
             {
                 node2.Inputs = new WinProcessNodeVM(VM);
                 node2.Name = node2.Inputs.ToolName;

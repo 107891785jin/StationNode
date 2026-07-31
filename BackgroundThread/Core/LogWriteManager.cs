@@ -1,4 +1,5 @@
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
+using Samsun.SGamma.FlowTools.LogElementNode.Core;
 using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.SDK;
 using System;
@@ -67,6 +68,17 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         /// 耗时节点缓存：缓存键 → (节点名, 执行时间) 列表
         /// </summary>
         private readonly Dictionary<string, List<(string NodeName, DateTime Time)>> _timingNodeCache = new();
+
+        /// <summary>
+        /// 各工位上一轮的 End 时间，用于计算间隔CT（上次End → 当前Start）
+        /// </summary>
+        private readonly Dictionary<string, DateTime> _lastEndTimePerStation = new();
+
+        /// <summary>
+        /// 各工位当前轮次的各检测相机CT值：工位 → (检测名 → 算法阶段CT, 结果阶段CT)
+        /// 在检测缓存清除前计算并保存，供时间日志生成时使用
+        /// </summary>
+        private readonly Dictionary<string, Dictionary<string, (double AlgoCT, double ResultCT)>> _perCameraCTCache = new();
 
         private readonly object _cacheLock = new();
 
@@ -267,7 +279,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 {
                     var request = new LogWriteRequest
                     {
-                        OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                        OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                         StationName = station,
                         LogType = "流程日志",
                         Entries = new List<LogEntry>
@@ -517,11 +529,23 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 {
                     try
                     {
-                        // 使用当前轮次的时间范围过滤触发时间，避免拾取下一轮的触发事件
-                        var roundStartTime = cache.Count > 0 ? cache.Min(e => e.Time) : DateTime.MinValue;
-                        var roundEndTime = cache.Count > 0 ? cache.Max(e => e.Time) : DateTime.MaxValue;
-                        var cameraTriggers = ExtractCameraTriggers(stationName, roundStartTime, roundEndTime);
-                        var timeLogEntries = TimeLogGenerator.Generate(cache, stationName, cameraTriggers);
+                        // 获取上一轮 End 时间（用于计算间隔CT）
+                        DateTime? previousEndTime = _lastEndTimePerStation.TryGetValue(stationName, out var prevEnd)
+                            ? prevEnd : null;
+
+                        // 获取各检测相机CT值（在检测缓存清除前已保存）
+                        var cameraCTs = GetCameraCTCache(stationName);
+
+                        var timeLogEntries = TimeLogGenerator.Generate(cache, stationName, previousEndTime, cameraCTs);
+
+                        // 更新上一轮 End 时间（使用当前轮次的 End 时间）
+                        var endEntry = cache.FirstOrDefault(e => e.Content?.Contains("-----End") == true);
+                        if (endEntry != null)
+                            _lastEndTimePerStation[stationName] = endEntry.Time;
+
+                        // 清除相机CT缓存
+                        ClearCameraCTCache(stationName);
+
                         var timeLogRequest = new LogWriteRequest
                         {
                             OutputRootDirectory = outputRootDirectory,
@@ -570,6 +594,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 _triggerLogState.Clear();
                 _detectionLogCache.Clear();
                 _timingNodeCache.Clear();
+                _lastEndTimePerStation.Clear();
+                _perCameraCTCache.Clear();
             }
 
             lock (_processLogBufferLock)
@@ -578,31 +604,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 _bufferSortOrderCounter = 0;
             }
 
-            BackgroundThreadLog.Info("[LogWriteManager] 流程日志、检测日志缓存及缓冲区已清空");
-        }
+            // 清理 ProcessLogNodeStatement 的静态状态
+            ProcessLogNodeStatement.ClearStaticCache();
 
-        /// <summary>
-        /// 从检测日志缓存中提取该工位各相机（检测名）的触发时间列表，供时间日志计算触发间隔
-        /// 仅提取指定时间范围内的触发事件，避免拾取相邻轮次的触发数据
-        /// </summary>
-        private Dictionary<string, List<DateTime>> ExtractCameraTriggers(string stationName, DateTime roundStart, DateTime roundEnd)
-        {
-            var result = new Dictionary<string, List<DateTime>>();
-            if (_detectionLogCache.TryGetValue(stationName, out var byDetection))
-            {
-                foreach (var kvp in byDetection)
-                {
-                    var triggers = kvp.Value
-                        .Where(e => e.Type == DetectionEventType.Trigger && e.Time >= roundStart && e.Time <= roundEnd)
-                        .Select(e => e.Time)
-                        .Distinct()
-                        .OrderBy(t => t)
-                        .ToList();
-                    if (triggers.Count > 0)
-                        result[kvp.Key] = triggers;
-                }
-            }
-            return result;
+            BackgroundThreadLog.Info("[LogWriteManager] 流程日志、检测日志缓存及缓冲区已清空");
         }
 
         /// <summary>
@@ -612,9 +617,22 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         {
             lock (_cacheLock)
             {
-                var keysToRemove = _triggerLogState.Keys.Where(k => k.Item1 == station).ToList();
-                foreach (var key in keysToRemove)
-                    _triggerLogState.Remove(key);
+                // 收集待删除键后再移除，避免在枚举字典 Keys 时修改；使用显式循环减少锁内 LINQ 分配
+                List<(string, string)> keysToRemove = null;
+                foreach (var key in _triggerLogState.Keys)
+                {
+                    if (key.Item1 == station)
+                    {
+                        keysToRemove ??= new List<(string, string)>();
+                        keysToRemove.Add(key);
+                    }
+                }
+
+                if (keysToRemove != null)
+                {
+                    foreach (var key in keysToRemove)
+                        _triggerLogState.Remove(key);
+                }
             }
         }
 
@@ -680,7 +698,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         {
             var request = new LogWriteRequest
             {
-                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = stationName,
                 LogType = "流程日志",
                 Entries = new List<LogEntry>
@@ -906,7 +924,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             var content = DetectionLogGenerator.GenerateStartLine(station, startTime);
             var request = new LogWriteRequest
             {
-                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
                 LogType = "触发日志",
                 DetectionName = detection,
@@ -916,43 +934,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 }
             };
             EnqueueTextLogWrite(request);
-        }
-
-        /// <summary>
-        /// 入队完整触发日志（从缓存的事件中提取所有触发时间，结果阶段时调用）
-        /// </summary>
-        internal void EnqueueCompleteTriggerLog(string station, string detection)
-        {
-            lock (_cacheLock)
-            {
-                if (!_detectionLogCache.TryGetValue(station, out var byDetection) ||
-                    !byDetection.TryGetValue(detection, out var events))
-                    return;
-
-                var triggers = events
-                    .Where(e => e.Type == DetectionEventType.Trigger)
-                    .Select(e => e.Time)
-                    .Distinct()
-                    .OrderBy(t => t)
-                    .ToList();
-
-                if (triggers.Count == 0)
-                    return;
-
-                var content = DetectionLogGenerator.GenerateTriggerLog(triggers);
-                var request = new LogWriteRequest
-                {
-                    OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
-                    StationName = station,
-                    LogType = "触发日志",
-                    DetectionName = detection,
-                    Entries = new List<LogEntry>
-                    {
-                        new LogEntry { TimeValue = DateTime.Now, Content = content, SkipTimeStamp = true }
-                    }
-                };
-                EnqueueTextLogWrite(request);
-            }
         }
 
         /// <summary>
@@ -980,7 +961,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
                 var request = new LogWriteRequest
                 {
-                    OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                    OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                     StationName = station,
                     LogType = "触发日志",
                     DetectionName = detection,
@@ -991,35 +972,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 };
                 EnqueueTextLogWrite(request);
             }
-        }
-
-        /// <summary>
-        /// 实时入队触发日志写入（阶段开始时调用）
-        /// </summary>
-        internal void EnqueueTriggerLog(string station, string detection, List<DateTime> triggerTimes, bool includeStart = false)
-        {
-            if (triggerTimes == null || triggerTimes.Count == 0)
-                return;
-
-            var sb = new StringBuilder();
-            if (includeStart)
-            {
-                sb.AppendLine(DetectionLogGenerator.GenerateStartLine(station, DateTime.Now));
-            }
-            sb.Append(DetectionLogGenerator.GenerateTriggerLog(triggerTimes));
-
-            var request = new LogWriteRequest
-            {
-                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
-                StationName = station,
-                LogType = "触发日志",
-                DetectionName = detection,
-                Entries = new List<LogEntry>
-                {
-                    new LogEntry { TimeValue = DateTime.Now, Content = sb.ToString(), SkipTimeStamp = true }
-                }
-            };
-            EnqueueTextLogWrite(request);
         }
 
         /// <summary>
@@ -1039,7 +991,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
             var request = new LogWriteRequest
             {
-                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
                 LogType = "阶段日志",
                 DetectionName = detection,
@@ -1053,20 +1005,24 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
         /// <summary>
         /// 入队 End 行（结果阶段执行完后调用）
+        /// 触发日志：在 End 前插入触发CT（触发开始到结束的总耗时）
+        /// 阶段日志：仅写入 End
         /// </summary>
-        internal void EnqueueEndLine(string station, string detection, DateTime triggerEndTime, DateTime stageEndTime)
+        internal void EnqueueEndLine(string station, string detection, DateTime firstTriggerTime, DateTime triggerEndTime, DateTime stageEndTime)
         {
-            // 触发日志写入 End（使用最后一次触发时间）
-            var triggerContent = DetectionLogGenerator.GenerateEndLine(triggerEndTime);
+            // 触发日志写入 触发CT + End（使用最后一次触发时间）
+            var triggerSb = new StringBuilder();
+            triggerSb.AppendLine(DetectionLogGenerator.GenerateTriggerCTLog(firstTriggerTime, triggerEndTime));
+            triggerSb.Append(DetectionLogGenerator.GenerateEndLine(triggerEndTime));
             var triggerRequest = new LogWriteRequest
             {
-                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
                 LogType = "触发日志",
                 DetectionName = detection,
                 Entries = new List<LogEntry>
                 {
-                    new LogEntry { TimeValue = triggerEndTime, Content = triggerContent, SkipTimeStamp = true }
+                    new LogEntry { TimeValue = triggerEndTime, Content = triggerSb.ToString(), SkipTimeStamp = true }
                 }
             };
             EnqueueTextLogWrite(triggerRequest);
@@ -1075,7 +1031,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             var stageContent = DetectionLogGenerator.GenerateEndLine(stageEndTime);
             var stageRequest = new LogWriteRequest
             {
-                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
                 LogType = "阶段日志",
                 DetectionName = detection,
@@ -1085,6 +1041,26 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 }
             };
             EnqueueTextLogWrite(stageRequest);
+        }
+
+        /// <summary>
+        /// 入队算法阶段CT行（最后一个算法阶段结束后调用，写入阶段日志）
+        /// </summary>
+        internal void EnqueueStageCTLog(string station, string detection, double totalDurationMs, DateTime displayTime)
+        {
+            var content = DetectionLogGenerator.GenerateStageCTLog(totalDurationMs, displayTime);
+            var request = new LogWriteRequest
+            {
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                StationName = station,
+                LogType = "阶段日志",
+                DetectionName = detection,
+                Entries = new List<LogEntry>
+                {
+                    new LogEntry { TimeValue = displayTime, Content = content, SkipTimeStamp = true }
+                }
+            };
+            EnqueueTextLogWrite(request);
         }
 
         /// <summary>
@@ -1101,6 +1077,28 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                         e.Type == DetectionEventType.StageStart && e.PairIndex == pairIndex);
                 }
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// 获取缓存中该检测的所有阶段配对（开始+结束），按 PairIndex 排序
+        /// </summary>
+        internal List<(DetectionEvent Start, DetectionEvent End)> GetAllStagePairs(string station, string detection)
+        {
+            lock (_cacheLock)
+            {
+                if (!_detectionLogCache.TryGetValue(station, out var byDetection) ||
+                    !byDetection.TryGetValue(detection, out var events))
+                    return new List<(DetectionEvent, DetectionEvent)>();
+
+                var starts = events.Where(e => e.Type == DetectionEventType.StageStart).OrderBy(e => e.PairIndex).ToList();
+                var pairs = new List<(DetectionEvent, DetectionEvent)>();
+                foreach (var s in starts)
+                {
+                    var e = events.FirstOrDefault(ev => ev.Type == DetectionEventType.StageEnd && ev.PairIndex == s.PairIndex + 1);
+                    pairs.Add((s, e));
+                }
+                return pairs;
             }
         }
 
@@ -1135,6 +1133,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     !byDetection.TryGetValue(detection, out var events))
                     return;
 
+                // 在清除缓存前计算并保存该检测相机的CT值（使用结果阶段结束时间）
+                ComputeAndCacheCameraCT(station, detection, endTime);
+
                 try
                 {
                     var content = DetectionLogGenerator.GenerateDetectionLog(events, station, detection, startTime, endTime);
@@ -1142,7 +1143,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     {
                         var request = new LogWriteRequest
                         {
-                            OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                            OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                             StationName = station,
                             LogType = "检测日志",
                             DetectionName = detection,
@@ -1164,6 +1165,80 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 {
                     _detectionLogCache.Remove(station);
                 }
+            }
+        }
+
+        /// <summary>
+        /// 计算并保存指定检测相机的CT值（在该检测结果阶段结束时调用）
+        /// 仅计算当前检测的CT，避免其他检测结果阶段事件尚未写入时产生不完整数据
+        /// 算法阶段CT = 各算法阶段耗时之和（不含结果阶段）
+        /// 结果阶段CT = 结果阶段开始到结果阶段结束的耗时
+        /// </summary>
+        /// <param name="resultEndTime">结果阶段结束时间（由调用方传入，确保即使缓存中无结束事件也能正确计算）</param>
+        internal void ComputeAndCacheCameraCT(string station, string detection, DateTime resultEndTime)
+        {
+            lock (_cacheLock)
+            {
+                if (!_detectionLogCache.TryGetValue(station, out var byDetection) ||
+                    !byDetection.TryGetValue(detection, out var events))
+                    return;
+
+                if (!_perCameraCTCache.TryGetValue(station, out var stationCTs))
+                {
+                    stationCTs = new Dictionary<string, (double AlgoCT, double ResultCT)>();
+                    _perCameraCTCache[station] = stationCTs;
+                }
+
+                var starts = events.Where(e => e.Type == DetectionEventType.StageStart).OrderBy(e => e.PairIndex).ToList();
+                double algoCT = 0;
+                double resultCT = 0;
+
+                for (int i = 0; i < starts.Count; i++)
+                {
+                    var start = starts[i];
+                    var end = events.FirstOrDefault(ev => ev.Type == DetectionEventType.StageEnd && ev.PairIndex == start.PairIndex + 1);
+
+                    // 最后一个 StageStart 为结果阶段开始
+                    if (i == starts.Count - 1)
+                    {
+                        // 结果阶段CT = 结果阶段结束时间 - 结果阶段开始时间
+                        // 优先使用缓存中的 StageEnd，缺失时使用传入的 resultEndTime
+                        var actualEnd = end?.Time ?? resultEndTime;
+                        resultCT = (actualEnd - start.Time).TotalMilliseconds;
+                    }
+                    else
+                    {
+                        // 算法阶段CT = 各算法阶段耗时之和
+                        if (end != null)
+                            algoCT += (end.Time - start.Time).TotalMilliseconds;
+                    }
+                }
+
+                stationCTs[detection] = (algoCT, resultCT);
+            }
+        }
+
+        /// <summary>
+        /// 获取指定工位当前轮次的各检测相机CT值
+        /// </summary>
+        internal Dictionary<string, (double AlgoCT, double ResultCT)> GetCameraCTCache(string station)
+        {
+            lock (_cacheLock)
+            {
+                return _perCameraCTCache.TryGetValue(station, out var cts)
+                    ? new Dictionary<string, (double, double)>(cts)
+                    : new Dictionary<string, (double, double)>();
+            }
+        }
+
+        /// <summary>
+        /// 清除指定工位的相机CT缓存
+        /// </summary>
+        internal void ClearCameraCTCache(string station)
+        {
+            lock (_cacheLock)
+            {
+                _perCameraCTCache.Remove(station);
             }
         }
 

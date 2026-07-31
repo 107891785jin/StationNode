@@ -1,6 +1,7 @@
 using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Core;
+using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.Views;
 using Samsun.SGamma.ImageControl;
@@ -16,29 +17,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
     /// </summary>
     public class SetProcessStatus0NodeFactory : IElementFactoryInterface
     {
-        private static bool _resourceLoaded;
-
-        private static void LoadResource()
-        {
-            if (_resourceLoaded)
-            {
-                return;
-            }
-
-            try
-            {
-                var resourceDictionary = new ResourceDictionary
-                {
-                    Source = new Uri("pack://application:,,,/Samsun.SGamma.FlowTools.LogElementNode;component/Resources/Icons.xaml", UriKind.Absolute)
-                };
-                Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
-                _resourceLoaded = true;
-            }
-            catch
-            {
-            }
-        }
-
         public bool CanShowToToolBar()
         {
             return true;
@@ -78,7 +56,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public object GetIcon()
         {
-            LoadResource();
+            IconResourceHelper.EnsureLoaded();
             return ResourceHelper.GetResource<DrawingImage>("Image_StatusNode");
         }
 
@@ -94,7 +72,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public int GetIndex()
         {
-            return 0;
+            return 7;
         }
 
         public Type GetNodeType()
@@ -125,29 +103,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
     /// </summary>
     public class SetProcessStatus1NodeFactory : IElementFactoryInterface
     {
-        private static bool _resourceLoaded;
-
-        private static void LoadResource()
-        {
-            if (_resourceLoaded)
-            {
-                return;
-            }
-
-            try
-            {
-                var resourceDictionary = new ResourceDictionary
-                {
-                    Source = new Uri("pack://application:,,,/Samsun.SGamma.FlowTools.LogElementNode;component/Resources/Icons.xaml", UriKind.Absolute)
-                };
-                Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
-                _resourceLoaded = true;
-            }
-            catch
-            {
-            }
-        }
-
         public bool CanShowToToolBar()
         {
             return true;
@@ -187,7 +142,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public object GetIcon()
         {
-            LoadResource();
+            IconResourceHelper.EnsureLoaded();
             return ResourceHelper.GetResource<DrawingImage>("Image_StatusNode");
         }
 
@@ -203,7 +158,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public int GetIndex()
         {
-            return 0;
+            return 8;
         }
 
         public Type GetNodeType()
@@ -234,29 +189,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
     /// </summary>
     public class SetProcessStatus2NodeFactory : IElementFactoryInterface
     {
-        private static bool _resourceLoaded;
-
-        private static void LoadResource()
-        {
-            if (_resourceLoaded)
-            {
-                return;
-            }
-
-            try
-            {
-                var resourceDictionary = new ResourceDictionary
-                {
-                    Source = new Uri("pack://application:,,,/Samsun.SGamma.FlowTools.LogElementNode;component/Resources/Icons.xaml", UriKind.Absolute)
-                };
-                Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
-                _resourceLoaded = true;
-            }
-            catch
-            {
-            }
-        }
-
         public bool CanShowToToolBar()
         {
             return true;
@@ -296,7 +228,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public object GetIcon()
         {
-            LoadResource();
+            IconResourceHelper.EnsureLoaded();
             return ResourceHelper.GetResource<DrawingImage>("Image_StatusNode");
         }
 
@@ -312,7 +244,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public int GetIndex()
         {
-            return 0;
+            return 9;
         }
 
         public Type GetNodeType()

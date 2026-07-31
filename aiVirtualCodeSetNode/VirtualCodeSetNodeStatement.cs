@@ -4,6 +4,7 @@ using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.SDK.Expressions;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 {
@@ -110,7 +111,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         LogHelper.Warning($"映射[{mapping.ItemLabel}]获取节点输出值失败");
                         continue;
                     }
-
                     var valueStr = value.ToString();
 
                     // 检测重复值
@@ -124,9 +124,23 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         variableValues[mapping.VariableName] = valueStr;
                     }
 
-                    LogHelper.Error($"开始{mapping.ItemLabel}");
-                    var success = variableScope.AssignVariable(mapping.VariableId, value);
-                    LogHelper.Error($"完成{mapping.ItemLabel}，值：{value}");
+                    bool success = false;
+
+                    if (value.GetType() == typeof(SwNumberVariableValue))
+                    {
+                        // 处理数字类型的逻辑
+                        var str = value.ToDecimal().ToString("F0");
+                        success = variableScope.AssignVariable(mapping.VariableId, new SwTextVariableValue(str));
+                    }
+                    else
+                    {
+
+                        LogHelper.Info($"开始{mapping.ItemLabel}");
+                        success = variableScope.AssignVariable(mapping.VariableId, value);
+                        LogHelper.Info($"完成{mapping.ItemLabel}，值：{value}");
+
+                    }
+
                     if (!success)
                     {
                         LogHelper.Warning($"映射[{mapping.ItemLabel}]赋值变量[{mapping.VariableName}]失败");

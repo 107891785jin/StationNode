@@ -117,7 +117,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private void WriteTimingLogEntries(TimingContext ctx, System.DateTime now)
         {
             var entries = new List<LogEntry>();
-            var detectionName = $"{ctx.FlowName} {{{ctx.Category}}}";
+            var detectionName = $"{{{ctx.Category}}}";
 
             // 第一个节点：写入 Start，拼接虚拟码
             if (ctx.Index == 0)
@@ -220,18 +220,18 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             // 提取流程名（任务树名称）
             string flowName = string.IsNullOrWhiteSpace(taskTreeName) ? "默认流程" : taskTreeName.Replace("<", "《").Replace(">", "》");
             
-            // 提取分类（从节点输入参数获取）
+            // 提取分类（从节点输入参数获取，默认 A-F，允许自定义）
             string category = AlgElementNode.Inputs?.Category;
             if (string.IsNullOrWhiteSpace(category))
-                category = "默认分类";
+                category = "A";
 
-            // 计算同分类节点索引与总数
+            // 计算同分类节点索引与总数（跨流程统计）
             var indexResult = CalculateIndexAndTotal((object)taskTree, category);
             int index = indexResult.Index;
             int total = indexResult.Total;
 
-            // 缓存键：流程名 + 分类，确保同一流程同一分类的节点配对
-            string cacheKey = $"{flowName}_{category}";
+            // 缓存键：仅按分类，同一分类跨流程共享缓存
+            string cacheKey = category;
 
             return new TimingContext
             {
@@ -266,7 +266,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     {
                         string nodeCategory = timingNode.Inputs?.Category;
                         if (string.IsNullOrWhiteSpace(nodeCategory))
-                            nodeCategory = "默认分类";
+                            nodeCategory = "A";
 
                         if (nodeCategory == category)
                         {

@@ -3,10 +3,12 @@ using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.SDK.Expressions;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
@@ -130,7 +132,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 return ProcessType.Detect;
             if (lowerContent.Contains("结束".ToLanguage()))
                 return ProcessType.End;
-            
+
             return null;
         }
 
@@ -371,8 +373,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 // 按虚拟码编号升序并提取值
                 return tempList.OrderBy(x => x.Num).Select(x => x.Value).ToList();
             }
-            catch
+            catch (System.Exception ex)
             {
+                LogHelper.Warning($"提取虚拟码失败: 工位={stationName}, {ex.Message}");
             }
 
             return new List<string>();
@@ -407,8 +410,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
 
                 return stationSet.ToList();
             }
-            catch
+            catch (System.Exception ex)
             {
+                LogHelper.Warning($"提取工位名称列表失败: {ex.Message}");
             }
 
             return new List<string>();
@@ -490,7 +494,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                     }
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error("解析变量显示名称失败", ex);
                 return string.Empty;
@@ -547,6 +551,49 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// 获取最近分档结果
+        /// </summary>
+        /// <param name="elementNode">节点对象</param>
+        /// <returns>最近分档结果，格式：分档结果：1、2、3</returns>
+        public static string GetRecentBinResult(AElementNode elementNode)
+        {
+            var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            var taskTree = workflowDesigner.GetTaskTree(elementNode);
+            if (taskTree == null)
+                return null;
+
+            var binValues = new List<string>();
+
+            taskTree.Preorder(r =>
+            {
+                if (r == null)
+                    return true;
+
+                if (r.Equals(elementNode))
+                    return false;
+
+                if (r.NodeType == "CompositeBinningNode")
+                {
+                    binValues.Clear();
+
+                    binValues.AddRange(
+                        r.GetOutputs()
+                         .Where(d => d.Name.Contains("分档值"))
+                         .Select(d => d.GetValue().ToDecimal().ToString("F0"))
+                    );
+
+                    return true;
+                }
+
+                return true;
+            });
+
+            return binValues.Count == 0
+                ? null
+                : $"（分档结果：{string.Join("、", binValues)}）";
         }
 
         #endregion

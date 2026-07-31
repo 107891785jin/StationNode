@@ -108,7 +108,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
         /// </summary>
         public bool IsLastPair { get; set; }
 
-        /// <summary>阶段名称（基于 PairIndex 计算，如"阶段1"）</summary>
-        public string StageName => $"阶段{PairIndex / 2 + 1}";
+        /// <summary>阶段名称（基于 PairIndex 计算，如"算法阶段1"）</summary>
+        public string StageName => $"算法阶段{PairIndex / 2 + 1}";
     }
 }

@@ -7,6 +7,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
     /// </summary>
     public class WinTimingNodeVM : DataModelParaBase
     {
+        /// <summary>默认耗时分类集合（A-F）</summary>
+        public static readonly string[] DefaultCategories = { "A", "B", "C", "D", "E", "F" };
+
         private string _ToolName;
         public string ToolName
         {
@@ -42,7 +45,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
         public WinTimingNodeVM()
         {
             Label = string.Empty;
-            Category = "默认分类";
+            Category = "A";
         }
 
         /// <summary>

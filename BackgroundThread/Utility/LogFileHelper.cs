@@ -114,6 +114,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                     Thread.Sleep(delayMs);
                     delayMs *= 2;
                 }
+                catch (IOException ex)
+                {
+                    BackgroundThreadLog.Error($"[TextLogWriter] 文件写入最终失败({maxAttempts}/{maxAttempts})，日志数据丢失: {filePath}, {ex.Message}");
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    BackgroundThreadLog.Error($"[TextLogWriter] 文件访问最终被拒绝({maxAttempts}/{maxAttempts})，日志数据丢失: {filePath}, {ex.Message}");
+                }
             }
         }
 

@@ -132,13 +132,15 @@
                                                 hc:InfoElement.TitleWidth="80"
                                                 hc:InfoElement.Placeholder="请输入标签"
                                                 Margin="0,0,0,8" />
-                                    <hc:TextBox Text="{Binding Category}"
-                                                Height="32"
-                                                hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="分类"
-                                                hc:InfoElement.TitlePlacement="Left"
-                                                hc:InfoElement.TitleWidth="80"
-                                                hc:InfoElement.Placeholder="请输入分类名称" />
+                                    <ComboBox Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}"
+                                              Height="32"
+                                              hc:BorderElement.CornerRadius="4"
+                                              hc:InfoElement.Title="分类"
+                                              hc:InfoElement.TitlePlacement="Left"
+                                              hc:InfoElement.TitleWidth="80"
+                                              hc:InfoElement.Placeholder="请选择或输入分类"
+                                              ItemsSource="{x:Static local:WinTimingNodeVM.DefaultCategories}"
+                                              IsEditable="True" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -176,7 +178,9 @@
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="• 中间节点执行时自动计算与上一个节点的时间差" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 在通用页签中设置分类名称，用于区分不同耗时流程" FontSize="12"
+                                <TextBlock Text="• 在通用页签中选择或输入分类名称（默认 A-F，支持自定义）" FontSize="12"
+                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="• 同一分类的节点跨流程计算相邻耗时，不区分流程" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                             </StackPanel>
 
@@ -196,7 +200,7 @@
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="子目录：{日期}\{日期时}\" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="文件格式：[耗时]《分类》 HH时.txt（直接放在小时目录下）" FontSize="12"
+                                <TextBlock Text="文件格式：[耗时]{分类} HH时.txt（直接放在小时目录下）" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>

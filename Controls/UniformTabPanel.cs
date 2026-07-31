@@ -32,7 +32,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Controls
                 child.Arrange(new Rect(x, 0, childWidth, finalSize.Height));
                 x += childWidth;
             }
-
             return finalSize;
         }
     }

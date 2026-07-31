@@ -21,7 +21,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         public static void Info(string message, [CallerMemberName] string callerMembername = "")
         {
             if (IsShuttingDown) return;
-            SGammaLog.Info(logModelName, message, callerMembername);
+            SGammaLog.Error(logModelName, message, callerMembername);
         }
 
         public static void Error(string message, [CallerMemberName] string callerMembername = "")

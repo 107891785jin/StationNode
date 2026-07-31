@@ -114,5 +114,61 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             }
             return 0;
         }
+
+        /// <summary>
+        /// 解析文本类型变量的值，按"全局变量 → 系统变量 → 节点输出变量"三级顺序查找
+        /// </summary>
+        /// <param name="key">变量键（全局变量ID/系统变量ID/节点输出变量ID）</param>
+        /// <param name="cancellation">取消令牌源，用于节点输出变量读取超时控制</param>
+        /// <param name="logContext">日志上下文描述，用于失败时记录警告日志</param>
+        /// <returns>变量值字符串；未找到或失败时返回空字符串</returns>
+        public static string ResolveTextVariableValue(string key, CancellationTokenSource cancellation, string logContext)
+        {
+            if (string.IsNullOrEmpty(key))
+                return string.Empty;
+
+            try
+            {
+                IVariableScope variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
+
+                // 1. 尝试全局变量
+                var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+                var globalVb = globalVbManager.Get(key);
+                if (globalVb != null)
+                {
+                    var value = variableScope.WaitVariable(globalVb).ToString();
+                    return value ?? string.Empty;
+                }
+
+                // 2. 尝试系统变量
+                var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
+                var systemVb = systemVbManager.GetVariableDefineById(key);
+                if (systemVb != null)
+                {
+                    var value = variableScope.WaitVariable(systemVb).ToString();
+                    return value ?? string.Empty;
+                }
+
+                // 3. 尝试节点输出变量
+                var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+                var elementNode = designer.GetVariableElementNode(key);
+                if (elementNode != null)
+                {
+                    var outputs = elementNode.GetOutputs();
+                    var targetOutput = outputs?.FirstOrDefault(o => o.Id == key);
+                    if (targetOutput != null)
+                    {
+                        var textValue = (variableScope.WaitVariable(cancellation, targetOutput, 1) as SwTextVariableValue)?.Result;
+                        return textValue ?? string.Empty;
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                LogHelper.Warning($"{logContext}: Key={key}, {ex.Message}");
+            }
+
+            return string.Empty;
+        }
     }
 }

@@ -129,51 +129,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private string ResolveTextContent()
         {
             var textKey = AlgElementNode.Inputs?.Textkey;
-            if (string.IsNullOrEmpty(textKey))
-                return string.Empty;
-
-            try
-            {
-                IVariableScope variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
-                
-                // 1. 尝试全局变量
-                var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var globalVb = globalVbManager.Get(textKey);
-                if (globalVb != null)
-                {
-                    var value = variableScope.WaitVariable(globalVb).ToString();
-                    return  value ?? string.Empty ;
-                }
-
-                // 2. 尝试系统变量
-                var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
-                var systemVb = systemVbManager.GetVariableDefineById(textKey);
-                if (systemVb != null)
-                {
-                    var value = variableScope.WaitVariable(systemVb).ToString();
-                    return value ?? string.Empty;
-                }
-
-                // 3. 尝试节点输出变量
-                var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var elementNode = designer.GetVariableElementNode(textKey);
-                if (elementNode != null)
-                {
-                    var outputs = elementNode.GetOutputs();
-                    var targetOutput = outputs?.FirstOrDefault(o => o.Id == textKey);
-                    if (targetOutput != null)
-                    {
-                        var textValue = (variableScope.WaitVariable(cancellation, targetOutput, 50) as SwTextVariableValue)?.Result;
-                        return textValue ?? string.Empty;
-                    }
-                }
-            }
-            catch (System.Exception ex)
-            {
-                LogHelper.Warning($"警告日志读取文本变量失败: Key={textKey}, {ex.Message}");
-            }
-
-            return string.Empty;
+            return VariableHelper.ResolveTextVariableValue(textKey, cancellation, "警告日志读取文本变量失败");
         }
 
         #endregion
@@ -219,7 +175,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
             var logRequest = new LogWriteRequest
             {
-                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = stationName,
                 LogType = "警告日志",
                 Entries = entries

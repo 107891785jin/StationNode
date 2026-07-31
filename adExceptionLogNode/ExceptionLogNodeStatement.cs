@@ -77,9 +77,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 // 清空输出缓存
                 outputMessage.Clear();
 
-                // 2. 解析工位名称与流程类型
-                string stationName = ResolveStationName();
-                ProcessType processType = ResolveProcessType();
+                // 2. 一次性解析任务树，避免重复调用 Resolve/GetTaskTree
+                dynamic taskTree = ResolveTaskTree();
+                string stationName = ResolveStationName(taskTree);
+                ProcessType processType = ResolveProcessType(taskTree);
 
                 // 3. 按流程类型获取模板子序列
                 var sequence = LogElementNodeHelper.GetExceptionLogTemplateSequenceByProcessType(processType);
@@ -90,7 +91,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 }
 
                 // 4. 计算当前节点在当前流程子树内同类型节点的次序
-                int currentIndex = CalculateCurrentIndexInCurrentProcess(processType);
+                int currentIndex = CalculateCurrentIndexInCurrentProcess(taskTree, processType);
 
                 // 5. 选择模板
                 int index = currentIndex;
@@ -122,14 +123,29 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         #region 上下文解析
 
         /// <summary>
-        /// 从任务树中解析工位名称
+        /// 一次性解析当前节点的任务树，供上下文解析方法共用，避免重复调用 Resolve/GetTaskTree
         /// </summary>
-        private string ResolveStationName()
+        private dynamic ResolveTaskTree()
         {
             try
             {
                 var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                dynamic taskTree = workflowDesigner.GetTaskTree(ElementNode);
+                return workflowDesigner.GetTaskTree(ElementNode);
+            }
+            catch (System.Exception ex)
+            {
+                LogHelper.Warning($"异常日志解析任务树失败: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 从任务树中解析工位名称
+        /// </summary>
+        private string ResolveStationName(dynamic taskTree)
+        {
+            try
+            {
                 string taskTreeName = taskTree?.Data?.Name ?? string.Empty;
 
                 return LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
@@ -144,12 +160,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 从任务树名称中识别流程类型（开始/结束）
         /// </summary>
-        private ProcessType ResolveProcessType()
+        private ProcessType ResolveProcessType(dynamic taskTree)
         {
             try
             {
-                var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                dynamic taskTree = workflowDesigner.GetTaskTree(ElementNode);
                 string taskTreeName = taskTree?.Data?.Name ?? string.Empty;
 
                 var processType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
@@ -170,13 +184,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// 在第三个异常节点到第四个异常节点之间，允许匹配1个警告节点参与索引计算
         /// 以解决B类型流程使用警告节点替代异常节点打印触发异常导致的索引错乱
         /// </summary>
-        private int CalculateCurrentIndexInCurrentProcess(ProcessType processType)
+        private int CalculateCurrentIndexInCurrentProcess(dynamic taskTree, ProcessType processType)
         {
             try
             {
-                var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                dynamic taskTree = workflowDesigner.GetTaskTree(ElementNode);
-
                 var sameTypeNodes = new List<AElementNode>();
                 bool warningNodeAdded = false;
                 int exceptionNodeCount = 0;
@@ -255,50 +266,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private string ResolveExceptionInfo()
         {
             var infoKey = AlgElementNode.Inputs?.ExceptionInfoKey;
-            if (string.IsNullOrEmpty(infoKey))
-                return string.Empty;
-
-            try
-            {
-                IVariableScope variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
-                // 1. 尝试全局变量
-                var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var globalVb = globalVbManager.Get(infoKey);
-                if (globalVb != null)
-                {
-                    var value = variableScope.WaitVariable(globalVb).ToString();
-                    return value ?? string.Empty;
-                }
-
-                // 2. 尝试系统变量
-                var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
-                var systemVb = systemVbManager.GetVariableDefineById(infoKey);
-                if (systemVb != null)
-                {
-                    var value = variableScope.WaitVariable(systemVb).ToString();
-                    return value ?? string.Empty;
-                }
-
-                // 3. 尝试节点输出变量
-                var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var elementNode = designer.GetVariableElementNode(infoKey);
-                if (elementNode != null)
-                {
-                    var outputs = elementNode.GetOutputs();
-                    var targetOutput = outputs?.FirstOrDefault(o => o.Id == infoKey);
-                    if (targetOutput != null)
-                    {
-                        var textValue = (variableScope.WaitVariable(cancellation, targetOutput, 50) as SwTextVariableValue)?.Result;
-                        return textValue ?? string.Empty;
-                    }
-                }
-            }
-            catch (System.Exception ex)
-            {
-                LogHelper.Warning($"异常日志读取异常信息变量失败: Key={infoKey}, {ex.Message}");
-            }
-
-            return string.Empty;
+            return VariableHelper.ResolveTextVariableValue(infoKey, cancellation, "异常日志读取异常信息变量失败");
         }
 
         #endregion
@@ -320,7 +288,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
             var logRequest = new LogWriteRequest
             {
-                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = stationName,
                 LogType = "异常日志",
                 Entries = entries

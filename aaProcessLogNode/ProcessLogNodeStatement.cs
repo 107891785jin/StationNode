@@ -19,9 +19,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
     /// 流程日志节点执行语句，负责流程日志的生成与写入。
     /// 执行流程：解析上下文 → 构建日志内容 → 处理流程特定逻辑 → 写入日志 → 分配输出
     /// </summary>
-    internal class PorcessLogNodeStatement : BaseStatement
+    internal class ProcessLogNodeStatement : BaseStatement
     {
-        private PorcessLogNode AlgElementNode { get; set; }
+        private ProcessLogNode AlgElementNode { get; set; }
         private CancellationTokenSource cancellation = new CancellationTokenSource();
         private StringBuilder outputMessage = new StringBuilder();
         private int triggeredState;
@@ -46,7 +46,22 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private static readonly Dictionary<string, Queue<bool>> _triggerExceptionWindows = new();
         private static readonly object _triggerExceptionLock = new();
 
-        public PorcessLogNodeStatement(PorcessLogNode elementNode) : base(elementNode)
+        /// <summary>
+        /// 清理静态缓存（流程重置/复位时调用，避免残留数据影响下一轮）
+        /// </summary>
+        public static void ClearStaticCache()
+        {
+            lock (_phaseLock)
+            {
+                _phaseStartTimes.Clear();
+            }
+            lock (_triggerExceptionLock)
+            {
+                _triggerExceptionWindows.Clear();
+            }
+        }
+
+        public ProcessLogNodeStatement(ProcessLogNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
         }
@@ -297,11 +312,16 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     outputMessage.AppendLine($"{d.TaskName}{statusText}{d.Count}次");
                 }
             }
-            else
+
+            // 结束流程第8步：追加分档信息（仅在分档阶段有值）
+            if (context.ProcessType == ProcessType.End && index == 7)
             {
-                //构建输出消息（触发异常输出消息在ProcessFlowSpecificLogic已构建）
-                outputMessage.AppendLine(logContent);
+                string bin = LogElementNodeHelper.GetRecentBinResult(this.ElementNode);
+                logContent += $"{bin}";
             }
+
+            //构建输出消息（触发异常输出消息在ProcessFlowSpecificLogic已构建）
+            outputMessage.AppendLine(logContent);
 
             return logContent;
         }
@@ -335,9 +355,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// </summary>
         private void ProcessEndFlowImageCapture(IVariableScope variableScope, dynamic taskTree)
         {
-            // 初始化为正常状态
+            // 初始化为正常状态（_triggerDetails 已在 ResetState 中清空）
             triggeredState = 1;
-            _triggerDetails.Clear();
 
             taskTree.Preorder(new Func<AElementNode, bool>(r =>
             {
@@ -352,9 +371,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     var outputs = r.GetOutputs();
                     var name = r.Name;
 
-                    var cancelNum = (variableScope.WaitVariable(cancellation, outputs[1], 50) as SwNumberVariableValue)?.Result ?? -9999; // 取消拍照数量
-                    var cacheNum = (variableScope.WaitVariable(cancellation, outputs[2], 50) as SwNumberVariableValue)?.Result ?? -9999;  // 相机缓存数量
-                    var imageStatus = (variableScope.WaitVariable(cancellation, outputs[3], 50) as SwNumberVariableValue)?.Result ?? -9999; // 触发状态 1正常 2多触发 3漏触发
+                    var cancelNum = (variableScope.WaitVariable(cancellation, outputs[1], 1) as SwNumberVariableValue)?.Result ?? -9999; // 取消拍照数量
+                    var cacheNum = (variableScope.WaitVariable(cancellation, outputs[2], 1) as SwNumberVariableValue)?.Result ?? -9999;  // 相机缓存数量
+                    var imageStatus = (variableScope.WaitVariable(cancellation, outputs[3], 1) as SwNumberVariableValue)?.Result ?? -9999; // 触发状态 1正常 2多触发 3漏触发
 
                     // 只要有一个不是1（正常），就标记为异常状态
                     if ((int)imageStatus != 1)
@@ -489,7 +508,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 {
                     var logRequest = new LogWriteRequest
                     {
-                        OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                        OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                         StationName = station,
                         LogType = "流程日志",
                         Entries = entries
@@ -501,7 +520,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             {
                 var logRequest = new LogWriteRequest
                 {
-                    OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                    OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                     StationName = context.StationName ?? "默认工位",
                     LogType = "流程日志",
                     Entries = entries
@@ -612,7 +631,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
             var logRequest = new LogWriteRequest
             {
-                OutputRootDirectory = @"D:\SAMSUN-Log\SGamma标准日志",
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = stationName,
                 LogType = "警告日志",
                 Entries = entries

@@ -12,7 +12,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Extensions
                 .FirstOrDefault() as DisplayNameAttribute;
 
             return attribute?.Name.ToLanguage() ?? content.ToString();
-
         }
     }
 }

@@ -1,15 +1,27 @@
 namespace Samsun.SGamma.FlowTools.LogElementNode.Models
 {
+    /// <summary>
+    /// 日志参数模型，供节点执行时读取超时配置和开关
+    /// </summary>
     public class LogParamModel
     {
-        public int SummaryTimeout = 1000;
-        public int MesTimeout = 1000;
-        public int GradeTimeout = 1000;
-        public bool TriggerMonitorEnabled = true;
-        public int TriggerMonitorTotalRounds = 5;
-        public int TriggerMonitorExceptionThreshold = 3;
-        public bool ProcessLogEnabled = true;
-        public bool DetectionLogEnabled = true;
-        public bool TimingLogEnabled = true;
+        /// <summary>汇总阶段超时阈值（毫秒）</summary>
+        public int SummaryTimeout { get; set; } = 1000;
+        /// <summary>Mes阶段超时阈值（毫秒）</summary>
+        public int MesTimeout { get; set; } = 1000;
+        /// <summary>分档阶段超时阈值（毫秒）</summary>
+        public int GradeTimeout { get; set; } = 1000;
+        /// <summary>触发异常滑动窗口监控启用</summary>
+        public bool TriggerMonitorEnabled { get; set; } = true;
+        /// <summary>触发异常监控窗口轮次</summary>
+        public int TriggerMonitorTotalRounds { get; set; } = 5;
+        /// <summary>触发异常监控阈值</summary>
+        public int TriggerMonitorExceptionThreshold { get; set; } = 3;
+        /// <summary>流程日志打印开关</summary>
+        public bool ProcessLogEnabled { get; set; } = true;
+        /// <summary>检测日志打印开关</summary>
+        public bool DetectionLogEnabled { get; set; } = true;
+        /// <summary>耗时日志打印开关</summary>
+        public bool TimingLogEnabled { get; set; } = true;
     }
 }

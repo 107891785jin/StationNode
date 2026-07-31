@@ -28,6 +28,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 ParamModel.TriggerMonitorEnabled = config.ReadConfig("日志参数", "触发监控启用", true);
                 ParamModel.TriggerMonitorTotalRounds = config.ReadConfig("日志参数", "触发监控轮次", 5);
                 ParamModel.TriggerMonitorExceptionThreshold = config.ReadConfig("日志参数", "触发监控阈值", 3);
+                ParamModel.ProcessLogEnabled = config.ReadConfig("日志参数", "流程日志启用", true);
+                ParamModel.DetectionLogEnabled = config.ReadConfig("日志参数", "检测日志启用", true);
+                ParamModel.TimingLogEnabled = config.ReadConfig("日志参数", "耗时日志启用", true);
             }
 
             IWorkflowDesigner workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
@@ -58,6 +61,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             config.WriteConfig("日志参数", "触发监控启用", ParamModel.TriggerMonitorEnabled);
             config.WriteConfig("日志参数", "触发监控轮次", ParamModel.TriggerMonitorTotalRounds);
             config.WriteConfig("日志参数", "触发监控阈值", ParamModel.TriggerMonitorExceptionThreshold);
+            config.WriteConfig("日志参数", "流程日志启用", ParamModel.ProcessLogEnabled);
+            config.WriteConfig("日志参数", "检测日志启用", ParamModel.DetectionLogEnabled);
+            config.WriteConfig("日志参数", "耗时日志启用", ParamModel.TimingLogEnabled);
         }
 
         public void Start()

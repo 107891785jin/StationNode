@@ -31,6 +31,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             {
                 return;
             }
+
             ToolName = vm.ToolName;
             Label = vm.Label;
             ImageSourceString = vm.ImageSourceString;

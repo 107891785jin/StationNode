@@ -194,10 +194,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
                 {
                     ItemLabel = $"{index + 1}",
                     NodeOutputId = r.NodeOutputId,
-                    NodeOutputName = r.NodeOutputName,
+                    NodeOutputName = !string.IsNullOrEmpty(r.NodeOutputId) ? LogElementNodeHelper.ResolveVariableDisplayName(r.NodeOutputId) : string.Empty,
                     VariableType = r.VariableType,
                     VariableId = r.VariableId,
-                    VariableName = r.VariableName,
+                    VariableName = !string.IsNullOrEmpty(r.VariableId) ? LogElementNodeHelper.ResolveVariableDisplayName(r.VariableId) : string.Empty,
                 }));
 
             Order = vm.Order;
@@ -233,10 +233,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
                     {
                         ItemLabel = $"{index + 1}",
                         NodeOutputId = r.NodeOutputId,
-                        NodeOutputName = r.NodeOutputName,
+                        NodeOutputName = !string.IsNullOrEmpty(r.NodeOutputId) ? LogElementNodeHelper.ResolveVariableDisplayName(r.NodeOutputId) : string.Empty,
                         VariableType = r.VariableType,
                         VariableId = r.VariableId,
-                        VariableName = r.VariableName,
+                        VariableName = !string.IsNullOrEmpty(r.VariableId) ? LogElementNodeHelper.ResolveVariableDisplayName(r.VariableId) : string.Empty
                     }));
             }
             else

@@ -24,6 +24,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             return EnumValidationStatus.Success;
         }
 
+        /// <summary>
+        /// 执行入口，根据内部执行结果设置节点状态
+        /// </summary>
         public override ExecutionResult Run()
         {
             var re = InnerRun();
@@ -43,6 +46,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             return re;
         }
 
+        /// <summary>
+        /// 核心执行逻辑
+        /// </summary>
         internal ExecutionResult InnerRun()
         {
             try

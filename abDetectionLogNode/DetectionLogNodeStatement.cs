@@ -20,6 +20,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private CancellationTokenSource cancellation = new CancellationTokenSource();
         private StringBuilder outputMessage = new StringBuilder();
 
+        // 结果阶段占用节点数：奇数节点最后1个为结果阶段（仅有开始），偶数节点最后2个为结果阶段（开始+结束）
+        // 以下偏移量表示"最后一个非结果阶段"的开始/结束索引相对 TotalNodes 的偏移
+        private const int LastNonResultStartOffsetOdd = 3;   // 奇数节点：最后一个非结果阶段开始索引 = TotalNodes - 3
+        private const int LastNonResultStartOffsetEven = 4;  // 偶数节点：最后一个非结果阶段开始索引 = TotalNodes - 4
+        private const int LastNonResultEndOffsetOdd = 2;     // 奇数节点：最后一个非结果阶段结束索引 = TotalNodes - 2
+        private const int LastNonResultEndOffsetEven = 3;    // 偶数节点：最后一个非结果阶段结束索引 = TotalNodes - 3
+
         public DetectionLogNodeStatement(DetectionLogNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
@@ -225,7 +232,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
             // 奇数节点：最后1个为结果阶段（仅有开始），最后一个非结果开始索引 = TotalNodes - 3
             // 偶数节点：最后2个为结果阶段（开始+结束），最后一个非结果开始索引 = TotalNodes - 4
-            int lastNormalStartIndex = ctx.TotalNodes % 2 == 1 ? ctx.TotalNodes - 3 : ctx.TotalNodes - 4;
+            int lastNormalStartIndex = ctx.TotalNodes % 2 == 1 ? ctx.TotalNodes - LastNonResultStartOffsetOdd : ctx.TotalNodes - LastNonResultStartOffsetEven;
             return ctx.IsStartNode && ctx.PairIndex == lastNormalStartIndex;
         }
 
@@ -240,15 +247,38 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
             // 奇数节点：最后1个为结果阶段（仅有开始），最后一个非结果结束索引 = TotalNodes - 2
             // 偶数节点：最后2个为结果阶段（开始+结束），最后一个非结果结束索引 = TotalNodes - 3
-            int lastNormalEndIndex = ctx.TotalNodes % 2 == 1 ? ctx.TotalNodes - 2 : ctx.TotalNodes - 3;
+            int lastNormalEndIndex = ctx.TotalNodes % 2 == 1 ? ctx.TotalNodes - LastNonResultEndOffsetOdd : ctx.TotalNodes - LastNonResultEndOffsetEven;
             return !ctx.IsLastPair && ctx.PairIndex == lastNormalEndIndex;
         }
 
         /// <summary>
-        /// 写入检测last（使用当前阶段结束时间）
+        /// 写入检测last（使用当前阶段结束时间），并向阶段日志写入算法阶段CT
         /// </summary>
         private void WriteDetectLast(DetectionContext ctx, DetectionEvent stageEvent)
         {
+            // 计算算法阶段CT（各算法阶段耗时之和）
+            // WriteDetectLast 在最后一个非结果阶段结束时调用，此时结果阶段尚未执行，
+            // GetAllStagePairs 返回的已经是全部算法阶段配对，无需再排除结果阶段。
+            var allPairs = LogWriteManager.Instance.GetAllStagePairs(ctx.StationName, ctx.DetectionName);
+            double algoCTMs = 0;
+            var sb = new StringBuilder();
+            sb.AppendLine($"[算法阶段CT调试] 检测={ctx.DetectionName}, TotalNodes={ctx.TotalNodes}, allPairs.Count={allPairs.Count}");
+            for (int i = 0; i < allPairs.Count; i++)
+            {
+                var (s, e) = allPairs[i];
+                double ms = 0;
+                if (s != null && e != null)
+                    ms = (e.Time - s.Time).TotalMilliseconds;
+                algoCTMs += ms;
+                sb.AppendLine($"  pair[{i}] StartPairIndex={s?.PairIndex}, EndPairIndex={e?.PairIndex}, StartTime={s?.Time:HH:mm:ss.fff}, EndTime={e?.Time:HH:mm:ss.fff}, Duration={ms:F1}");
+            }
+            sb.AppendLine($"  algoCTMs={algoCTMs:F1}");
+            LogHelper.Debug(sb.ToString());
+
+            // 向阶段日志写入算法阶段CT
+            LogWriteManager.Instance.EnqueueStageCTLog(ctx.StationName, ctx.DetectionName, algoCTMs, stageEvent.Time);
+
+            // 向流程日志写入算法阶段结束
             LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
                 $"\t\t\t\t\t<{ctx.DetectionName}>算法阶段结束", stageEvent.Time);
         }
@@ -262,7 +292,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             var firstTriggerTime = allTriggers.Count > 0 ? allTriggers.Min() : stageEvent.Time;
             var triggerEndTime = allTriggers.Count > 0 ? allTriggers.Max() : stageEvent.Time;
 
-            LogWriteManager.Instance.EnqueueEndLine(ctx.StationName, ctx.DetectionName, triggerEndTime, stageEvent.Time);
+            LogWriteManager.Instance.EnqueueEndLine(ctx.StationName, ctx.DetectionName, firstTriggerTime, triggerEndTime, stageEvent.Time);
             LogWriteManager.Instance.GenerateAndEnqueueDetectionLog(ctx.StationName, ctx.DetectionName, firstTriggerTime, stageEvent.Time);
             LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
                 $"\t\t\t\t\t\t\t<{ctx.DetectionName}>结果阶段结束", stageEvent.Time);
@@ -373,7 +403,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     {
                         if (item.Name == "采集时间")
                         {
-                            var value = item == null ? null : variableScope.WaitVariable(cancellation, item, 50);
+                            var value = item == null ? null : variableScope.WaitVariable(cancellation, item, 1);
                             if (value is SwDatetimeValue datetimeValue)
                             {
                                 times.Add(datetimeValue.Result);
