@@ -282,7 +282,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             var logTime = System.DateTime.Now;
             var entries = new List<LogEntry>
             {
-                new LogEntry { TimeValue = logTime, Content = $"\n{logContent}" }
+                new LogEntry { TimeValue = logTime, Content = $"{logContent}" }
             };
 
             var logRequest = new LogWriteRequest
