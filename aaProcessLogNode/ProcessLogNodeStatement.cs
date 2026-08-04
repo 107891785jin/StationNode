@@ -320,8 +320,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 logContent += $"{bin}";
             }
 
-            //构建输出消息（触发异常输出消息在ProcessFlowSpecificLogic已构建）
-            outputMessage.AppendLine(logContent);
+            //构建输出消息（结束流程第2步不追加 logContent）
+            if (context.ProcessType != ProcessType.End || index != 1)
+            {
+                outputMessage.AppendLine(logContent);
+            }
 
             return logContent;
         }

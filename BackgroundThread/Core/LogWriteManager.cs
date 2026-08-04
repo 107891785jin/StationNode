@@ -918,9 +918,34 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 
         /// <summary>
         /// 入队触发日志 Start 行（第一阶段开始时调用）
+        /// 重新Start时清除上一轮的触发状态、检测事件缓存，避免触发计数/间隔/CT计算错乱
         /// </summary>
         internal void EnqueueTriggerLogStart(string station, string detection, DateTime startTime)
         {
+            lock (_cacheLock)
+            {
+                // 1. 清除触发日志状态（触发计数、上一次触发时间）
+                var triggerKey = (station, detection);
+                if (_triggerLogState.ContainsKey(triggerKey))
+                {
+                    BackgroundThreadLog.Info($"[TriggerLog] 重新Start，清除上一轮触发状态: 工位={station}, 检测={detection}, 旧状态={_triggerLogState[triggerKey]}");
+                    _triggerLogState.Remove(triggerKey);
+                }
+
+                // 2. 清除检测事件缓存（阶段日志+检测日志共用）
+                // 当一轮还没走到结果阶段（没触发 GenerateAndEnqueueDetectionLog 清缓存）就重新Start时，
+                // 上一轮的检测事件会残留，导致算法阶段CT累加两轮数据
+                if (_detectionLogCache.TryGetValue(station, out var byDetection) && byDetection.ContainsKey(detection))
+                {
+                    int oldCount = byDetection[detection].Count;
+                    if (oldCount > 0)
+                    {
+                        BackgroundThreadLog.Info($"[DetectionLog] 重新Start，清除上一轮检测事件缓存: 工位={station}, 检测={detection}, 旧事件数={oldCount}");
+                        byDetection[detection].Clear();
+                    }
+                }
+            }
+
             var content = DetectionLogGenerator.GenerateStartLine(station, startTime);
             var request = new LogWriteRequest
             {

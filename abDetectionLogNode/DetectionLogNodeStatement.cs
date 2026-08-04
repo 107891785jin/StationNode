@@ -115,6 +115,18 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         triggerTime = rawTime;
                 }
 
+                // 5.1. 第一阶段开始（PairIndex==0）时：先打印触发日志Start行 + 清除上一轮缓存
+                //      （必须在 CacheDetectionEvent 之前，否则会误清除本轮刚入缓存的事件）
+                if (ctx.IsStartNode && !ctx.IsLastPair && ctx.PairIndex == 0)
+                {
+                    var triggerLogStartTime = triggerTime ?? stageEvent.Time;
+                    if (!triggerTime.HasValue)
+                    {
+                        LogHelper.Warning($"检测日志未采集到触发时间，使用阶段开始时间写入触发日志Start: 工位={ctx.StationName}, 检测={ctx.DetectionName}");
+                    }
+                    LogWriteManager.Instance.EnqueueTriggerLogStart(ctx.StationName, ctx.DetectionName, triggerLogStartTime);
+                }
+
                 // 6. 入缓存
                 var events = new List<DetectionEvent> { stageEvent };
                 if (triggerTime.HasValue)
@@ -130,7 +142,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 LogWriteManager.Instance.CacheDetectionEvent(ctx, events);
 
                 // 7. 流程日志写入（按节点位置判断，每项每轮每相机仅写入一次）
-                WriteProcessLogEntries(ctx, stageEvent, triggerTime);
+                //    注意：触发日志Start行已在步骤5.1中提前调用，此处不再重复调用
+                WriteProcessLogEntries(ctx, stageEvent, triggerTime, alreadyWroteTriggerLogStart: ctx.IsStartNode && !ctx.IsLastPair && ctx.PairIndex == 0);
 
                 // 8. 分配输出
                 AssignOutputs(ctx);
@@ -154,10 +167,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// - 算法阶段结束：最后一个非结果阶段结束（或2节点时的结果结束）
         /// - 结果阶段结束：结果节点最后一个执行
         /// </summary>
-        private void WriteProcessLogEntries(DetectionContext ctx, DetectionEvent stageEvent, DateTime? triggerTime)
+        private void WriteProcessLogEntries(DetectionContext ctx, DetectionEvent stageEvent, DateTime? triggerTime, bool alreadyWroteTriggerLogStart = false)
         {
             // --- 触发日志 Start（第一阶段开始） ---
-            if (ctx.IsStartNode && !ctx.IsLastPair && ctx.PairIndex == 0)
+            // 注：当 alreadyWroteTriggerLogStart=true 时已在 CacheDetectionEvent 之前提前调用（用于先清缓存），此处跳过
+            if (!alreadyWroteTriggerLogStart && ctx.IsStartNode && !ctx.IsLastPair && ctx.PairIndex == 0)
             {
                 var triggerLogStartTime = triggerTime ?? stageEvent.Time;
                 if (!triggerTime.HasValue)

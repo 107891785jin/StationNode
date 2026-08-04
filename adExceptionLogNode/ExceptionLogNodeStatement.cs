@@ -243,13 +243,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             // 获取模板基础内容
             string baseContent = LogElementNodeHelper.GetExceptionLogBaseContent(template);
 
-            // 需要追加异常信息时，读取文本变量内容并以（文本内容）格式追加
             string logContent;
 
             string exceptionInfo = ResolveExceptionInfo();
             logContent = string.IsNullOrWhiteSpace(exceptionInfo)
                 ? baseContent
-                : $"{baseContent}（{exceptionInfo}）";
+                : $"{exceptionInfo}";
 
             // 同步节点名称为模板显示名
             string templateName = template.GetChineseName();
