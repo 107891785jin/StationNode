@@ -217,16 +217,16 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 logs.Add(BlankLine());
             }
 
-            // 5 汇总CT
-            logs.Add(Skip($"5 汇总CT：{FormatInterval(tp.SummaryStartTime, tp.SummaryEndTime)}"));
+            // 5 Mes CT
+            logs.Add(Skip($"5 Mes CT：{FormatInterval(tp.MesStartTime, tp.MesEndTime)}"));
             logs.Add(BlankLine());
 
-            // 6 Mes CT
-            logs.Add(Skip($"6 Mes CT：{FormatInterval(tp.MesStartTime, tp.MesEndTime)}"));
+            // 6 分档CT
+            logs.Add(Skip($"6 分档CT：{FormatInterval(tp.GradeStartTime, tp.GradeEndTime)}"));
             logs.Add(BlankLine());
 
-            // 7 分档CT
-            logs.Add(Skip($"7 分档CT：{FormatInterval(tp.GradeStartTime, tp.GradeEndTime)}"));
+            // 7 汇总CT
+            logs.Add(Skip($"7 汇总CT：{FormatInterval(tp.SummaryStartTime, tp.SummaryEndTime)}"));
             logs.Add(BlankLine());
 
             // 8 机构等待软件CT（结束信号 → End）
