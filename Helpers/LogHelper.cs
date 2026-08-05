@@ -7,7 +7,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
     public static class LogHelper
     {
         // 日志模型名称
-        private const string logModelName = "LogElementNodeLog";
+        private const string logModelName = "StationNode";
 
         public static void Info(string message, [CallerMemberName] string callerMembername = "")
         {
