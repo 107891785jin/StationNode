@@ -8,7 +8,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
 {
     /// <summary>
     /// 时间日志生成器：从缓存的流程日志条目中提取各阶段时间点，计算时间差并生成时间日志内容
-    /// 格式：11 项 CT 详表（开始信号 / 运动 / 结束信号 / 检测 / 汇总 / Mes / 分档 / 机构等待 / 运行 / 间隔 / 设备）
+    /// 格式：11 项 CT 详表（开始信号 / 运动 / 结束信号 / 检测 / Mes / 分档 / 汇总 / 机构等待 / 运行 / 间隔 / 设备）
     /// </summary>
     public class TimeLogGenerator
     {
