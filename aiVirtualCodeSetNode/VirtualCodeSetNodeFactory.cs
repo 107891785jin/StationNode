@@ -50,7 +50,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public string GetDisplayName()
         {
-            return "[工位] 虚拟码设置节点 V1.2".ToLanguage();
+            return $"[工位] 虚拟码设置节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
         }
 
         public object GetIcon()

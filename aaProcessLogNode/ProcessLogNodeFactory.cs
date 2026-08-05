@@ -56,7 +56,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <returns></returns>
         public string GetDisplayName()
         {
-            return "[工位] 流程节点 V1.2".ToLanguage();
+            return $"[工位] 流程节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
         }
         /// <summary>
         /// 需修改，改成需要的节点图标

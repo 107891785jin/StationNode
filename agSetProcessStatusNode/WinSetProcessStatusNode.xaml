@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Samsun.SGamma.FlowTools.LogElementNode.ViewModels"
         xmlns:hc="https://handyorg.github.io/handycontrol"
-        mc:Ignorable="d" Title="[工位] 流程状态设置节点 V1.2"
+        mc:Ignorable="d" Title="[工位] 流程状态设置节点"
         WindowStartupLocation="CenterScreen"
         Width="600"
         MinHeight="400"

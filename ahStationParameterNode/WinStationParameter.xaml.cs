@@ -29,6 +29,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         public WinStationParameter()
         {
             InitializeComponent();
+
+            Title = $"[工位] 参数设置 {NodeVersionInfo.NodeVersion}";
+            WindowTitleText.Text = Title;
+
             VM = DataContext as WinStationParameterVM;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;

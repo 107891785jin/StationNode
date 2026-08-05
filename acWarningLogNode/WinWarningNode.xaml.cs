@@ -26,6 +26,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         public WinWarningNode()
         {
             InitializeComponent();
+            Title = $"[工位] 警告节点 {NodeVersionInfo.NodeVersion}";
+            WindowTitleText.Text = Title;
             VM = DataContext as WinWarningNodeVM;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;

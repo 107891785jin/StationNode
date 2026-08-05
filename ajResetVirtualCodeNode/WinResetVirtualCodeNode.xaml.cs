@@ -36,6 +36,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         {
             InitializeComponent();
 
+            Title = $"[工位] 虚拟码重置节点 {NodeVersionInfo.NodeVersion}";
+            WindowTitleText.Text = Title;
+
             VM = DataContext as WinResetVirtualCodeNodeVM;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;

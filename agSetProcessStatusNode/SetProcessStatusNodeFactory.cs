@@ -51,7 +51,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Factories
 
         public string GetDisplayName()
         {
-            return "[工位] 设置流程状态节点 V1.2".ToLanguage();
+            return $"[工位] 设置流程状态节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
         }
 
         public object GetIcon()

@@ -28,6 +28,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         {
             InitializeComponent();
 
+            Title = $"[工位] 耗时节点 {NodeVersionInfo.NodeVersion}";
+            WindowTitleText.Text = Title;
+
             VM = DataContext as WinTimingNodeVM;
 
             Loaded += OnLoaded;

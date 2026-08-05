@@ -29,6 +29,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         {
             InitializeComponent();
 
+            Title = $"[工位] 检测节点 {NodeVersionInfo.NodeVersion}";
+            WindowTitleText.Text = Title;
+
             VM = DataContext as WinDetectionNodeVM;
 
             Loaded += OnLoaded;

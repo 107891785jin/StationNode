@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:Samsun.SGamma.FlowTools.LogElementNode.ViewModels"
         xmlns:hc="https://handyorg.github.io/handycontrol"
         xmlns:controls="clr-namespace:Samsun.SGamma.FlowTools.LogElementNode.Controls"
-        mc:Ignorable="d" Title="[工位] 检测节点 V1.2"
+        mc:Ignorable="d" Title="[工位] 检测节点"
         WindowStartupLocation="CenterScreen"
         Width="520"
         MinHeight="350"
@@ -95,7 +95,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="[工位] 检测节点 V1.2" VerticalAlignment="Center"
+                <TextBlock x:Name="WindowTitleText" Grid.Column="0" Text="[工位] 检测节点" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"

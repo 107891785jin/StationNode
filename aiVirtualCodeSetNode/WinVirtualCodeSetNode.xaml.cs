@@ -48,6 +48,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         {
             InitializeComponent();
 
+            Title = $"[工位] 虚拟码设置节点 {NodeVersionInfo.NodeVersion}";
+            WindowTitleText.Text = Title;
+
             VM = DataContext as WinVirtualCodeSetNodeVM;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
