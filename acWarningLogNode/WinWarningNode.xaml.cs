@@ -36,6 +36,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             Owner = null;
+            DataContext = null;
+            VM = null;
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)

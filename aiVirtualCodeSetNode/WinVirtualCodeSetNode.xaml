@@ -125,10 +125,10 @@
                                     <hc:TextBox Text="{Binding ToolName}"
                                                 Height="32"
                                                 hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="工具名称"
+                                                hc:InfoElement.Title="名称"
                                                 hc:InfoElement.TitlePlacement="Left"
                                                 hc:InfoElement.TitleWidth="80"
-                                                hc:InfoElement.Placeholder="请输入工具名称"
+                                                hc:InfoElement.Placeholder="请输入名称"
                                                 Margin="0,0,0,8" />
                                     <hc:TextBox Text="{Binding Label}"
                                                 Height="32"
@@ -345,7 +345,7 @@
 
             <Rectangle Grid.Row="2" Height="1" Fill="{DynamicResource BorderBrush}" Margin="10,0" Grid.ColumnSpan="2" />
             <Border Grid.Row="3" Background="{DynamicResource BrushLight}" Padding="10" Grid.ColumnSpan="2">
-                <Grid Margin="16,-10,32,0">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width="*" />

@@ -7,7 +7,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
     /// <summary>
     /// 异常日志节点定义
     /// 日志类型：异常日志
-    /// 模板序列：开始信号3 → 开始信号4 → 结束信号3 → 结束信号4 → 触发异常 → 汇总异常 → Mes异常 → 分档异常
+    /// 模板序列：开始信号3 → 开始信号4 → 结束信号3 → 结束信号4 → 触发异常 → Mes异常 → 分档异常 → 汇总异常
     /// </summary>
     public class ExceptionLogNode : AElementNode
     {

@@ -119,10 +119,10 @@
                                     <hc:TextBox Text="{Binding ToolName}"
                                                 Height="32"
                                                 hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="工具名称"
+                                                hc:InfoElement.Title="名称"
                                                 hc:InfoElement.TitlePlacement="Left"
                                                 hc:InfoElement.TitleWidth="80"
-                                                hc:InfoElement.Placeholder="请输入工具名称"
+                                                hc:InfoElement.Placeholder="请输入名称"
                                                 Margin="0,0,0,8" />
                                     <hc:TextBox Text="{Binding Label}"
                                                 Height="32"
@@ -167,17 +167,16 @@
 
             <Rectangle Grid.Row="2" Height="1" Fill="{DynamicResource BorderBrush}" Margin="10,0" />
             <Border Grid.Row="3" Background="{DynamicResource BrushLight}" Padding="10">
-                <Grid Margin="16,-10,32,0">
+                <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="2" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
+                    <Button Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
                                 IsCancel="True" />
-                    <Button Grid.Column="3" Content="确认" Width="85" Height="32"
+                    <Button Grid.Column="2" Content="确认" Width="85" Height="32"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
                                 Style="{StaticResource ButtonPrimary}"
                                 Click="BtnConfirm_Click"

@@ -43,6 +43,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
         {
             Owner = null;
             Dispatcher.UnhandledException -= Dispatcher_UnhandledException;
+            DataContext = null;
+            VM = null;
         }
 
         private void Dispatcher_UnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)

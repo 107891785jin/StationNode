@@ -257,6 +257,20 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
         }
 
         /// <summary>
+        /// 取消所有映射项的属性变化订阅，避免VM无法被GC回收
+        /// </summary>
+        public void CleanupSubscriptions()
+        {
+            if (mappings != null)
+            {
+                foreach (var item in mappings)
+                {
+                    item.PropertyChanged -= OnMappingPropertyChanged;
+                }
+            }
+        }
+
+        /// <summary>
         /// 新增映射项
         /// </summary>
         private void OnAddMapping()

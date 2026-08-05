@@ -121,10 +121,10 @@
                                     <hc:TextBox Text="{Binding ToolName}"
                                                 Height="32"
                                                 hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="工具名称"
+                                                hc:InfoElement.Title="名称"
                                                 hc:InfoElement.TitlePlacement="Left"
                                                 hc:InfoElement.TitleWidth="80"
-                                                hc:InfoElement.Placeholder="请输入工具名称"
+                                                hc:InfoElement.Placeholder="请输入名称"
                                                 Margin="0,0,0,8" />
                                     <hc:TextBox Text="{Binding Label}"
                                                 Height="32"
@@ -191,7 +191,7 @@
                             <TextBlock Text="使用方法" FontSize="13" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
                             <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 输入工具名称" FontSize="12"
+                                <TextBlock Text="• 输入名称" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="• 点击右侧图标按钮，选择文本类型变量作为日志内容（可选）" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
@@ -222,7 +222,7 @@
                             <TextBlock Text="使用步骤" FontSize="13" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" Margin="8,6,0,4" />
                             <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="1. 输入工具名称" FontSize="12"
+                                <TextBlock Text="1. 输入名称" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="2. 点击右侧图标按钮，选择文本类型变量作为日志内容" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />

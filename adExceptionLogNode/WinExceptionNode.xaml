@@ -121,10 +121,10 @@
                                     <hc:TextBox Text="{Binding ToolName}"
                                                 Height="32"
                                                 hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="工具名称"
+                                                hc:InfoElement.Title="名称"
                                                 hc:InfoElement.TitlePlacement="Left"
                                                 hc:InfoElement.TitleWidth="80"
-                                                hc:InfoElement.Placeholder="请输入工具名称"
+                                                hc:InfoElement.Placeholder="请输入名称"
                                                 Margin="0,0,0,8" />
                                     <hc:TextBox Text="{Binding Label}"
                                                 Height="32"
@@ -195,7 +195,7 @@
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="• 开始流程节点：按顺序写入「重复收到开始信号」「上一轮未完毕」" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 结束流程节点：按顺序写入「未收到开始信号」「重复结束信号」「连续触发异常」「触发异常」「汇总异常」「Mes异常」「分档异常」" FontSize="12"
+                                <TextBlock Text="• 结束流程节点：按顺序写入「未收到开始信号」「重复结束信号」「触发异常」「连续触发异常」「Mes异常」「分档异常」「汇总异常」" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="• 点击右侧图标按钮可选择文本变量，将异常信息追加到日志中" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
@@ -224,7 +224,7 @@
                             <TextBlock Text="使用步骤" FontSize="13" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" Margin="8,6,0,4" />
                             <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="1. 输入工具名称" FontSize="12"
+                                <TextBlock Text="1. 输入名称" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="2. 在任务树中按顺序添加异常节点" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />

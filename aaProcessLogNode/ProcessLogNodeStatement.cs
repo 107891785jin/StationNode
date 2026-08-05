@@ -313,8 +313,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 }
             }
 
-            // 结束流程第8步：追加分档信息（仅在分档阶段有值）
-            if (context.ProcessType == ProcessType.End && index == 7)
+            // 结束流程第6步：追加分档信息（仅在分档阶段有值）
+            if (context.ProcessType == ProcessType.End && index == 5)
             {
                 string bin = LogElementNodeHelper.GetRecentBinResult(this.ElementNode);
                 logContent += $"{bin}";
@@ -536,7 +536,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         /// <summary>
         /// 结束流程中各阶段开始/结束节点的索引映射
-        /// End 序列: [0]收到结束信号 [1]重置结束信号 [2]汇总开始 [3]汇总结束 [4]Mes开始 [5]Mes结束 [6]分档开始 [7]分档结束 [8]-----End
+        /// End 序列: [0]收到结束信号 [1]重置结束信号 [2]Mes开始 [3]Mes结束 [4]分档开始 [5]分档结束 [6]汇总开始 [7]汇总结束 [8]-----End
         /// </summary>
         private void CheckPhaseTimeout(ProcessContext context, DateTime logTime)
         {
@@ -546,32 +546,32 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             string station = context.StationName ?? "默认工位";
             int idx = context.CurrentIndex;
 
-            // 汇总阶段：开始=index 2，结束=index 3
+            // Mes阶段：开始=index 2，结束=index 3
             if (idx == 2)
-            {
-                RecordPhaseStart(station, "Summary", logTime);
-            }
-            else if (idx == 3)
-            {
-                CheckPhaseEnd(station, "Summary", "汇总", logTime);
-            }
-            // Mes阶段：开始=index 4，结束=index 5
-            else if (idx == 4)
             {
                 RecordPhaseStart(station, "Mes", logTime);
             }
-            else if (idx == 5)
+            else if (idx == 3)
             {
                 CheckPhaseEnd(station, "Mes", "Mes", logTime);
             }
-            // 分档阶段：开始=index 6，结束=index 7
-            else if (idx == 6)
+            // 分档阶段：开始=index 4，结束=index 5
+            else if (idx == 4)
             {
                 RecordPhaseStart(station, "Grade", logTime);
             }
-            else if (idx == 7)
+            else if (idx == 5)
             {
                 CheckPhaseEnd(station, "Grade", "分档", logTime);
+            }
+            // 汇总阶段：开始=index 6，结束=index 7
+            else if (idx == 6)
+            {
+                RecordPhaseStart(station, "Summary", logTime);
+            }
+            else if (idx == 7)
+            {
+                CheckPhaseEnd(station, "Summary", "汇总", logTime);
             }
         }
 

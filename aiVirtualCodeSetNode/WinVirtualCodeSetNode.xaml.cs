@@ -69,10 +69,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             if (VM != null)
             {
                 VM.CloseAction = null;
+                VM.CleanupSubscriptions();
                 VM.DetachHost();
             }
 
             DataContext = null;
+            VM = null;
             Owner = null;
         }
 
