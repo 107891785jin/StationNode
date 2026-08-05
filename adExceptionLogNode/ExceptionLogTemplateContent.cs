@@ -35,6 +35,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
         MesException,
 
         [DisplayName("异常节点（分档异常）")]
-        GradeException
+        GradeException,
+
+        [DisplayName("异常节点（输出异常）")]
+        OutputException
     }
 }

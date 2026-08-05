@@ -244,7 +244,7 @@
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="检测：&lt;相机&gt;触发开始 → &lt;相机&gt;触发结束 → &lt;相机&gt;算法阶段结束 → &lt;相机&gt;汇总结束" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="结束信号：收到结束信号 → 重置结束信号 → Mes开始 → Mes结束 → 分档开始 → 分档结束 → 汇总开始 → 汇总结束 → -----End" FontSize="12"
+                                <TextBlock Text="结束信号：收到结束信号 → 重置结束信号 → 汇总开始 → 汇总结束 → Mes开始 → Mes结束 → 分档开始 → 分档结束 → 输出开始 → 输出结束 → -----End" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="特殊模式：量测模式 / 调试模式 / 复位（写入所有工位）" FontSize="12"
                                            Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />

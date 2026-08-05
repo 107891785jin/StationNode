@@ -11,6 +11,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
         public int MesTimeout { get; set; } = 1000;
         /// <summary>分档阶段超时阈值（毫秒）</summary>
         public int GradeTimeout { get; set; } = 1000;
+        /// <summary>输出阶段超时阈值（毫秒）</summary>
+        public int OutputTimeout { get; set; } = 1000;
         /// <summary>触发异常滑动窗口监控启用</summary>
         public bool TriggerMonitorEnabled { get; set; } = true;
         /// <summary>触发异常监控窗口轮次</summary>

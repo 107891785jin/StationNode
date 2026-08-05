@@ -26,6 +26,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
         GradeStart,
         [DisplayName("流程节点（分档结束）")]
         GradeEnd,
+        [DisplayName("流程节点（输出开始）")]
+        OutputStart,
+        [DisplayName("流程节点（输出结束）")]
+        OutputEnd,
         [DisplayName("流程节点（End）")]
         EndMark,
         [DisplayName("流程节点（量测）")]

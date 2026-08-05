@@ -16,8 +16,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
     /// 异常日志节点执行语句，负责异常日志的生成与写入。
     /// 执行流程：解析上下文 → 计算节点次序 → 选择模板 → 构建打印内容 → 写入异常日志 → 分配输出
     /// 日志类型：异常日志
-    /// 模板序列：（开始信号3）→（开始信号4）→（虚拟码异常）→（结束信号3）→（结束信号4）→（连续触发异常）→（触发异常）→（Mes异常）→（分档异常）→（汇总异常）
-    /// 触发异常/连续触发异常/Mes异常/分档异常/汇总异常 模板会追加引用的异常信息文本
+    /// 模板序列：（开始信号3）→（开始信号4）→（虚拟码异常）→（结束信号3）→（结束信号4）→（连续触发异常）→（触发异常）→（汇总异常）→（Mes异常）→（分档异常）→（输出异常）
+    /// 触发异常/连续触发异常/汇总异常/Mes异常/分档异常/输出异常 模板会追加引用的异常信息文本
     /// </summary>
     internal class ExceptionLogNodeStatement : BaseStatement
     {
@@ -61,7 +61,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 核心执行逻辑：解析工位与流程类型 → 按流程类型计算次序 → 选择模板 → 构建内容 → 写入异常日志
         /// 开始流程：按序选择 开始信号3 → 开始信号4 → 虚拟码异常
-        /// 结束流程：按序选择 结束信号3 → 结束信号4 → 触发异常 → 连续触发异常 → Mes异常 → 分档异常 → 汇总异常
+        /// 结束流程：按序选择 结束信号3 → 结束信号4 → 触发异常 → 连续触发异常 → 汇总异常 → Mes异常 → 分档异常 → 输出异常
         /// </summary>
         internal ExecutionResult InnerRun()
         {
@@ -235,7 +235,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 构建异常日志内容：
         /// 1. 开始信号3/4、结束信号3/4
-        /// 2. 触发异常/Mes异常/分档异常/汇总异常
+        /// 2. 触发异常/汇总异常/Mes异常/分档异常/输出异常
         ///    引用文本变量时，将文本内容以中文括号包裹追加到基础内容后
         /// </summary>
         private string BuildLogContent(ExceptionLogTemplateContent template)

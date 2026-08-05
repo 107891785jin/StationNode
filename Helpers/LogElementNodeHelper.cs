@@ -162,12 +162,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 ProcessLogTemplateContent.ResetStartSignal,
                 ProcessLogTemplateContent.ReceiveEndSignal,
                 ProcessLogTemplateContent.ResetEndSignal,
+                ProcessLogTemplateContent.SummaryStart,
+                ProcessLogTemplateContent.SummaryEnd,
                 ProcessLogTemplateContent.MesStart,
                 ProcessLogTemplateContent.MesEnd,
                 ProcessLogTemplateContent.GradeStart,
                 ProcessLogTemplateContent.GradeEnd,
-                ProcessLogTemplateContent.SummaryStart,
-                ProcessLogTemplateContent.SummaryEnd,
+                ProcessLogTemplateContent.OutputStart,
+                ProcessLogTemplateContent.OutputEnd,
                 ProcessLogTemplateContent.EndMark,
                 ProcessLogTemplateContent.MeasurementMode,
                 ProcessLogTemplateContent.DebuggingMode,
@@ -193,12 +195,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 {
                     ProcessLogTemplateContent.ReceiveEndSignal,
                     ProcessLogTemplateContent.ResetEndSignal,
+                    ProcessLogTemplateContent.SummaryStart,
+                    ProcessLogTemplateContent.SummaryEnd,
                     ProcessLogTemplateContent.MesStart,
                     ProcessLogTemplateContent.MesEnd,
                     ProcessLogTemplateContent.GradeStart,
                     ProcessLogTemplateContent.GradeEnd,
-                    ProcessLogTemplateContent.SummaryStart,
-                    ProcessLogTemplateContent.SummaryEnd,
+                    ProcessLogTemplateContent.OutputStart,
+                    ProcessLogTemplateContent.OutputEnd,
                     ProcessLogTemplateContent.EndMark,
                 },
                 ProcessType.Detect => new List<ProcessLogTemplateContent>(),
@@ -235,7 +239,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
 
         /// <summary>
         /// 获取异常日志模板序列（全量，按顺序）
-        /// 顺序：开始信号3 → 开始信号4 → 虚拟码异常 → 结束信号3 → 结束信号4 → 连续触发异常 → 触发异常 → Mes异常 → 分档异常 → 汇总异常
+        /// 顺序：开始信号3 → 开始信号4 → 虚拟码异常 → 结束信号3 → 结束信号4 → 触发异常 → 连续触发异常 → 汇总异常 → Mes异常 → 分档异常 → 输出异常
         /// </summary>
         public static List<ExceptionLogTemplateContent> GetExceptionLogTemplateSequence()
         {
@@ -248,16 +252,17 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 ExceptionLogTemplateContent.EndSignal4,
                 ExceptionLogTemplateContent.TriggerException,
                 ExceptionLogTemplateContent.ContinuousTriggerException,
+                ExceptionLogTemplateContent.SummaryException,
                 ExceptionLogTemplateContent.MesException,
                 ExceptionLogTemplateContent.GradeException,
-                ExceptionLogTemplateContent.SummaryException,
+                ExceptionLogTemplateContent.OutputException,
             };
         }
 
         /// <summary>
         /// 根据流程类型获取对应的异常日志模板子序列
         /// 开始流程：开始信号3 → 开始信号4 → 虚拟码异常
-        /// 结束流程：结束信号3 → 结束信号4 → 触发异常 → 连续触发异常 → Mes异常 → 分档异常 → 汇总异常
+        /// 结束流程：结束信号3 → 结束信号4 → 触发异常 → 连续触发异常 → 汇总异常 → Mes异常 → 分档异常 → 输出异常
         /// </summary>
         public static List<ExceptionLogTemplateContent> GetExceptionLogTemplateSequenceByProcessType(ProcessType processType)
         {
@@ -275,9 +280,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                     ExceptionLogTemplateContent.EndSignal4,
                     ExceptionLogTemplateContent.TriggerException,
                     ExceptionLogTemplateContent.ContinuousTriggerException,
+                    ExceptionLogTemplateContent.SummaryException,
                     ExceptionLogTemplateContent.MesException,
                     ExceptionLogTemplateContent.GradeException,
-                    ExceptionLogTemplateContent.SummaryException,
+                    ExceptionLogTemplateContent.OutputException,
                 },
                 _ => GetExceptionLogTemplateSequence(),
             };
@@ -302,6 +308,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 ExceptionLogTemplateContent.SummaryException => "异常：汇总异常！",
                 ExceptionLogTemplateContent.MesException => "异常：Mes异常！",
                 ExceptionLogTemplateContent.GradeException => "异常：分档异常！",
+                ExceptionLogTemplateContent.OutputException => "异常：输出异常！",
                 _ => string.Empty,
 
             };
@@ -321,12 +328,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 ProcessLogTemplateContent.ResetStartSignal => "2 重置开始信号",
                 ProcessLogTemplateContent.ReceiveEndSignal => "3 收到结束信号",
                 ProcessLogTemplateContent.ResetEndSignal => "4 重置结束信号",
-                ProcessLogTemplateContent.MesStart => "5 Mes开始",
-                ProcessLogTemplateContent.MesEnd => "6 Mes结束",
-                ProcessLogTemplateContent.GradeStart => "7 分档开始",
-                ProcessLogTemplateContent.GradeEnd => "8 分档结束",
-                ProcessLogTemplateContent.SummaryStart => "9 汇总开始",
-                ProcessLogTemplateContent.SummaryEnd => "10 汇总结束",
+                ProcessLogTemplateContent.SummaryStart => "5 汇总开始",
+                ProcessLogTemplateContent.SummaryEnd => "6 汇总结束",
+                ProcessLogTemplateContent.MesStart => "7 Mes开始",
+                ProcessLogTemplateContent.MesEnd => "8 Mes结束",
+                ProcessLogTemplateContent.GradeStart => "9 分档开始",
+                ProcessLogTemplateContent.GradeEnd => "10 分档结束",
+                ProcessLogTemplateContent.OutputStart => "11 输出开始",
+                ProcessLogTemplateContent.OutputEnd => "12 输出结束",
                 ProcessLogTemplateContent.EndMark => $"-----End",
                 ProcessLogTemplateContent.MeasurementMode => "\n\n\n------量测",
                 ProcessLogTemplateContent.DebuggingMode => "\n\n\n------调试",

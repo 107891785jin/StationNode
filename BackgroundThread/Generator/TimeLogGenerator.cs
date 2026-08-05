@@ -93,6 +93,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 if (content.Contains("分档结束") && !content.Contains("开始"))
                     collection.GradeEndTime = entry.Time;
 
+                if (content.Contains("输出开始") && !content.Contains("结束"))
+                    collection.OutputStartTime = entry.Time;
+
+                if (content.Contains("输出结束") && !content.Contains("开始"))
+                    collection.OutputEndTime = entry.Time;
+
                 if (content.Contains("-----End"))
                     collection.End = entry.Time;
 
@@ -217,35 +223,39 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 logs.Add(BlankLine());
             }
 
-            // 5 Mes CT
-            logs.Add(Skip($"5 Mes CT：{FormatInterval(tp.MesStartTime, tp.MesEndTime)}"));
+            // 5 汇总CT
+            logs.Add(Skip($"5 汇总CT：{FormatInterval(tp.SummaryStartTime, tp.SummaryEndTime)}"));
             logs.Add(BlankLine());
 
-            // 6 分档CT
-            logs.Add(Skip($"6 分档CT：{FormatInterval(tp.GradeStartTime, tp.GradeEndTime)}"));
+            // 6 Mes CT
+            logs.Add(Skip($"6 Mes CT：{FormatInterval(tp.MesStartTime, tp.MesEndTime)}"));
             logs.Add(BlankLine());
 
-            // 7 汇总CT
-            logs.Add(Skip($"7 汇总CT：{FormatInterval(tp.SummaryStartTime, tp.SummaryEndTime)}"));
+            // 7 分档CT
+            logs.Add(Skip($"7 分档CT：{FormatInterval(tp.GradeStartTime, tp.GradeEndTime)}"));
             logs.Add(BlankLine());
 
-            // 8 机构等待软件CT（结束信号 → End）
-            logs.Add(Skip($"8 机构等待软件CT（结束信号 → End）：{FormatInterval(tp.ReceiveEndSignalTime, tp.End)}"));
+            // 8 输出CT
+            logs.Add(Skip($"8 输出CT：{FormatInterval(tp.OutputStartTime, tp.OutputEndTime)}"));
             logs.Add(BlankLine());
 
-            // 9 运行CT（Start → End）
+            // 9 机构等待软件CT（结束信号 → End）
+            logs.Add(Skip($"9 机构等待软件CT（结束信号 → End）：{FormatInterval(tp.ReceiveEndSignalTime, tp.End)}"));
+            logs.Add(BlankLine());
+
+            // 10 运行CT（Start → End）
             var runCT = CalcInterval(tp.StartTime, tp.End);
-            logs.Add(Skip($"9 运行CT（Start → End）：{FormatIntervalValue(runCT)}"));
+            logs.Add(Skip($"10 运行CT（Start → End）：{FormatIntervalValue(runCT)}"));
             logs.Add(BlankLine());
 
-            // 10 间隔CT（上次End → 当前Start）
+            // 11 间隔CT（上次End → 当前Start）
             var intervalCT = CalcInterval(previousEndTime, tp.StartTime);
-            logs.Add(Skip($"10 间隔CT（上次End → 当前Start）：{FormatIntervalValue(intervalCT)}"));
+            logs.Add(Skip($"11 间隔CT（上次End → 当前Start）：{FormatIntervalValue(intervalCT)}"));
             logs.Add(BlankLine());
 
-            // 11 设备CT（运行CT + 间隔CT）
+            // 12 设备CT（运行CT + 间隔CT）
             var deviceCT = runCT.HasValue && intervalCT.HasValue ? runCT.Value + intervalCT.Value : (double?)null;
-            logs.Add(Skip($"11 设备CT（运行CT+间隔CT）：{FormatIntervalValue(deviceCT)}"));
+            logs.Add(Skip($"12 设备CT（运行CT+间隔CT）：{FormatIntervalValue(deviceCT)}"));
             logs.Add(BlankLine());
 
             // -----End（带时间戳）
@@ -332,6 +342,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             public DateTime? MesEndTime { get; set; }
             public DateTime? GradeStartTime { get; set; }
             public DateTime? GradeEndTime { get; set; }
+            public DateTime? OutputStartTime { get; set; }
+            public DateTime? OutputEndTime { get; set; }
             public DateTime? End { get; set; }
             public DateTime? TriggerStartTime { get; set; }
             public DateTime? TriggerEndTime { get; set; }
