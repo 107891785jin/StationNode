@@ -169,13 +169,18 @@
                                         <hc:NumericUpDown Grid.Column="3" Value="{Binding MesTimeout}" Minimum="0" Maximum="3600000"
                                                           hc:BorderElement.CornerRadius="4" Height="32" />
                                     </Grid>
-                                    <Grid Margin="0,0,0,0">
+                                    <Grid Margin="0,8,0,0">
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="80" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="分档超时" Style="{StaticResource LabelStyle}" />
                                         <hc:NumericUpDown Grid.Column="1" Value="{Binding GradeTimeout}" Minimum="0" Maximum="3600000"
+                                                          hc:BorderElement.CornerRadius="4" Height="32" />
+                                        <TextBlock Grid.Column="2" Text="输出超时" Style="{StaticResource LabelStyle}" Margin="8,0,0,0" />
+                                        <hc:NumericUpDown Grid.Column="3" Value="{Binding OutputTimeout}" Minimum="0" Maximum="3600000"
                                                           hc:BorderElement.CornerRadius="4" Height="32" />
                                     </Grid>
                                 </StackPanel>

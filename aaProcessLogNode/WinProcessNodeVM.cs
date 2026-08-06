@@ -44,6 +44,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             set => Set(ref _GradeTimeout, value);
         }
 
+        private int _OutputTimeout;
+        public int OutputTimeout
+        {
+            get => _OutputTimeout;
+            set => Set(ref _OutputTimeout, value);
+        }
+
         #endregion
 
         #region 触发异常监控参数
@@ -104,6 +111,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
             SummaryTimeout = vm.SummaryTimeout;
             MesTimeout = vm.MesTimeout;
             GradeTimeout = vm.GradeTimeout;
+            OutputTimeout = vm.OutputTimeout;
             TriggerMonitorEnabled = vm.TriggerMonitorEnabled;
             TriggerMonitorTotalRounds = vm.TriggerMonitorTotalRounds;
             TriggerMonitorExceptionThreshold = vm.TriggerMonitorExceptionThreshold;

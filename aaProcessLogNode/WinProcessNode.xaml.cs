@@ -61,6 +61,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
                     VM.SummaryTimeout = config.ReadConfig("日志参数", "汇总超时(毫秒)", 0);
                     VM.MesTimeout = config.ReadConfig("日志参数", "Mes超时(毫秒)", 0);
                     VM.GradeTimeout = config.ReadConfig("日志参数", "分档超时(毫秒)", 0);
+                    VM.OutputTimeout = config.ReadConfig("日志参数", "输出超时(毫秒)", 0);
                     VM.TriggerMonitorEnabled = config.ReadConfig("日志参数", "触发监控启用", true);
                     VM.TriggerMonitorTotalRounds = config.ReadConfig("日志参数", "触发监控轮次", 5);
                     VM.TriggerMonitorExceptionThreshold = config.ReadConfig("日志参数", "触发监控阈值", 3);
@@ -99,6 +100,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
                 config.WriteConfig("日志参数", "汇总超时(毫秒)", VM.SummaryTimeout);
                 config.WriteConfig("日志参数", "Mes超时(毫秒)", VM.MesTimeout);
                 config.WriteConfig("日志参数", "分档超时(毫秒)", VM.GradeTimeout);
+                config.WriteConfig("日志参数", "输出超时(毫秒)", VM.OutputTimeout);
                 config.WriteConfig("日志参数", "触发监控启用", VM.TriggerMonitorEnabled);
                 config.WriteConfig("日志参数", "触发监控轮次", VM.TriggerMonitorTotalRounds);
                 config.WriteConfig("日志参数", "触发监控阈值", VM.TriggerMonitorExceptionThreshold);
@@ -109,6 +111,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
             BackgroundThread.StartUp.ParamModel.SummaryTimeout = VM.SummaryTimeout;
             BackgroundThread.StartUp.ParamModel.MesTimeout = VM.MesTimeout;
             BackgroundThread.StartUp.ParamModel.GradeTimeout = VM.GradeTimeout;
+            BackgroundThread.StartUp.ParamModel.OutputTimeout = VM.OutputTimeout;
             BackgroundThread.StartUp.ParamModel.TriggerMonitorEnabled = VM.TriggerMonitorEnabled;
             BackgroundThread.StartUp.ParamModel.TriggerMonitorTotalRounds = VM.TriggerMonitorTotalRounds;
             BackgroundThread.StartUp.ParamModel.TriggerMonitorExceptionThreshold = VM.TriggerMonitorExceptionThreshold;
