@@ -76,6 +76,60 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+            <Style x:Key="SectionExpander" TargetType="Expander">
+                <Setter Property="IsExpanded" Value="False" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0,0,0,0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Expander">
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                                    Padding="0,6,0,6">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <ToggleButton x:Name="HeaderSite" Grid.Row="0"
+                                                  Content="{TemplateBinding Header}"
+                                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                                  Background="Transparent" BorderThickness="0" Padding="0"
+                                                  HorizontalContentAlignment="Left" Focusable="False">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <Border x:Name="HeaderBorder" Background="Transparent" Padding="0,2,0,2">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="Arrow" Text="▸" FontSize="10"
+                                                                   Foreground="{DynamicResource PrimaryBrush}"
+                                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                        <ContentPresenter ContentSource="Content" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Arrow" Property="Text" Value="" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="HeaderBorder" Property="Background" Value="#0A000000" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                    <ContentPresenter x:Name="ContentSite" Grid.Row="1" Margin="18,4,0,0" />
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsExpanded" Value="False">
+                                    <Setter TargetName="ContentSite" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Window.DataContext>
@@ -221,83 +275,131 @@
                     </TabItem>
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
-                            <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                            <TextBlock Text="自动记录流程日志，根据任务树名称自动识别流程类型并选择对应模板。支持触发异常监控，流程结束时自动生成时间日志。"
-                                       FontSize="12" Foreground="{DynamicResource TextBrush}"
-                                       TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <TextBlock Text="自动记录流程日志，根据任务树名称自动识别流程类型并选择对应模板。支持触发异常监控，流程结束时自动生成时间日志。"
+                                           FontSize="12" Foreground="{DynamicResource TextBrush}"
+                                           TextWrapping="Wrap" Margin="4,4,0,4" />
+                            </Expander>
 
-                            <TextBlock Text="使用方法" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 在任务树中添加流程日志节点，节点会根据名称自动识别流程类型" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 名称包含「开始信号」→ 写入开始信号日志" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 名称包含「检测」→ 写入检测流程日志（触发开始/结束、算法阶段结束等）" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 名称包含「结束信号」→ 写入结束信号日志，触发时间日志生成" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 可配置触发异常监控：N轮内异常M次则停机" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            
-                            <TextBlock Text="日志模板序列" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,6,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="开始信号：-----Start → 收到开始信号 → 重置开始信号" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="检测：&lt;相机&gt;触发开始 → &lt;相机&gt;触发结束 → &lt;相机&gt;算法阶段结束 → &lt;相机&gt;汇总结束" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="结束信号：收到结束信号 → 重置结束信号 → 汇总开始 → 汇总结束 → Mes开始 → Mes结束 → 分档开始 → 分档结束 → 输出开始 → 输出结束 → -----End" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="特殊模式：量测模式 / 调试模式 / 复位（写入所有工位）" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            
-                            <TextBlock Text="工位与相机识别" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,6,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 工位：流程名称中括号内[xxx工位]" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 相机：任务树名称中 &lt;相机x&gt; 尖括号内" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="使用方法" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="• 在任务树中添加流程日志节点，节点会根据名称自动识别流程类型" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 名称包含「开始信号」→ 写入开始信号日志" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 名称包含「检测」→ 写入检测流程日志（触发开始/结束、算法阶段结束等）" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 名称包含「结束信号」→ 写入结束信号日志，触发时间日志生成" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 可配置触发异常监控：N轮内异常M次则停机" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="日志保存位置" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,6,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="根目录：D:\SAMSUN-Log\SGamma标准日志" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="文件格式：{日期}\{日期时}\[xxx工位] 流程日志 HH时.txt" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="示例：2026年06月24日\2026年06月24日10时\[工位A] 流程日志 10时.txt" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="自动分片：单个文件超过5MB时自动创建 -001、-002..." FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="日志模板序列" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="开始信号：-----Start → 收到开始信号 → 重置开始信号" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="检测：&lt;相机&gt;触发开始 → &lt;相机&gt;触发结束 → &lt;相机&gt;算法阶段结束 → &lt;相机&gt;汇总结束" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="结束信号：收到结束信号 → 重置结束信号 → 汇总开始 → 汇总结束 → Mes开始 → Mes结束 → 分档开始 → 分档结束 → 输出开始 → 输出结束 → -----End" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="特殊模式：量测模式 / 调试模式 / 复位（写入所有工位）" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="时间日志（自动生成）" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,6,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="检测到 -----End 时自动生成时间日志" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="文件格式：{日期}\{日期时}\[xxx工位] 时间日志 HH时.txt" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="工位与相机识别" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="• 工位：流程名称中括号内[xxx工位]" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 相机：任务树名称中 &lt;相机x&gt; 尖括号内" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="使用步骤" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,6,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="1. 将日志节点添加到流程中" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="2. 节点会根据任务树名称自动识别流程类型" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="3. 同一流程中同类型节点按顺序写入对应模板" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="4. 日志文件自动按小时生成，超过5MB自动分片" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="日志保存位置" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="根目录：D:\SAMSUN-Log\SGamma标准日志" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="文件格式：{日期}\{日期时}\[xxx工位] 流程日志 HH时.txt" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="示例：2026年06月24日\2026年06月24日10时\[工位A] 流程日志 10时.txt" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="自动分片：单个文件超过5MB时自动创建 -001、-002..." FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
+
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="时间日志（自动生成）" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="检测到 -----End 时自动生成时间日志" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="文件格式：{日期}\{日期时}\[xxx工位] 时间日志 HH时.txt" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
+
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="使用步骤" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="1. 将日志节点添加到流程中" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="2. 节点会根据任务树名称自动识别流程类型" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="3. 同一流程中同类型节点按顺序写入对应模板" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="4. 日志文件自动按小时生成，超过5MB自动分片" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
+
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 目录按小时命名：年月日时/日志.txt" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 当触发异常时，时间日志不准确会干扰人员分析，取消打印" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 流程日志分档结束阶段增加分档结果打印" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 时间日志打印格式重构" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 增加输出阶段对应日志节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 分档结束获取复合分档结果优化适配" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </TabItem>
                 </TabControl>

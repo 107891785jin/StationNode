@@ -1,4 +1,5 @@
 using Samsun.SGamma.Common.UI.Helpers;
+using Samsun.SGamma.Common;
 using Samsun.SGamma.SDK;
 using System;
 using System.Linq;
@@ -22,7 +23,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             if (taskTree == null)
                 return null;
 
-            dynamic taskTreeDynamic = taskTree;
+            BoTree<AElementNode> taskTreeDynamic = taskTree;
             string taskTreeName = taskTreeDynamic.Data.Name;
 
             return LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();

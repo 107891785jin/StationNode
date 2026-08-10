@@ -1,3 +1,4 @@
+using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread;
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
@@ -19,6 +20,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private DetectionLogNode AlgElementNode { get; set; }
         private CancellationTokenSource cancellation = new CancellationTokenSource();
         private StringBuilder outputMessage = new StringBuilder();
+        private IVariableScope _variableScope;
+        private IWorkflowDesigner _workflowDesigner;
+        private BoTree<AElementNode> _cachedTaskTree;
+        private DetectionContext _cachedContext;
 
         // 结果阶段占用节点数：奇数节点最后1个为结果阶段（仅有开始），偶数节点最后2个为结果阶段（开始+结束）
         // 以下偏移量表示"最后一个非结果阶段"的开始/结束索引相对 TotalNodes 的偏移
@@ -30,6 +35,59 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         public DetectionLogNodeStatement(DetectionLogNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
+            _variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
+            _workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            ResolveCachedContext();
+        }
+
+        /// <summary>
+        /// 在构造时一次性解析任务树及所有派生信息（工位名、检测名、配对索引、总数等），避免每次执行都重复获取
+        /// </summary>
+        private void ResolveCachedContext()
+        {
+            try
+            {
+                _cachedTaskTree = _workflowDesigner?.GetTaskTree(ElementNode);
+                if (_cachedTaskTree == null)
+                    return;
+
+                BoTree<AElementNode> taskTree = _cachedTaskTree;
+                string taskTreeName = taskTree?.Data?.Name ?? string.Empty;
+
+                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
+                string detectionName = LogElementNodeHelper.GetCameraInfo(taskTreeName) ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(detectionName))
+                {
+                    LogHelper.Debug($"无法识别检测名: {taskTreeName}");
+                    detectionName = "未命名检测";
+                }
+
+                var indexResult = CalculateIndexAndTotal(taskTree);
+                int pairIndex = indexResult.Index;
+                int total = indexResult.Total;
+
+                bool isLastPair;
+                if (total < 2)
+                    isLastPair = false;
+                else if (total % 2 == 1)
+                    isLastPair = pairIndex == total - 1;
+                else
+                    isLastPair = pairIndex >= total - 2;
+
+                _cachedContext = new DetectionContext
+                {
+                    StationName = stationName,
+                    DetectionName = detectionName,
+                    TaskTreeName = taskTreeName,
+                    PairIndex = pairIndex,
+                    TotalNodes = total,
+                    IsLastPair = isLastPair
+                };
+            }
+            catch (System.Exception ex)
+            {
+                LogHelper.Warning($"检测日志节点解析上下文失败: {ex.Message}");
+            }
         }
 
         public override EnumValidationStatus Validate()
@@ -82,20 +140,15 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     return ExecutionResult.Error;
                 }
 
-                // 2. 获取执行依赖
-                var variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
-                var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var taskTree = workflowDesigner.GetTaskTree(ElementNode);
-                if (taskTree == null)
+                // 2. 使用构造时缓存的任务树与检测上下文
+                if (_cachedTaskTree == null || _cachedContext == null)
                     return ExecutionResult.Error;
 
                 // 2.1 清空输出
                 outputMessage.Clear();
 
-                // 3. 解析检测上下文
-                var ctx = BuildDetectionContext(taskTree);
-                if (ctx == null)
-                    return ExecutionResult.Error;
+                // 3. 使用缓存的检测上下文
+                var ctx = _cachedContext;
 
                 // 4. 构造阶段事件
                 var stageEvent = new DetectionEvent
@@ -110,7 +163,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 DateTime? triggerTime = null;
                 if (ctx.IsStartNode && !ctx.IsLastPair)
                 {
-                    var rawTime = CollectNearestImageReceiveTime(variableScope, taskTree);
+                    var rawTime = CollectNearestImageReceiveTime(_variableScope, _cachedTaskTree);
                     if (rawTime != DateTime.MaxValue)
                         triggerTime = rawTime;
                 }
@@ -317,55 +370,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         #region 上下文解析
 
         /// <summary>
-        /// 从任务树中解析检测上下文：工位名、检测名、配对索引、是否末对
-        /// </summary>
-        private DetectionContext BuildDetectionContext(object taskTreeObj)
-        {
-            dynamic taskTree = taskTreeObj;
-            string taskTreeName = taskTree?.Data?.Name ?? string.Empty;
-
-            // 提取工位名
-            string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
-
-            // 提取检测名（尖括号内容）
-            string detectionName = LogElementNodeHelper.GetCameraInfo(taskTreeName) ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(detectionName))
-            {
-                LogHelper.Debug($"无法识别检测名: {taskTreeName}");
-                detectionName = "未命名检测";
-            }
-
-            // 计算配对索引与同检测流程内 DetectionLogNode 总数
-            var indexResult = CalculateIndexAndTotal((object)taskTree);
-            int pairIndex = indexResult.Index;
-            int total = indexResult.Total;
-
-            // 计算是否为结果节点：
-            // 双数：最后两个节点为结果阶段（开始+结束）
-            // 单数：最后一个节点单独作为结果阶段开始（缺少结果阶段结束）
-            bool isLastPair;
-            if (total < 2)
-                isLastPair = false;
-            else if (total % 2 == 1)
-                isLastPair = pairIndex == total - 1;
-            else
-                isLastPair = pairIndex >= total - 2;
-
-            return new DetectionContext
-            {
-                StationName = stationName,
-                DetectionName = detectionName,
-                TaskTreeName = taskTreeName,
-                PairIndex = pairIndex,
-                TotalNodes = total,
-                IsLastPair = isLastPair
-            };
-        }
-
-        /// <summary>
         /// 前序遍历任务树，统计同类型 DetectionLogNode 节点，返回当前节点的次序索引与总节点数
         /// </summary>
-        private (int Index, int Total) CalculateIndexAndTotal(dynamic taskTree)
+        private (int Index, int Total) CalculateIndexAndTotal(BoTree<AElementNode> taskTree)
         {
             var sameTypeNodes = new List<AElementNode>();
             taskTree.Preorder(new Func<AElementNode, bool>(r =>
@@ -397,7 +404,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <param name="variableScope"></param>
         /// <param name="taskTree"></param>
         /// <returns></returns>
-        private DateTime CollectNearestImageReceiveTime(IVariableScope variableScope, dynamic taskTree)
+        private DateTime CollectNearestImageReceiveTime(IVariableScope variableScope, BoTree<AElementNode> taskTree)
         {
             var times = new List<DateTime>();
             taskTree.Preorder(new Func<AElementNode, bool>(node =>

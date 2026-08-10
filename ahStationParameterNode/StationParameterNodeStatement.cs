@@ -13,10 +13,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
     {
         private StationParameterNode AlgElementNode { get; set; }
         private StringBuilder outputMessage = new StringBuilder();
+        private IGlobalVariableManager _globalVariableManager;
+        private IDataQueueManager _dataQueueManager;
 
         public StationParameterNodeStatement(StationParameterNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
+            _globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+            _dataQueueManager = ContainerBuilderHelper.Resolve<IDataQueueManager>();
         }
 
         public override EnumValidationStatus Validate()
@@ -80,15 +84,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     return ExecutionResult.Success;
                 }
 
-                var globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                if (globalVariableManager == null)
+                if (_globalVariableManager == null)
                 {
                     outputMessage.Append("无法获取全局变量管理器");
                     Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                     return ExecutionResult.Error;
                 }
 
-                var existing = globalVariableManager.GlobalVariableDefines?.ToList() ?? new List<VariableDefine>();
+                var existing = _globalVariableManager.GlobalVariableDefines?.ToList() ?? new List<VariableDefine>();
                 var expectedVariables = GenerateExpectedVariables(stations);
                 var expectedNameSet = new HashSet<string>(expectedVariables.Select(v => v.Name));
 
@@ -125,18 +128,17 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     }
                 }
 
-                globalVariableManager.SetGlobalVariables(finalList.ToArray());
+                _globalVariableManager.SetGlobalVariables(finalList.ToArray());
 
                 int groupsRemoved = 0, groupsAdded = 0, groupsKept = 0;
                 string queuePart;
-                IDataQueueManager queueManager = ContainerBuilderHelper.Resolve<IDataQueueManager>();
-                if (queueManager == null)
+                if (_dataQueueManager == null)
                 {
                     queuePart = "队列组: 未获取到队列管理器,跳过";
                 }
                 else
                 {
-                    DataQueueGroup[] dataQueueGroups = queueManager.GetDataQueueGroups();
+                    DataQueueGroup[] dataQueueGroups = _dataQueueManager.GetDataQueueGroups();
                     var finalGroups = new List<DataQueueGroup>();
                     var existingStationGroups = new HashSet<string>();
 
@@ -180,7 +182,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         }
                     }
 
-                    queueManager.SetDataQueueGroups(finalGroups.ToArray());
+                    _dataQueueManager.SetDataQueueGroups(finalGroups.ToArray());
                     queuePart = $"队列组: 保留={groupsKept}, 新增={groupsAdded}, 删除={groupsRemoved}";
                 }
 

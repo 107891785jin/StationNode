@@ -2,6 +2,7 @@ using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.Common;
 using System;
 using System.Collections.Generic;
 
@@ -17,10 +18,44 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
     internal class SetProcessStatusNodeStatement : BaseStatement
     {
         private SetProcessStatusNode AlgElementNode { get; set; }
+        private IWorkflowDesigner _workflowDesigner;
+        private IGlobalVariableManager _globalVariableManager;
+        private string _cachedTaskTreeName;
+        private bool _cachedIsInitFlow;
+        private string _cachedStationName;
+        private ProcessType? _cachedProcessType;
+        private int _cachedCurrentIndex;
 
         public SetProcessStatusNodeStatement(SetProcessStatusNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
+            _workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            _globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+            ResolveCachedContext();
+        }
+
+        /// <summary>
+        /// 在构造时一次性解析任务树及所有派生信息（流程名、是否初始化流程、工位名、流程类型、节点次序等），避免每次执行都重复获取
+        /// </summary>
+        private void ResolveCachedContext()
+        {
+            try
+            {
+                var taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
+                if (taskTree == null)
+                    return;
+
+                BoTree<AElementNode> taskTreeDynamic = taskTree;
+                _cachedTaskTreeName = taskTreeDynamic.Data.Name;
+                _cachedIsInitFlow = _cachedTaskTreeName.Contains("初始化".ToLanguage());
+                _cachedStationName = LogElementNodeHelper.GetStationSegments(_cachedTaskTreeName).FirstOrDefault();
+                _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(_cachedTaskTreeName);
+                _cachedCurrentIndex = CalculateCurrentIndex(taskTreeDynamic);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Warning($"设置流程状态节点解析上下文失败: {ex.Message}");
+            }
         }
 
         public override EnumValidationStatus Validate()
@@ -33,46 +68,39 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             try
             {
-                // 1. 解析任务树与工位名称
-                var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var taskTree = workflowDesigner.GetTaskTree(ElementNode);
-                if (taskTree == null)
+                // 1. 使用构造时缓存的任务树信息
+                if (_cachedTaskTreeName == null)
                 {
                     SetResultNG("无法获取任务树");
                     return ExecutionResult.Error;
                 }
 
-                dynamic taskTreeDynamic = taskTree;
-                string taskTreeName = taskTreeDynamic.Data.Name;
-
                 // 初始化流程：将所有工位的流程状态全部重置为 0
-                if (taskTreeName.Contains("初始化".ToLanguage()))
+                if (_cachedIsInitFlow)
                 {
                     return ResetAllStationStatus();
                 }
 
-                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                string stationName = _cachedStationName;
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
                     SetResultNG("无法获取工位名称");
                     return ExecutionResult.Error;
                 }
 
-                // 2. 识别流程类型
-                var processType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
+                // 2. 使用构造时缓存的流程类型与节点次序
+                var processType = _cachedProcessType;
+                int currentIndex = _cachedCurrentIndex;
 
-                // 3. 计算当前节点在同类型节点中的次序
-                int currentIndex = CalculateCurrentIndex(taskTreeDynamic);
-
-                // 4. 根据流程类型和次序确定目标状态
+                // 3. 根据流程类型和次序确定目标状态
                 double targetStatus = ResolveTargetStatus(processType, currentIndex);
 
-                // 5. 同步节点名称
+                // 4. 同步节点名称
                 string nodeName = $"设置流程状态为{(int)targetStatus}";
                 if (AlgElementNode.Name != nodeName)
                     AlgElementNode.Name = nodeName;
 
-                // 6. 查找状态变量并赋值
+                // 5. 查找状态变量并赋值
                 var statusVars = VariableHelper.FindGlobalVariables(stationName, "流程状态");
                 if (statusVars.Length == 0)
                 {
@@ -119,8 +147,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             try
             {
-                var globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var allVars = globalVariableManager.GlobalVariableDefines;
+                var allVars = _globalVariableManager.GlobalVariableDefines;
                 if (allVars == null)
                 {
                     SetResultNG("无法获取全局变量列表");
@@ -161,7 +188,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 前序遍历任务树，统计同类型节点数量并确定当前节点的次序索引
         /// </summary>
-        private int CalculateCurrentIndex(dynamic taskTree)
+        private int CalculateCurrentIndex(BoTree<AElementNode> taskTree)
         {
             var sameTypeNodes = new List<AElementNode>();
             taskTree.Preorder(new Func<AElementNode, bool>(r =>

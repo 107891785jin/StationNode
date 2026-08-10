@@ -75,6 +75,60 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+            <Style x:Key="SectionExpander" TargetType="Expander">
+                <Setter Property="IsExpanded" Value="False" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0,0,0,0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Expander">
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                                    Padding="0,6,0,6">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <ToggleButton x:Name="HeaderSite" Grid.Row="0"
+                                                  Content="{TemplateBinding Header}"
+                                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                                  Background="Transparent" BorderThickness="0" Padding="0"
+                                                  HorizontalContentAlignment="Left" Focusable="False">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <Border x:Name="HeaderBorder" Background="Transparent" Padding="0,2,0,2">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="Arrow" Text="▸" FontSize="10"
+                                                                   Foreground="{DynamicResource PrimaryBrush}"
+                                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                        <ContentPresenter ContentSource="Content" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Arrow" Property="Text" Value="" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="HeaderBorder" Property="Background" Value="#0A000000" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                    <ContentPresenter x:Name="ContentSite" Grid.Row="1" Margin="18,4,0,0" />
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsExpanded" Value="False">
+                                    <Setter TargetName="ContentSite" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Window.DataContext>
@@ -163,46 +217,79 @@
                     </TabItem>
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
-                            <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                            <TextBlock Text="记录流程中多个耗时节点之间的执行时间差。在流程关键位置添加耗时节点，自动计算相邻节点间的耗时并输出耗时日志。"
-                                       FontSize="12" Foreground="{DynamicResource TextBrush}"
-                                       TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <TextBlock Text="记录流程中多个耗时节点之间的执行时间差。在流程关键位置添加耗时节点，自动计算相邻节点间的耗时并输出耗时日志。"
+                                           FontSize="12" Foreground="{DynamicResource TextBrush}"
+                                           TextWrapping="Wrap" Margin="4,4,0,4" />
+                            </Expander>
 
-                            <TextBlock Text="使用方法" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 在流程中按顺序添加多个耗时节点" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 第一个节点执行时输出 Start，最后一个节点执行时输出 End" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 中间节点执行时自动计算与上一个节点的时间差" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 在通用页签中选择或输入分类名称（默认 A-F，支持自定义）" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 同一分类的节点跨流程计算相邻耗时，不区分流程" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="使用方法" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="• 在流程中按顺序添加多个耗时节点" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 第一个节点执行时输出 Start，最后一个节点执行时输出 End" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 中间节点执行时自动计算与上一个节点的时间差" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 在通用页签中选择或输入分类名称（默认 A-F，支持自定义）" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 同一分类的节点跨流程计算相邻耗时，不区分流程" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="日志输出" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,6,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 格式：《节点1》→《节点2》耗时：xxx 毫秒" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="• 每轮流程执行生成一组完整的耗时记录" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="日志输出" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="• 格式：《节点1》→《节点2》耗时：xxx 毫秒" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="• 每轮流程执行生成一组完整的耗时记录" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="日志保存位置" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,6,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="根目录：D:\SAMSUN-Log\SGamma标准日志" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="子目录：{日期}\{日期时}\" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="文件格式：[耗时]{分类} HH时.txt（直接放在小时目录下）" FontSize="12"
-                                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="日志保存位置" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="根目录：D:\SAMSUN-Log\SGamma标准日志" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="子目录：{日期}\{日期时}\" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="文件格式：[耗时]{分类} HH时.txt（直接放在小时目录下）" FontSize="12"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
+
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 目录按小时命名：年月日时/日志.txt" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </TabItem>
                 </TabControl>

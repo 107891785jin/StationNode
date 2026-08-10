@@ -18,6 +18,31 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
     /// </summary>
     public static class LogElementNodeHelper
     {
+        #region 服务缓存（只 Resolve 一次）
+
+        private static IVariableScope _variableScope;
+        private static IGlobalVariableManager _globalVariableManager;
+        private static ISystemVariableManager _systemVariableManager;
+        private static IWorkflowDesigner _workflowDesigner;
+
+        /// <summary>缓存的变量作用域（首次访问时 Resolve，之后复用）</summary>
+        private static IVariableScope VariableScope =>
+            _variableScope ??= ContainerBuilderHelper.Resolve<IVariableScope>();
+
+        /// <summary>缓存的全局变量管理器（首次访问时 Resolve，之后复用）</summary>
+        private static IGlobalVariableManager GlobalVariableManager =>
+            _globalVariableManager ??= ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+
+        /// <summary>缓存的系统变量管理器（首次访问时 Resolve，之后复用）</summary>
+        private static ISystemVariableManager SystemVariableManager =>
+            _systemVariableManager ??= ContainerBuilderHelper.Resolve<ISystemVariableManager>();
+
+        /// <summary>缓存的工作流设计器（首次访问时 Resolve，之后复用）</summary>
+        private static IWorkflowDesigner WorkflowDesigner =>
+            _workflowDesigner ??= ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+
+        #endregion
+
         #region 流程命名解析
 
         /// <summary>
@@ -365,7 +390,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 if (virtualCodeVars.Length == 0)
                     return new List<string>();
 
-                IVariableScope variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
+                IVariableScope variableScope = VariableScope;
                 var tempList = new List<(int Num, string Value)>();
 
                 foreach (var varDef in virtualCodeVars)
@@ -400,7 +425,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
 
             try
             {
-                IGlobalVariableManager globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+                IGlobalVariableManager globalVariableManager = GlobalVariableManager;
                 var allGlobalVars = globalVariableManager.GlobalVariableDefines;
 
                 foreach (var item in allGlobalVars)
@@ -467,7 +492,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             {
                 if (!string.IsNullOrEmpty(refId))
                 {
-                    var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+                    var globalVbManager = GlobalVariableManager;
                     var globalVb = globalVbManager.Get(refId);
                     if (globalVb != null)
                     {
@@ -475,7 +500,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                     }
                     else
                     {
-                        var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
+                        var systemVbManager = SystemVariableManager;
                         var systemVb = systemVbManager.GetVariableDefineById(refId);
                         if (systemVb != null)
                         {
@@ -483,7 +508,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                         }
                         else
                         {
-                            var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+                            var designer = WorkflowDesigner;
                             var elementNode = designer.GetVariableElementNode(refId);
                             if (elementNode != null)
                             {
@@ -492,7 +517,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                             }
                             else
                             {
-                                var queneManager = ContainerBuilderHelper.Resolve<IVariableScope>();
+                                var queneManager = VariableScope;
                                 if (queneManager != null)
                                 {
                                     var qu = queneManager.Variables?.Where(r => r.KeyId == refId).FirstOrDefault();
@@ -524,12 +549,12 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             displayName = string.Empty;
             refKey = string.Empty;
 
-            var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            var designer = WorkflowDesigner;
             designer.VariableSelector(vb, elementNode);
             if (vb.RefId == null)
                 return false;
 
-            var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+            var globalVbManager = GlobalVariableManager;
             var globalVb = globalVbManager.Get(vb.RefId);
             if (globalVb != null)
             {
@@ -538,7 +563,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 return true;
             }
 
-            var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
+            var systemVbManager = SystemVariableManager;
             var systemVb = systemVbManager.GetVariableDefineById(vb.RefId);
             if (systemVb != null)
             {
@@ -569,7 +594,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
         /// <returns>最近分档结果，格式：分档结果：1、2、3</returns>
         public static string GetRecentBinResult(AElementNode elementNode)
         {
-            var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            var workflowDesigner = WorkflowDesigner;
             var taskTree = workflowDesigner.GetTaskTree(elementNode);
             if (taskTree == null)
                 return null;
@@ -587,10 +612,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 if (r.NodeType == "CompositeBinningNode")
                 {
                     binValues.Clear();
+                    var a = r.GetOutputs();
 
                     binValues.AddRange(
                         r.GetOutputs()
-                         .Where(d => d.Name.Contains("分档值"))
+                         .Where(d => d.Name.Contains("分档") && d.VariableType == EnumVariableType.Number)
                          .Select(d => d.GetValue().ToDecimal().ToString("F0"))
                     );
 

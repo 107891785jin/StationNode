@@ -26,6 +26,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private StringBuilder outputMessage = new StringBuilder();
         private int triggeredState;
         private bool _continuousExceptionAlarm;
+        private IVariableScope _variableScope;
+        private IWorkflowDesigner _workflowDesigner;
+        private IConfig _config;
+        private BoTree<AElementNode> _cachedTaskTree;
+        private ProcessContext _cachedContext;
         /// <summary>
         /// 每个任务的触发状态详情：(任务名, 状态, 次数)
         /// 状态：2=多触发, 3=漏触发
@@ -64,6 +69,50 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         public ProcessLogNodeStatement(ProcessLogNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
+            _variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
+            _workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            _config = ContainerBuilderHelper.Resolve<IConfig>();
+            ResolveCachedContext();
+        }
+
+        /// <summary>
+        /// 在构造时一次性解析任务树及所有派生信息（流程名、工位名、流程类型、节点次序等），避免每次执行都重复获取
+        /// </summary>
+        private void ResolveCachedContext()
+        {
+            try
+            {
+                _cachedTaskTree = _workflowDesigner?.GetTaskTree(ElementNode);
+                if (_cachedTaskTree == null)
+                    return;
+
+                BoTree<AElementNode> taskTree = _cachedTaskTree;
+                string taskTreeName = taskTree.Data.Name;
+
+                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                string cameraInfo = LogElementNodeHelper.GetCameraInfo(taskTreeName);
+                var processType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
+                if (processType == null)
+                {
+                    LogHelper.Debug($"无法识别的流程类型: {taskTreeName}");
+                    return;
+                }
+
+                int currentIndex = CalculateCurrentIndex(taskTree);
+
+                _cachedContext = new ProcessContext
+                {
+                    StationName = stationName,
+                    CameraInfo = cameraInfo,
+                    ProcessType = processType.Value,
+                    CurrentIndex = currentIndex,
+                    TaskTreeName = taskTreeName
+                };
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Warning($"流程日志节点解析上下文失败: {ex.Message}");
+            }
         }
 
         public override EnumValidationStatus Validate()
@@ -103,16 +152,16 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
             {
                 // 1. 初始化与校验
                 ResetState();
-                if (!TryValidateInputs(out var variableScope, out var taskTree, out var config))
+                if (!TryValidateInputs(out var variableScope, out var config))
                     return ExecutionResult.Error;
 
-                // 2. 解析流程上下文
-                var context = BuildProcessContext(taskTree);
+                // 2. 使用构造时缓存的流程上下文
+                var context = _cachedContext;
                 if (context == null)
                     return ExecutionResult.Error;
 
                 // 3. 处理流程特定逻辑（设置触发状态、追加多触发/漏触发信息）
-                ProcessFlowSpecificLogic(context, variableScope, taskTree);
+                ProcessFlowSpecificLogic(context, variableScope, _cachedTaskTree);
 
                 // 4. 构建日志内容与时间
                 var logContent = BuildLogContent(context, config);
@@ -153,14 +202,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         }
 
         /// <summary>
-        /// 校验输入参数并获取执行依赖（变量作用域、任务树）
+        /// 校验输入参数并获取执行依赖（变量作用域、配置）
         /// </summary>
         /// <returns>校验通过返回 true，否则返回 false</returns>
-        private bool TryValidateInputs(out IVariableScope variableScope, out object taskTree, out IConfig config)
+        private bool TryValidateInputs(out IVariableScope variableScope, out IConfig config)
         {
-            variableScope = null;
-            taskTree = null;
-            config = null;
+            variableScope = _variableScope;
+            config = _config;
 
             if (AlgElementNode.Inputs == null)
             {
@@ -168,12 +216,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 return false;
             }
 
-            variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
-            var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-            taskTree = workflowDesigner.GetTaskTree(ElementNode);
-            config = ContainerBuilderHelper.Resolve<IConfig>();
-
-            return taskTree != null;
+            return _cachedTaskTree != null;
         }
 
         #endregion
@@ -202,47 +245,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         }
 
         /// <summary>
-        /// 从任务树中解析流程上下文：工位名称、相机信息、流程类型、节点次序
-        /// </summary>
-        private ProcessContext BuildProcessContext(object taskTreeObj)
-        {
-            // 使用动态方式访问 taskTree.Data.Name 和 taskTree.Preorder
-            // 由于 taskTree 类型来自 SDK，这里通过反射或 dynamic 简化访问
-            dynamic taskTree = taskTreeObj;
-            string taskTreeName = taskTree.Data.Name;
-
-            // 提取工位名称：[xxx工位]流程名
-            string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
-
-            // 提取相机信息：<相机x> 仅检测流程存在
-            string cameraInfo = LogElementNodeHelper.GetCameraInfo(taskTreeName);
-
-            // 识别流程类型
-            var processType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
-            if (processType == null)
-            {
-                LogHelper.Debug($"无法识别的流程类型: {taskTreeName}");
-                return null;
-            }
-            LogHelper.Debug($"识别到流程类型: {processType.Value}, 任务树名称: {taskTreeName}");
-
-            // 计算当前节点在同类型节点中的次序
-            int currentIndex = CalculateCurrentIndex(taskTree);
-
-            return new ProcessContext
-            {
-                StationName = stationName,
-                CameraInfo = cameraInfo,
-                ProcessType = processType.Value,
-                CurrentIndex = currentIndex,
-                TaskTreeName = taskTreeName
-            };
-        }
-
-        /// <summary>
         /// 前序遍历任务树，统计同类型节点数量并确定当前节点的次序索引
         /// </summary>
-        private int CalculateCurrentIndex(dynamic taskTree)
+        private int CalculateCurrentIndex(BoTree<AElementNode> taskTree)
         {
             var sameTypeNodes = new List<AElementNode>();
             taskTree.Preorder(new Func<AElementNode, bool>(r =>
@@ -345,7 +350,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// 处理流程特定逻辑：
         /// - 结束流程：遍历图像取消节点，统计多触发/漏触发数量及触发状态
         /// </summary>
-        private void ProcessFlowSpecificLogic(ProcessContext context, IVariableScope variableScope, dynamic taskTree)
+        private void ProcessFlowSpecificLogic(ProcessContext context, IVariableScope variableScope, BoTree<AElementNode> taskTree)
         {
             if (context.ProcessType == ProcessType.End && context.CurrentIndex == 1)
             {
@@ -356,7 +361,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 结束流程处理：遍历图像取消节点，统计多触发/漏触发数量及触发状态
         /// </summary>
-        private void ProcessEndFlowImageCapture(IVariableScope variableScope, dynamic taskTree)
+        private void ProcessEndFlowImageCapture(IVariableScope variableScope, BoTree<AElementNode> taskTree)
         {
             // 初始化为正常状态（_triggerDetails 已在 ResetState 中清空）
             triggeredState = 1;

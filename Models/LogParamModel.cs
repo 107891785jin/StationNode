@@ -33,6 +33,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
     public static class NodeVersionInfo
     {
         /// <summary>工位节点统一版本号</summary>
-        public const string NodeVersion = "V2.1.1";
+        public const string NodeVersion = "V2.1.2";
     }
 }

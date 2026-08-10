@@ -6,6 +6,7 @@ using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread;
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.Common;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -24,10 +25,37 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private ExceptionLogNode AlgElementNode { get; set; }
         private CancellationTokenSource cancellation = new CancellationTokenSource();
         private StringBuilder outputMessage = new StringBuilder();
+        private IWorkflowDesigner _workflowDesigner;
+        private string _cachedStationName;
+        private ProcessType _cachedProcessType;
+        private int _cachedCurrentIndex;
 
         public ExceptionLogNodeStatement(ExceptionLogNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
+            _workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            ResolveCachedContext();
+        }
+
+        /// <summary>
+        /// 在构造时一次性解析任务树及所有派生信息（工位名、流程类型、节点次序等），避免每次执行都重复获取
+        /// </summary>
+        private void ResolveCachedContext()
+        {
+            try
+            {
+                BoTree<AElementNode> taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
+                if (taskTree == null)
+                    return;
+
+                _cachedStationName = ResolveStationName(taskTree);
+                _cachedProcessType = ResolveProcessType(taskTree);
+                _cachedCurrentIndex = CalculateCurrentIndexInCurrentProcess(taskTree, _cachedProcessType);
+            }
+            catch (System.Exception ex)
+            {
+                LogHelper.Warning($"异常日志节点解析上下文失败: {ex.Message}");
+            }
         }
 
         public override EnumValidationStatus Validate()
@@ -77,10 +105,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 // 清空输出缓存
                 outputMessage.Clear();
 
-                // 2. 一次性解析任务树，避免重复调用 Resolve/GetTaskTree
-                dynamic taskTree = ResolveTaskTree();
-                string stationName = ResolveStationName(taskTree);
-                ProcessType processType = ResolveProcessType(taskTree);
+                // 2. 使用构造时缓存的工位名与流程类型
+                string stationName = _cachedStationName ?? "默认工位";
+                ProcessType processType = _cachedProcessType;
 
                 // 3. 按流程类型获取模板子序列
                 var sequence = LogElementNodeHelper.GetExceptionLogTemplateSequenceByProcessType(processType);
@@ -90,8 +117,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     return ExecutionResult.Error;
                 }
 
-                // 4. 计算当前节点在当前流程子树内同类型节点的次序
-                int currentIndex = CalculateCurrentIndexInCurrentProcess(taskTree, processType);
+                // 4. 使用构造时缓存的当前节点在当前流程子树内同类型节点的次序
+                int currentIndex = _cachedCurrentIndex;
 
                 // 5. 选择模板
                 int index = currentIndex;
@@ -125,12 +152,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 一次性解析当前节点的任务树，供上下文解析方法共用，避免重复调用 Resolve/GetTaskTree
         /// </summary>
-        private dynamic ResolveTaskTree()
+        private BoTree<AElementNode> ResolveTaskTree()
         {
             try
             {
-                var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                return workflowDesigner.GetTaskTree(ElementNode);
+                return _workflowDesigner.GetTaskTree(ElementNode);
             }
             catch (System.Exception ex)
             {
@@ -142,7 +168,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 从任务树中解析工位名称
         /// </summary>
-        private string ResolveStationName(dynamic taskTree)
+        private string ResolveStationName(BoTree<AElementNode> taskTree)
         {
             try
             {
@@ -160,7 +186,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 从任务树名称中识别流程类型（开始/结束）
         /// </summary>
-        private ProcessType ResolveProcessType(dynamic taskTree)
+        private ProcessType ResolveProcessType(BoTree<AElementNode> taskTree)
         {
             try
             {
@@ -184,7 +210,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// 在第三个异常节点到第四个异常节点之间，允许匹配1个警告节点参与索引计算
         /// 以解决B类型流程使用警告节点替代异常节点打印触发异常导致的索引错乱
         /// </summary>
-        private int CalculateCurrentIndexInCurrentProcess(dynamic taskTree, ProcessType processType)
+        private int CalculateCurrentIndexInCurrentProcess(BoTree<AElementNode> taskTree, ProcessType processType)
         {
             try
             {

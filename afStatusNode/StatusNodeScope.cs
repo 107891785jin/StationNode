@@ -6,6 +6,7 @@ using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.Common;
 
 namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 {
@@ -57,7 +58,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     return ExecutionResult.Error;
                 }
 
-                dynamic taskTreeDynamic = taskTree;
+                BoTree<AElementNode> taskTreeDynamic = taskTree;
                 string taskTreeName = taskTreeDynamic.Data.Name;
 
                 // 2. 提取工位名称
@@ -116,7 +117,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// <summary>
         /// 前序遍历任务树，确定当前节点在同类型节点中的次序索引
         /// </summary>
-        private int CalculateCurrentIndex(dynamic taskTree)
+        private int CalculateCurrentIndex(BoTree<AElementNode> taskTree)
         {
             var sameTypeNodes = new System.Collections.Generic.List<AElementNode>();
             taskTree.Preorder(new Func<AElementNode, bool>(r =>

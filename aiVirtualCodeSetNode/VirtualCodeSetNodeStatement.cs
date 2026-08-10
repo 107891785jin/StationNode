@@ -18,6 +18,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         /// </summary>
         private VirtualCodeSetNode AlgElementNode { get; set; }
 
+        private IVariableScope _variableScope;
+
         /// <summary>
         /// 构造函数
         /// </summary>
@@ -25,6 +27,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         public VirtualCodeSetNodeStatement(VirtualCodeSetNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
+            _variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
         }
 
         /// <summary>
@@ -84,7 +87,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     return ExecutionResult.Error;
                 }
 
-                var variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
                 var cancellationToken = new CancellationTokenSource();
 
                 // 收集所有映射的变量值，用于检测重复
@@ -104,7 +106,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                         LogHelper.Warning($"映射[{mapping.ItemLabel}]目标变量为空，跳过");
                         continue;
                     }
-                    var value = variableScope.WaitVariable(cancellationToken, mapping.NodeOutputId, 1);
+                    var value = _variableScope.WaitVariable(cancellationToken, mapping.NodeOutputId, 1);
 
                     if (value == null)
                     {
@@ -130,13 +132,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     {
                         // 处理数字类型的逻辑
                         var str = value.ToDecimal().ToString("F0");
-                        success = variableScope.AssignVariable(mapping.VariableId, new SwTextVariableValue(str));
+                        success = _variableScope.AssignVariable(mapping.VariableId, new SwTextVariableValue(str));
                     }
                     else
                     {
 
                         LogHelper.Info($"开始{mapping.ItemLabel}");
-                        success = variableScope.AssignVariable(mapping.VariableId, value);
+                        success = _variableScope.AssignVariable(mapping.VariableId, value);
                         LogHelper.Info($"完成{mapping.ItemLabel}，值：{value}");
                     }
 

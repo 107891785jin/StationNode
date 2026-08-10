@@ -3,6 +3,7 @@ using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
 using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.Common;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -18,10 +19,55 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private TimingLogNode AlgElementNode { get; set; }
         private CancellationTokenSource cancellation = new CancellationTokenSource();
         private StringBuilder outputMessage = new StringBuilder();
+        private IWorkflowDesigner _workflowDesigner;
+        private TimingContext _cachedContext;
 
         public TimingLogNodeStatement(TimingLogNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
+            _workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            ResolveCachedContext();
+        }
+
+        /// <summary>
+        /// 在构造时一次性解析任务树及所有派生信息（流程名、工位名、分类、节点索引、总数等），避免每次执行都重复获取
+        /// </summary>
+        private void ResolveCachedContext()
+        {
+            try
+            {
+                var taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
+                if (taskTree == null)
+                    return;
+
+                BoTree<AElementNode> dynamicTree = taskTree;
+                string taskTreeName = dynamicTree?.Data?.Name ?? string.Empty;
+
+                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
+                string detectionName = LogElementNodeHelper.GetCameraInfo(taskTreeName) ?? "默认检测";
+                string flowName = string.IsNullOrWhiteSpace(taskTreeName) ? "默认流程" : taskTreeName.Replace("<", "《").Replace(">", "》");
+
+                string category = AlgElementNode.Inputs?.Category;
+                if (string.IsNullOrWhiteSpace(category))
+                    category = "A";
+
+                var indexResult = CalculateIndexAndTotal(dynamicTree, category);
+
+                _cachedContext = new TimingContext
+                {
+                    FlowName = flowName,
+                    StationName = stationName,
+                    DetectionName = detectionName,
+                    Category = category,
+                    CacheKey = category,
+                    Index = indexResult.Index,
+                    Total = indexResult.Total
+                };
+            }
+            catch (System.Exception ex)
+            {
+                LogHelper.Warning($"耗时日志节点解析上下文失败: {ex.Message}");
+            }
         }
 
         public override EnumValidationStatus Validate()
@@ -77,14 +123,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 // 清空输出缓存
                 outputMessage.Clear();
 
-                // 2. 获取执行依赖
-                var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var taskTree = workflowDesigner.GetTaskTree(ElementNode);
-                if (taskTree == null)
-                    return ExecutionResult.Error;
-
-                // 3. 解析上下文
-                var ctx = BuildTimingContext(taskTree);
+                // 2. 使用构造时缓存的耗时上下文
+                var ctx = _cachedContext;
                 if (ctx == null)
                     return ExecutionResult.Error;
 
@@ -206,50 +246,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         #region 上下文解析
 
         /// <summary>
-        /// 从任务树中解析耗时上下文：流程名、分类、节点索引、总数
-        /// </summary>
-        private TimingContext BuildTimingContext(object taskTreeObj)
-        {
-            dynamic taskTree = taskTreeObj;
-            string taskTreeName = taskTree?.Data?.Name ?? string.Empty;
-
-            // 提取工位名和检测名
-            string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
-            string detectionName = LogElementNodeHelper.GetCameraInfo(taskTreeName) ?? "默认检测";
-            
-            // 提取流程名（任务树名称）
-            string flowName = string.IsNullOrWhiteSpace(taskTreeName) ? "默认流程" : taskTreeName.Replace("<", "《").Replace(">", "》");
-            
-            // 提取分类（从节点输入参数获取，默认 A-F，允许自定义）
-            string category = AlgElementNode.Inputs?.Category;
-            if (string.IsNullOrWhiteSpace(category))
-                category = "A";
-
-            // 计算同分类节点索引与总数（跨流程统计）
-            var indexResult = CalculateIndexAndTotal((object)taskTree, category);
-            int index = indexResult.Index;
-            int total = indexResult.Total;
-
-            // 缓存键：仅按分类，同一分类跨流程共享缓存
-            string cacheKey = category;
-
-            return new TimingContext
-            {
-                FlowName = flowName,
-                StationName = stationName,
-                DetectionName = detectionName,
-                Category = category,
-                CacheKey = cacheKey,
-                Index = index,
-                Total = total
-            };
-        }
-
-        /// <summary>
         /// 前序遍历任务树，统计同分类的 TimingLogNode 节点，返回当前节点的次序索引与总节点数。
         /// 使用引用比较在遍历时直接追踪位置，避免 IndexOf 找不到节点的问题。
         /// </summary>
-        private (int Index, int Total) CalculateIndexAndTotal(dynamic taskTree, string category)
+        private (int Index, int Total) CalculateIndexAndTotal(BoTree<AElementNode> taskTree, string category)
         {
             int foundIndex = -1;
             int count = 0;

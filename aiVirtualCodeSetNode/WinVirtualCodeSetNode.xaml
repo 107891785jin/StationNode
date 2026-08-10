@@ -77,6 +77,60 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+            <Style x:Key="SectionExpander" TargetType="Expander">
+                <Setter Property="IsExpanded" Value="False" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0,0,0,0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Expander">
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                                    Padding="0,6,0,6">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <ToggleButton x:Name="HeaderSite" Grid.Row="0"
+                                                  Content="{TemplateBinding Header}"
+                                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                                  Background="Transparent" BorderThickness="0" Padding="0"
+                                                  HorizontalContentAlignment="Left" Focusable="False">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <Border x:Name="HeaderBorder" Background="Transparent" Padding="0,2,0,2">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="Arrow" Text="▸" FontSize="10"
+                                                                   Foreground="{DynamicResource PrimaryBrush}"
+                                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                        <ContentPresenter ContentSource="Content" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Arrow" Property="Text" Value="" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="HeaderBorder" Property="Background" Value="#0A000000" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                    <ContentPresenter x:Name="ContentSite" Grid.Row="1" Margin="18,4,0,0" />
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsExpanded" Value="False">
+                                    <Setter TargetName="ContentSite" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Window.DataContext>
@@ -309,35 +363,68 @@
                     </TabItem>
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
-                            <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                            <TextBlock Text="快捷设置虚拟码；执行时会检测虚拟码是否重复，重复则输出异常信息。"
-                                       FontSize="12" Foreground="{DynamicResource TextBrush}"
-                                       TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <TextBlock Text="快捷设置虚拟码；执行时会检测虚拟码是否重复，重复则输出异常信息。"
+                                           FontSize="12" Foreground="{DynamicResource TextBrush}"
+                                           TextWrapping="Wrap" Margin="4,4,0,4" />
+                            </Expander>
 
-                            <TextBlock Text="快捷操作" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 新增：添加空白映射行" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                                <TextBlock Text="• 删除：删除选中的行（支持 Ctrl 多选、Shift 范围选）" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                                <TextBlock Text="• 获取虚拟码：自动匹配 [工位x]虚拟码x 格式的全局变量" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                                <TextBlock Text="• 获取采图任务：收集设置采图任务节点的 id_ 前缀输出" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                                <TextBlock Text="• 获取寄存器：收集读取PLC寄存器节点的输出" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="快捷操作" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="• 新增：添加空白映射行" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="• 删除：删除选中的行（支持 Ctrl 多选、Shift 范围选）" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="• 获取虚拟码：自动匹配 [工位x]虚拟码x 格式的全局变量" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="• 获取采图任务：收集设置采图任务节点的 id_ 前缀输出" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="• 获取寄存器：收集读取PLC寄存器节点的输出" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="变量选择" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 点击蓝色按钮选择变量，点击红色按钮清除引用" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                                <TextBlock Text="• 已存在的变量不会重复添加" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="变量选择" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="• 点击蓝色按钮选择变量，点击红色按钮清除引用" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="• 已存在的变量不会重复添加" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="输出变量" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 虚拟码重复（布尔）：虚拟码无重复时为 True，有重复时为 False" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                                <TextBlock Text="• 输出文本（文本）：重复时显示异常信息，如「虚拟码1与虚拟码3重复」" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="输出变量" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="• 虚拟码重复（布尔）：虚拟码无重复时为 True，有重复时为 False" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="• 输出文本（文本）：重复时显示异常信息，如「虚拟码1与虚拟码3重复」" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                </StackPanel>
+                            </Expander>
+
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 虚拟码节点自动判断虚拟码是否不同" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </TabItem>
                 </TabControl>

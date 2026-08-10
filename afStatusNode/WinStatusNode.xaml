@@ -75,6 +75,60 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+            <Style x:Key="SectionExpander" TargetType="Expander">
+                <Setter Property="IsExpanded" Value="False" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0,0,0,0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Expander">
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                                    Padding="0,6,0,6">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <ToggleButton x:Name="HeaderSite" Grid.Row="0"
+                                                  Content="{TemplateBinding Header}"
+                                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                                  Background="Transparent" BorderThickness="0" Padding="0"
+                                                  HorizontalContentAlignment="Left" Focusable="False">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <Border x:Name="HeaderBorder" Background="Transparent" Padding="0,2,0,2">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="Arrow" Text="▸" FontSize="10"
+                                                                   Foreground="{DynamicResource PrimaryBrush}"
+                                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                        <ContentPresenter ContentSource="Content" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Arrow" Property="Text" Value="" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="HeaderBorder" Property="Background" Value="#0A000000" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                    <ContentPresenter x:Name="ContentSite" Grid.Row="1" Margin="18,4,0,0" />
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsExpanded" Value="False">
+                                    <Setter TargetName="ContentSite" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Window.DataContext>
@@ -137,37 +191,63 @@
                     </TabItem>
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
-                            <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                            <TextBlock Text="根据流程类型和节点次序，自动判断是否执行子节点。"
-                                       FontSize="12" Foreground="{DynamicResource TextBrush}"
-                                       TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <TextBlock Text="根据流程类型和节点次序，自动判断是否执行子节点。"
+                                           FontSize="12" Foreground="{DynamicResource TextBrush}"
+                                           TextWrapping="Wrap" Margin="4,4,0,4" />
+                            </Expander>
 
-                            <TextBlock Text="执行规则" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="节点执行时会读取全局变量 [工位xxx]状态 的值，根据以下规则判断是否执行子节点："
-                                           FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                
-                                <TextBlock Text="开始流程：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,2" />
-                                <TextBlock Text="• 第1个状态节点：状态值=1 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
-                                <TextBlock Text="• 第2个状态节点：状态值=2 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
-                                <TextBlock Text="• 第3个状态节点：状态值=0 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
-                                
-                                <TextBlock Text="结束流程：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,2" />
-                                <TextBlock Text="• 第1个状态节点：状态值=0 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
-                                <TextBlock Text="• 第2个状态节点：状态值=2 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
-                                <TextBlock Text="• 第3个状态节点：状态值=1 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
-                                
-                                <TextBlock Text="其他流程类型或超出3个的节点默认执行。" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="执行规则" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="节点执行时会读取全局变量 [工位xxx]状态 的值，根据以下规则判断是否执行子节点："
+                                               FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="开始流程：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,4,0,2" />
+                                    <TextBlock Text="• 第1个状态节点：状态值=1 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
+                                    <TextBlock Text="• 第2个状态节点：状态值=2 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
+                                    <TextBlock Text="• 第3个状态节点：状态值=0 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
+                                    <TextBlock Text="结束流程：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,2" />
+                                    <TextBlock Text="• 第1个状态节点：状态值=0 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
+                                    <TextBlock Text="• 第2个状态节点：状态值=2 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
+                                    <TextBlock Text="• 第3个状态节点：状态值=1 时执行" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="8,0,0,0" />
+                                    <TextBlock Text="其他流程类型或超出3个的节点默认执行。" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
 
-                            <TextBlock Text="子节点支持" FontSize="13" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,4" />
-                            <StackPanel Orientation="Vertical" Margin="4,0,0,0">
-                                <TextBlock Text="• 支持添加子节点，条件满足时按顺序执行" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                                <TextBlock Text="• 条件不满足时跳过子节点执行，节点状态为成功" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                            </StackPanel>
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="子节点支持" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="• 支持添加子节点，条件满足时按顺序执行" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="• 条件不满足时跳过子节点执行，节点状态为成功" FontSize="12" Foreground="{DynamicResource TextBrush}" />
+                                </StackPanel>
+                            </Expander>
+
+                            <Expander Style="{StaticResource SectionExpander}">
+                                <Expander.Header>
+                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Expander.Header>
+                                <StackPanel Orientation="Vertical" Margin="4,4,0,4">
+                                    <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 节点启用" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
+                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </TabItem>
                 </TabControl>

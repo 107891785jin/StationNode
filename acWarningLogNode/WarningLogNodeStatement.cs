@@ -5,6 +5,7 @@ using Samsun.SGamma.FlowTools.LogElementNode.Models;
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread;
 using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.Common;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -22,10 +23,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private WarningLogNode AlgElementNode { get; set; }
         private CancellationTokenSource cancellation = new CancellationTokenSource();
         private StringBuilder outputMessage = new StringBuilder();
+        private string taskTreeName = "默认流程";
 
         public WarningLogNodeStatement(WarningLogNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
+            var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            BoTree<AElementNode> taskTree = workflowDesigner.GetTaskTree(ElementNode);
+            taskTreeName = taskTree?.Data?.Name ?? string.Empty;
         }
 
         public override EnumValidationStatus Validate()
@@ -107,10 +112,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             try
             {
-                var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                dynamic taskTree = workflowDesigner.GetTaskTree(ElementNode);
-                string taskTreeName = taskTree?.Data?.Name ?? string.Empty;
-
                 string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
 
                 return (stationName, taskTreeName);
