@@ -62,7 +62,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Views
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
-                VM.WindowTitle = $"[工位] 设置流程状态节点 {NodeVersionInfo.NodeVersion}";
+                VM.WindowTitle = $"[工位] 流程状态设置节点 {NodeVersionInfo.NodeVersion}";
                 VM.StatusDescription = "根据流程类型自动设置状态：开始流程=1，结束流程依次=2/0，其他流程=0";
             }
         }

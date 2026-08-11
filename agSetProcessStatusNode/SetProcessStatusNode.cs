@@ -19,7 +19,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
 
         public SetProcessStatusNode()
         {
-            DefaultName = "设置流程状态节点".ToLanguage();
+            DefaultName = "流程状态设置节点".ToLanguage();
             NodeType = StrNodeType;
             this.Name = DefaultName;
             Inputs = new WinSetProcessStatusNodeVM();
