@@ -1,0 +1,104 @@
+﻿using HandyControl.Tools;
+using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Helpers;
+using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Models;
+using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.SDK;
+using Samsun.SGamma.SDK.Extensions;
+using System.Windows;
+using System.Windows.Input;
+
+namespace Samsun.SGamma.StationNode.Views
+{
+    public partial class WinDebugNode : Window, IElementPropertyPanel
+    {
+        private WinDebugNodeVM VM { get; set; }
+
+        public AElementNode ElementNode { get; set; }
+
+        public bool ShowProperty()
+        {
+            Owner = ElementExtension.MainWin;
+            return this.ShowDialogWithMask();
+        }
+
+        public WinDebugNode()
+        {
+            InitializeComponent();
+            Title = $"[工位] 调试节点 {NodeVersionInfo.NodeVersion}";
+            WindowTitleText.Text = Title;
+            VM = DataContext as WinDebugNodeVM;
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            Owner = null;
+            DataContext = null;
+            VM = null;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            if (ElementNode is DebugLogNode node)
+            {
+                VM.ToolName = node.Name;
+                VM.Label = node.Label;
+                node.Inputs ??= VM;
+                if (node.Inputs != null)
+                {
+                    VM.Textkey = node.Inputs?.Textkey;
+                    VM.Textstr = !string.IsNullOrEmpty(VM.Textkey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.Textkey) : string.Empty;
+                    VM.AsyncWrite = node.Inputs?.AsyncWrite ?? true;
+                }
+            }
+        }
+
+        private void OnDragWindow(object sender, MouseButtonEventArgs e)
+        {
+            DragMove();
+        }
+
+        private void BtnOpenLogDir_Click(object sender, RoutedEventArgs e)
+        {
+            LogElementNodeHelper.OpenLogDirectory();
+        }
+
+        private void BtnConfirm_Click(object sender, RoutedEventArgs e)
+        {
+            if (ElementNode is DebugLogNode node)
+            {
+                node.Inputs = new WinDebugNodeVM(VM);
+                node.Name = node.Inputs.ToolName;
+                node.Label = VM.Label;
+            }
+            Close();
+        }
+
+        private void BtnSelectTextContent_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string name = string.Empty;
+                string key = string.Empty;
+                if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
+                {
+                    VM.Textstr = name;
+                    VM.Textkey = key;
+                }
+                else
+                {
+                    VM.Textstr = string.Empty;
+                    VM.Textkey = string.Empty;
+                }
+            }
+            catch
+            {
+                VM.Textstr = string.Empty;
+                VM.Textkey = string.Empty;
+            }
+        }
+    }
+}

@@ -1,6 +1,6 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
+namespace Samsun.SGamma.StationNode.BackgroundThread
 {
     /// <summary>
     /// 日志写入任务抽象基类

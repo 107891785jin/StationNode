@@ -45,22 +45,41 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <!-- 检测日志图标：菱形 + 内部时钟指针，浅蓝背景 -->
-    <Geometry x:Key="Geometry_DetectionLog">M12 2 L22 12 L12 22 L2 12 Z M12 7 V12 L15 14</Geometry>
+    <!-- 检测日志图标：三个由空逐渐变实的圆，圆角矩形外框，表示阶段渐进 -->
     <DrawingImage x:Key="Image_DetectionLog">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Geometry="M12 2 L22 12 L12 22 L2 12 Z">
+                <!-- 圆角矩形外框（浅蓝背景） -->
+                <GeometryDrawing Geometry="M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z">
                     <GeometryDrawing.Brush>
                         <SolidColorBrush Color="#90CAF9" />
                     </GeometryDrawing.Brush>
                     <GeometryDrawing.Pen>
-                        <Pen Brush="Black" Thickness="1.6" />
+                        <Pen Brush="Black" Thickness="1.6" LineJoin="Round" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
-                <GeometryDrawing Geometry="M12 7 V12 L15 14">
+                <!-- 圆1：空心（半径2.5） -->
+                <GeometryDrawing Geometry="M6 9.5 A2.5 2.5 0 1 0 6 14.5 A2.5 2.5 0 1 0 6 9.5 Z">
                     <GeometryDrawing.Pen>
-                        <Pen Brush="Black" Thickness="1.6" />
+                        <Pen Brush="Black" Thickness="1.4" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 圆2：半实（深蓝填充） -->
+                <GeometryDrawing Geometry="M12 9.5 A2.5 2.5 0 1 0 12 14.5 A2.5 2.5 0 1 0 12 9.5 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#42A5F5" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.4" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 圆3：实心（黑色填充） -->
+                <GeometryDrawing Geometry="M18 9.5 A2.5 2.5 0 1 0 18 14.5 A2.5 2.5 0 1 0 18 9.5 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="Black" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.4" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
@@ -116,7 +135,77 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <!-- 全局变量设置图标：齿轮 + 内部变量符号 -->
+    <!-- 采集日志图标：时钟 + 向下箭头，浅蓝背景 -->
+    <DrawingImage x:Key="Image_CollectionLog">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M12 8 A6 6 0 1 0 12 20 A6 6 0 1 0 12 8">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#90CAF9" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12 3 L12 8 M8 6 L12 8 L16 6">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#1BA1E2" Thickness="1.8" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M12 10 V14 L15 16">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 调试日志图标：简洁虫子样式，浅青背景圆 -->
+    <DrawingImage x:Key="Image_DebugLog">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <!-- 浅青背景圆 -->
+                <GeometryDrawing Geometry="M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#80CBC4" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 虫子身体（椭圆） -->
+                <GeometryDrawing Geometry="M9 9 H15 V14 C15 16 9 16 9 14 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="White" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 触角 -->
+                <GeometryDrawing Geometry="M10 9 L8.5 6 M14 9 L15.5 6">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 腿（左右各2条） -->
+                <GeometryDrawing Geometry="M9 11 L7 11 M9 13 L7 13 M15 11 L17 11 M15 13 L17 13">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 中线 -->
+                <GeometryDrawing Geometry="M12 9 V16">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 全局变量设置图标：齿轮 + 内部变量符号，浅蓝灰背景 -->
     <Geometry x:Key="Geometry_GlobalVariableSetup">
 M12 2 L13.5 4.5 L16.5 3.8 L17.5 6.5 L20.5 7.2 L19.8 10.2 L22 11.5 L22 12.5 L19.8 13.8 L20.5 16.8 L17.5 17.5 L16.5 20.2 L13.5 19.5 L12 22 L10.5 19.5 L7.5 20.2 L6.5 17.5 L3.5 16.8 L4.2 13.8 L2 12.5 L2 11.5 L4.2 10.2 L3.5 7.2 L6.5 6.5 L7.5 3.8 L10.5 4.5 Z
     M9 9 H15 V15 H9 Z
@@ -127,7 +216,26 @@ M12 2 L13.5 4.5 L16.5 3.8 L17.5 6.5 L20.5 7.2 L19.8 10.2 L22 11.5 L22 12.5 L19.8
     <DrawingImage x:Key="Image_GlobalVariableSetup">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Geometry="{StaticResource Geometry_GlobalVariableSetup}">
+                <!-- 齿轮外形：浅蓝灰背景填充 -->
+                <GeometryDrawing Geometry="M12 2 L13.5 4.5 L16.5 3.8 L17.5 6.5 L20.5 7.2 L19.8 10.2 L22 11.5 L22 12.5 L19.8 13.8 L20.5 16.8 L17.5 17.5 L16.5 20.2 L13.5 19.5 L12 22 L10.5 19.5 L7.5 20.2 L6.5 17.5 L3.5 16.8 L4.2 13.8 L2 12.5 L2 11.5 L4.2 10.2 L3.5 7.2 L6.5 6.5 L7.5 3.8 L10.5 4.5 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#B0BEC5" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.2" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 内部方块：白色填充 -->
+                <GeometryDrawing Geometry="M9 9 H15 V15 H9 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="White" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.2" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 内部十字线 -->
+                <GeometryDrawing Geometry="M12 8 V16 M8 12 H16">
                     <GeometryDrawing.Pen>
                         <Pen Brush="Black" Thickness="1.2" />
                     </GeometryDrawing.Pen>
@@ -136,23 +244,33 @@ M12 2 L13.5 4.5 L16.5 3.8 L17.5 6.5 L20.5 7.2 L19.8 10.2 L22 11.5 L22 12.5 L19.8
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <!-- 虚拟码设置图标：文档 + 代码花括号 + 变量行 -->
+    <!-- 虚拟码设置图标：一维码样式，圆角矩形 + 不同宽度竖条 + 底部数字行，浅橙背景 -->
     <Geometry x:Key="Geometry_VirtualCodeSet">
-        M4 3 H20 C20.552 3 21 3.448 21 4 V20 C21 20.552 20.552 21 20 21 H4 C3.448 21 3 20.552 3 20 V4 C3 3.448 3.448 3 4 3 Z
-        M3 7 H21
-        M8 10 C7 10.5 7 11.5 8 12 C7 12.5 7 13.5 8 14
-        M16 10 C17 10.5 17 11.5 16 12 C17 12.5 17 13.5 16 14
-        M10 10.5 H14
-        M10 12 H15
-        M10 13.5 H13
+        M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z
     </Geometry>
 
     <DrawingImage x:Key="Image_VirtualCodeSet">
         <DrawingImage.Drawing>
             <DrawingGroup>
+                <!-- 圆角矩形背景 -->
                 <GeometryDrawing Geometry="{StaticResource Geometry_VirtualCodeSet}">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#FFCC80" />
+                    </GeometryDrawing.Brush>
                     <GeometryDrawing.Pen>
-                        <Pen Brush="Black" Thickness="1.2" LineJoin="Round" StartLineCap="Round" EndLineCap="Round" />
+                        <Pen Brush="Black" Thickness="1.4" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 条形码竖条（不同宽度模拟一维码） -->
+                <GeometryDrawing Geometry="M5 7 H6 V14 H5 Z M7 7 H8.5 V14 H7 Z M10 7 H10.8 V14 H10 Z M12 7 H14 V14 H12 Z M15 7 H15.8 V14 H15 Z M17 7 H19 V14 H17 Z M19.5 7 H20.3 V14 H19.5 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="Black" />
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                <!-- 底部数字行 -->
+                <GeometryDrawing Geometry="M6 16.5 H18">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.2" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
@@ -177,30 +295,38 @@ M12 2 L13.5 4.5 L16.5 3.8 L17.5 6.5 L20.5 7.2 L19.8 10.2 L22 11.5 L22 12.5 L19.8
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <!-- 重置虚拟码图标：圆弧不变，箭头改为朝下 -->
+    <!-- 重置虚拟码图标：一维码样式 + 循环箭头，浅橙背景 -->
     <Geometry x:Key="Geometry_ResetVirtualCode">
-        M4 12 A8 8 0 1 1 12 4
-        M12 4 L10 2
-        M12 4 L14 2
+        M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z
     </Geometry>
 
     <DrawingImage x:Key="Image_ResetVirtualCode">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Geometry="M4 12 A8 8 0 1 1 12 4">
+                <!-- 圆角矩形背景 -->
+                <GeometryDrawing Geometry="{StaticResource Geometry_ResetVirtualCode}">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#FFCC80" />
+                    </GeometryDrawing.Brush>
                     <GeometryDrawing.Pen>
-                        <Pen Brush="Black" 
-                         Thickness="1.5"
-                         StartLineCap="Round"
-                         EndLineCap="Round" />
+                        <Pen Brush="Black" Thickness="1.4" LineJoin="Round" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
-                <GeometryDrawing Geometry="M12 4 L10 2 M12 4 L14 2">
+                <!-- 条形码竖条（上半部分，不同宽度模拟一维码） -->
+                <GeometryDrawing Geometry="M5 7 H6 V12 H5 Z M7 7 H8.5 V12 H7 Z M10 7 H10.8 V12 H10 Z M12 7 H14 V12 H12 Z M15 7 H15.8 V12 H15 Z M17 7 H19 V12 H17 Z M19.5 7 H20.3 V12 H19.5 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="Black" />
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                <!-- 底部循环箭头（表示重置） -->
+                <GeometryDrawing Geometry="M8 16 A3 3 0 1 1 14 16">
                     <GeometryDrawing.Pen>
-                        <Pen Brush="Black" 
-                         Thickness="1.5"
-                         StartLineCap="Round"
-                         EndLineCap="Round" />
+                        <Pen Brush="Black" Thickness="1.4" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M14 16 L12.5 14.5 M14 16 L15.5 14.5">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.4" StartLineCap="Round" EndLineCap="Round" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
@@ -261,6 +387,93 @@ M12 2 L13.5 4.5 L16.5 3.8 L17.5 6.5 L20.5 7.2 L19.8 10.2 L22 11.5 L22 12.5 L19.8
                 <GeometryDrawing Geometry="M9 9 C9 7 15 7 15 10 C15 13 9 15 9 17 H15">
                     <GeometryDrawing.Pen>
                         <Pen Brush="Black" Thickness="1.5" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 发送汇总队列图标：向右箭头入队列，浅粉背景 -->
+    <DrawingImage x:Key="Image_SendSummaryQueue">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <!-- 浅粉背景圆角矩形 -->
+                <GeometryDrawing Geometry="M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#F48FB1" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 队列左侧竖线（队列入口） -->
+                <GeometryDrawing Geometry="M6 8 V16">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 向右箭头 -->
+                <GeometryDrawing Geometry="M9 12 H17 M14 9 L17 12 L14 15">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 复位流程图标：循环箭头（顺时针），浅黄背景 -->
+    <DrawingImage x:Key="Image_ResetProcess">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <!-- 圆角矩形背景 -->
+                <GeometryDrawing Geometry="M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#FFE082" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.4" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 循环箭头弧线（顺时针3/4圆，从顶部到左侧） -->
+                <GeometryDrawing Geometry="M12 6 A6 6 0 1 1 6 12">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 箭头头部（在弧线终点，指向上方表示顺时针方向） -->
+                <GeometryDrawing Geometry="M6 12 L4 15 M6 12 L8 15">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 接收汇总队列图标：从队列向左箭头出队，浅粉背景 -->
+    <DrawingImage x:Key="Image_ReceiveSummaryQueue">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <!-- 浅粉背景圆角矩形 -->
+                <GeometryDrawing Geometry="M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#F48FB1" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 队列右侧竖线（队列出口） -->
+                <GeometryDrawing Geometry="M18 8 V16">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.5" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 向左箭头 -->
+                <GeometryDrawing Geometry="M15 12 H7 M10 9 L7 12 L10 15">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>

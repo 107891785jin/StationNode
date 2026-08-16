@@ -1,10 +1,10 @@
-using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
+﻿using Samsun.SGamma.StationNode.BackgroundThread.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
+namespace Samsun.SGamma.StationNode.BackgroundThread
 {
     /// <summary>
     /// 时间日志生成器：从缓存的流程日志条目中提取各阶段时间点，计算时间差并生成时间日志内容
@@ -12,19 +12,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
     /// </summary>
     public class TimeLogGenerator
     {
-        #region 缓存条目
-
-        /// <summary>
-        /// 缓存的流程日志条目（时间 + 内容）
-        /// </summary>
-        public class CachedLogEntry
-        {
-            public DateTime Time { get; set; }
-            public string Content { get; set; } = string.Empty;
-        }
-
-        #endregion
-
         #region 生成入口
 
         /// <summary>
@@ -320,40 +307,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
         private static string FormatIntervalValue(double? intervalMs)
         {
             return intervalMs.HasValue ? $"{intervalMs.Value:F0}毫秒" : "N/A";
-        }
-
-        #endregion
-
-        #region 时间点集合
-
-        /// <summary>
-        /// 流程各阶段时间点集合
-        /// </summary>
-        private class TimePointCollection
-        {
-            public DateTime? StartTime { get; set; }
-            public DateTime? ReceiveStartSignalTime { get; set; }
-            public DateTime? ResetStartSignalTime { get; set; }
-            public DateTime? ReceiveEndSignalTime { get; set; }
-            public DateTime? ResetEndSignalTime { get; set; }
-            public DateTime? SummaryStartTime { get; set; }
-            public DateTime? SummaryEndTime { get; set; }
-            public DateTime? MesStartTime { get; set; }
-            public DateTime? MesEndTime { get; set; }
-            public DateTime? GradeStartTime { get; set; }
-            public DateTime? GradeEndTime { get; set; }
-            public DateTime? OutputStartTime { get; set; }
-            public DateTime? OutputEndTime { get; set; }
-            public DateTime? End { get; set; }
-            public DateTime? TriggerStartTime { get; set; }
-            public DateTime? TriggerEndTime { get; set; }
-            public DateTime? MeasureEndTime { get; set; }
-            public DateTime? ResultEndTime { get; set; }
-
-            public Dictionary<string, DateTime> CameraTriggerStart { get; } = [];
-            public Dictionary<string, DateTime> CameraTriggerEnd { get; } = [];
-            public Dictionary<string, DateTime> CameraAlgorithmEnd { get; } = [];
-            public Dictionary<string, DateTime> CameraResultEnd { get; } = [];
         }
 
         #endregion

@@ -1,7 +1,7 @@
-using System;
+﻿using System;
 using System.Windows;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
+namespace Samsun.SGamma.StationNode.Helpers
 {
     /// <summary>
     /// 图标资源加载帮助类，统一管理 Icons.xaml 资源字典的加载，避免各工厂类重复加载

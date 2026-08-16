@@ -1,8 +1,8 @@
-using Samsun.SGamma.Language;
+﻿using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System.Collections.Generic;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Models
+namespace Samsun.SGamma.StationNode.Models
 {
     /// <summary>
     /// 状态节点定义

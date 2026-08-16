@@ -1,9 +1,9 @@
-using Samsun.SGamma.Common.UI.Extensions;
+﻿using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Log;
 using System;
 using System.Runtime.CompilerServices;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
+namespace Samsun.SGamma.StationNode.BackgroundThread
 {
     /// <summary>
     /// 后台线程日志辅助类，封装 SGammaLog 调用

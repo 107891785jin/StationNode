@@ -1,13 +1,15 @@
-using Samsun.SGamma.Language;
+﻿using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
-using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
+using Samsun.SGamma.StationNode.ViewModels;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Models
+namespace Samsun.SGamma.StationNode.Models
 {
     /// <summary>
-    /// 检测日志节点定义
+    /// 检测日志节点定义（范围节点）
+    /// 记录节点开始执行时间作为阶段开始，结束执行时间作为阶段结束
+    /// 参考状态判断节点，支持子节点
     /// </summary>
-    public class DetectionLogNode : AElementNode
+    public class DetectionLogNode : AElementNode, IScopeElement
     {
         /// <summary>节点类型标识</summary>
         public const string StrNodeType = "DetectionLogNode";
@@ -17,9 +19,10 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
 
         public DetectionLogNode()
         {
-            DefaultName = "检测节点".ToLanguage();
+            DefaultName = "算法阶段".ToLanguage();
             NodeType = StrNodeType;
             this.Name = DefaultName;
+            CanHasChildren = true;
             Inputs = new WinDetectionNodeVM();
 
             OutputDefines = new VariableDefine[]
@@ -27,6 +30,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
                 new VariableDefine("执行状态", EnumVariableType.Boolean),
                 new VariableDefine("输出文本", EnumVariableType.Text)
             };
+        }
+
+        public override List<string> GetRelateElementIds()
+        {
+            return new List<string>();
         }
     }
 }

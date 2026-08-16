@@ -1,4 +1,4 @@
-using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
+﻿using Samsun.SGamma.StationNode.BackgroundThread.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
+namespace Samsun.SGamma.StationNode.BackgroundThread
 {
     /// <summary>
     /// 日志文件写入辅助工具：文件分片、格式化、内容规范化、文件名清理

@@ -1,16 +1,16 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
-using Samsun.SGamma.FlowTools.LogElementNode.Models;
-using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
-using Samsun.SGamma.FlowTools.LogElementNode.Views;
+using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Models;
+using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.StationNode.Views;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Core
+namespace Samsun.SGamma.StationNode.Core
 {
     /// <summary>
     /// 检测日志节点工厂，通过 IElementFactoryInterface 约定式自动发现注册
@@ -41,7 +41,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             if (IsElementNode(elementNode))
             {
-                return new DetectionLogNodeStatement((DetectionLogNode)elementNode);
+                return new DetectionLogNodeScope(elementNode);
             }
             else
             {

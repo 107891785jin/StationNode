@@ -1,10 +1,10 @@
-using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
+﻿using Samsun.SGamma.StationNode.BackgroundThread.Models;
 using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
+namespace Samsun.SGamma.StationNode.BackgroundThread
 {
     /// <summary>
     /// 文本日志写入任务：按工位/日志类型/小时分文件写入，支持自动分片和公共模式
@@ -71,15 +71,29 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 }
                 else if (safeLogType == "耗时日志")
                 {
-                    // 耗时日志：文件 [耗时] 分类名 HH时.txt，直接放在小时目录下
-                    var safeCategory = LogFileHelper.SanitizeFileNamePart((_request.DetectionName ?? "默认分类").Trim());
-                    var fileName = $"[耗时] {safeCategory} {hourTime:HH}时.txt";
+                    // 耗时日志：文件 {耗时} [流程名] 日志 HH时.txt，直接放在小时目录下
+                    var safeFlowName = LogFileHelper.SanitizeFileNamePart((_request.DetectionName ?? "默认流程").Trim());
+                    var fileName = $"{{耗时}} [{safeFlowName}] 日志 {hourTime:HH}时.txt";
                     var baseFilePath = Path.Combine(hourDirectory, fileName);
                     var currentFile = LogFileHelper.GetCurrentFilePath(baseFilePath);
 
                     LogFileHelper.AppendEntriesToFile(currentFile, sortedEntries);
 
                     BackgroundThreadLog.Info($"[TextLogWriter] 耗时日志写入完成: 文件={currentFile}, " +
+                        $"写入行数={sortedEntries.Count}, " +
+                        $"时间范围={sortedEntries.First().Time:yyyy-MM-dd HH:mm:ss.fff} ~ {sortedEntries.Last().Time:yyyy-MM-dd HH:mm:ss.fff}");
+                }
+                else if (safeLogType == "调试日志")
+                {
+                    // 调试日志：文件 {调试} [流程名] 日志 HH时.txt，直接放在小时目录下
+                    var safeFlowName = LogFileHelper.SanitizeFileNamePart((_request.DetectionName ?? "默认流程").Trim());
+                    var fileName = $"{{调试}} [{safeFlowName}] 日志 {hourTime:HH}时.txt";
+                    var baseFilePath = Path.Combine(hourDirectory, fileName);
+                    var currentFile = LogFileHelper.GetCurrentFilePath(baseFilePath);
+
+                    LogFileHelper.AppendEntriesToFile(currentFile, sortedEntries);
+
+                    BackgroundThreadLog.Info($"[TextLogWriter] 调试日志写入完成: 文件={currentFile}, " +
                         $"写入行数={sortedEntries.Count}, " +
                         $"时间范围={sortedEntries.First().Time:yyyy-MM-dd HH:mm:ss.fff} ~ {sortedEntries.Last().Time:yyyy-MM-dd HH:mm:ss.fff}");
                 }

@@ -1,11 +1,11 @@
-using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.Input;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.FlowTools.Base;
-using Samsun.SGamma.FlowTools.LogElementNode.Views;
+using Samsun.SGamma.StationNode.Views;
 using System.Windows;
 using System.Windows.Input;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
+namespace Samsun.SGamma.StationNode.ViewModels
 {
     /// <summary>
     /// 状态节点视图模型

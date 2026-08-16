@@ -1,7 +1,7 @@
-using Samsun.SGamma.FlowTools.LogElementNode.Models;
+﻿using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.SDK;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
+namespace Samsun.SGamma.StationNode.BackgroundThread
 {
     /// <summary>
     /// 日志后台线程启动入口，实现 IStartup 接口
@@ -32,6 +32,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
                 ParamModel.ProcessLogEnabled = config.ReadConfig("日志参数", "流程日志启用", true);
                 ParamModel.DetectionLogEnabled = config.ReadConfig("日志参数", "检测日志启用", true);
                 ParamModel.TimingLogEnabled = config.ReadConfig("日志参数", "耗时日志启用", true);
+                ParamModel.TimingThresholdMs = config.ReadConfig("日志参数", "耗时打印阈值(ms)", -1);
+                ParamModel.TimingStatisticsInterval = config.ReadConfig("日志参数", "耗时统计间隔(次)", 100);
+                ParamModel.DebugLogEnabled = config.ReadConfig("日志参数", "调试日志启用", true);
             }
 
             IWorkflowDesigner workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
@@ -66,6 +69,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread
             config.WriteConfig("日志参数", "流程日志启用", ParamModel.ProcessLogEnabled);
             config.WriteConfig("日志参数", "检测日志启用", ParamModel.DetectionLogEnabled);
             config.WriteConfig("日志参数", "耗时日志启用", ParamModel.TimingLogEnabled);
+            config.WriteConfig("日志参数", "耗时打印阈值(ms)", ParamModel.TimingThresholdMs);
+            config.WriteConfig("日志参数", "耗时统计间隔(次)", ParamModel.TimingStatisticsInterval);
+            config.WriteConfig("日志参数", "调试日志启用", ParamModel.DebugLogEnabled);
         }
 
         public void Start()

@@ -1,11 +1,11 @@
-using Samsun.SGamma.Common;
+﻿using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread;
-using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
-using Samsun.SGamma.FlowTools.LogElementNode.Extensions;
-using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
-using Samsun.SGamma.FlowTools.LogElementNode.Models;
+using Samsun.SGamma.StationNode.BackgroundThread;
+using Samsun.SGamma.StationNode.BackgroundThread.Models;
+using Samsun.SGamma.StationNode.Extensions;
+using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.SDK;
 using System.Collections.Generic;
 using System.Data;
@@ -13,7 +13,7 @@ using System.Linq;
 using System.Text;
 using System.Windows;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Core
+namespace Samsun.SGamma.StationNode.Core
 {
     /// <summary>
     /// 流程日志节点执行语句，负责流程日志的生成与写入。
@@ -22,7 +22,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
     internal class ProcessLogNodeStatement : BaseStatement
     {
         private ProcessLogNode AlgElementNode { get; set; }
-        private CancellationTokenSource cancellation = new CancellationTokenSource();
         private StringBuilder outputMessage = new StringBuilder();
         private int triggeredState;
         private bool _continuousExceptionAlarm;
@@ -163,6 +162,13 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 // 3. 处理流程特定逻辑（设置触发状态、追加多触发/漏触发信息）
                 ProcessFlowSpecificLogic(context, variableScope, _cachedTaskTree);
 
+                // 3.1 收到开始信号时重置该工位所有检测的触发计数
+                //     使下次采集节点执行时视为首次触发，自动写入Start行
+                if (context.ProcessType == ProcessType.Start && context.CurrentIndex == 1)
+                {
+                    LogWriteManager.Instance.ResetTriggerState(context.StationName ?? "默认工位");
+                }
+
                 // 4. 构建日志内容与时间
                 var logContent = BuildLogContent(context, config);
                 var logTime = DetermineLogTime(context);
@@ -222,27 +228,6 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         #endregion
 
         #region 流程上下文
-
-        /// <summary>
-        /// 流程上下文，封装流程执行过程中解析出的共享信息
-        /// </summary>
-        private class ProcessContext
-        {
-            /// <summary>工位名称</summary>
-            public string StationName { get; set; }
-
-            /// <summary>相机信息（如 "相机1"），仅检测流程有值</summary>
-            public string CameraInfo { get; set; }
-
-            /// <summary>流程类型</summary>
-            public ProcessType ProcessType { get; set; }
-
-            /// <summary>当前节点在同类型节点中的次序索引</summary>
-            public int CurrentIndex { get; set; }
-
-            /// <summary>任务树名称</summary>
-            public string TaskTreeName { get; set; }
-        }
 
         /// <summary>
         /// 前序遍历任务树，统计同类型节点数量并确定当前节点的次序索引
@@ -379,9 +364,9 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     var outputs = r.GetOutputs();
                     var name = r.Name;
 
-                    var cancelNum = (variableScope.WaitVariable(cancellation, outputs[1], 1) as SwNumberVariableValue)?.Result ?? -9999; // 取消拍照数量
-                    var cacheNum = (variableScope.WaitVariable(cancellation, outputs[2], 1) as SwNumberVariableValue)?.Result ?? -9999;  // 相机缓存数量
-                    var imageStatus = (variableScope.WaitVariable(cancellation, outputs[3], 1) as SwNumberVariableValue)?.Result ?? -9999; // 触发状态 1正常 2多触发 3漏触发
+                    var cancelNum = (variableScope.WaitVariable(Cancellation, outputs[1], 1) as SwNumberVariableValue)?.Result ?? -9999; // 取消拍照数量
+                    var cacheNum = (variableScope.WaitVariable(Cancellation, outputs[2], 1) as SwNumberVariableValue)?.Result ?? -9999;  // 相机缓存数量
+                    var imageStatus = (variableScope.WaitVariable(Cancellation, outputs[3], 1) as SwNumberVariableValue)?.Result ?? -9999; // 触发状态 1正常 2多触发 3漏触发
 
                     // 只要有一个不是1（正常），就标记为异常状态
                     if ((int)imageStatus != 1)

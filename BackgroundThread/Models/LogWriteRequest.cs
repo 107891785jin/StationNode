@@ -1,7 +1,7 @@
-using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
+﻿using Samsun.SGamma.StationNode.Helpers;
 using System.Collections.Generic;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
+namespace Samsun.SGamma.StationNode.BackgroundThread.Models
 {
     /// <summary>
     /// 文本日志写入请求
@@ -32,26 +32,5 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
         /// 日志行集合
         /// </summary>
         public IList<LogEntry> Entries { get; set; } = new List<LogEntry>();
-    }
-
-    /// <summary>
-    /// 文本日志行
-    /// </summary>
-    public class LogEntry
-    {
-        /// <summary>
-        /// 时间点
-        /// </summary>
-        public DateTime TimeValue { get; set; }
-
-        /// <summary>
-        /// 日志内容
-        /// </summary>
-        public string Content { get; set; } = string.Empty;
-
-        /// <summary>
-        /// 是否跳过时间戳前缀（用于缩进的附属行，如保存配置信息）
-        /// </summary>
-        public bool SkipTimeStamp { get; set; }
     }
 }

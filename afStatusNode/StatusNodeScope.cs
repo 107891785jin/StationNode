@@ -2,19 +2,32 @@ using System;
 using System.Linq;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
-using Samsun.SGamma.FlowTools.LogElementNode.Models;
+using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.Common;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Core
+namespace Samsun.SGamma.StationNode.Core
 {
     /// <summary>
     /// 状态节点执行范围：根据流程类型和节点次序，读取全局变量状态值，满足条件时执行子节点
     /// </summary>
     public class StatusNodeScope : BaseScope
     {
+        private IWorkflowDesigner _workflowDesigner;
+        private IGlobalVariableManager _globalVariableManager;
+        private IVariableScope _variableScope;
+
+        /// <summary>缓存的工位名</summary>
+        private string _cachedStationName;
+        /// <summary>缓存的流程类型</summary>
+        private ProcessType? _cachedProcessType;
+        /// <summary>缓存的当前节点在同类型节点中的次序</summary>
+        private int _cachedCurrentIndex;
+        /// <summary>缓存的状态变量定义</summary>
+        private VariableDefine _cachedStatusVariable;
+
         public StatusNodeScope()
             : base()
         {
@@ -22,6 +35,40 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
 
         public StatusNodeScope(AElementNode elementNode) : base(elementNode)
         {
+            _workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            _globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+            _variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
+            ResolveCachedContext();
+        }
+
+        /// <summary>
+        /// 在构造时一次性解析任务树及所有派生信息（工位名、流程类型、节点次序、状态变量等），避免每次执行都重复获取
+        /// </summary>
+        private void ResolveCachedContext()
+        {
+            try
+            {
+                var taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
+                if (taskTree == null)
+                    return;
+
+                BoTree<AElementNode> taskTreeDynamic = taskTree;
+                string taskTreeName = taskTreeDynamic.Data.Name;
+
+                _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
+                _cachedCurrentIndex = CalculateCurrentIndex(taskTreeDynamic);
+
+                // 预查找状态变量
+                if (!string.IsNullOrWhiteSpace(_cachedStationName))
+                {
+                    _cachedStatusVariable = FindStatusVariable(_cachedStationName);
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Warning($"状态节点解析上下文失败: {ex.Message}");
+            }
         }
 
         public override object Clone()
@@ -49,42 +96,30 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         {
             try
             {
-                // 1. 解析流程上下文
-                var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var taskTree = workflowDesigner.GetTaskTree(ElementNode);
-                if (taskTree == null)
-                {
-                    this.SetResultNG("无法获取任务树".ToLanguage());
-                    return ExecutionResult.Error;
-                }
-
-                BoTree<AElementNode> taskTreeDynamic = taskTree;
-                string taskTreeName = taskTreeDynamic.Data.Name;
-
-                // 2. 提取工位名称
-                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                // 1. 使用构造时缓存的工位名
+                string stationName = _cachedStationName;
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
                     this.SetResultNG("无法提取工位名称".ToLanguage());
                     return ExecutionResult.Error;
                 }
 
-                // 3. 识别流程类型
-                var processType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
+                // 2. 使用构造时缓存的流程类型
+                var processType = _cachedProcessType;
                 if (processType == null)
                 {
                     this.SetResultNG("无法识别流程类型".ToLanguage());
                     return ExecutionResult.Error;
                 }
 
-                // 4. 计算当前节点在同类型节点中的次序
-                int currentIndex = CalculateCurrentIndex(taskTreeDynamic);
+                // 3. 使用构造时缓存的节点次序
+                int currentIndex = _cachedCurrentIndex;
 
-                // 5. 从全局变量读取 [工位xxx]状态 的值
-                double statusValue = ReadStationStatus(stationName);
+                // 4. 从缓存的状态变量读取值
+                double statusValue = ReadStationStatus();
                 LogHelper.Debug($"状态节点: 工位={stationName}, 流程类型={processType}, 次序={currentIndex}, 状态值={statusValue}");
 
-                // 6. 根据流程类型和次序判断是否应该执行
+                // 5. 根据流程类型和次序判断是否应该执行
                 double expectedStatus = GetExpectedStatus(processType.Value, currentIndex);
                 string nodeName = $"判断流程状态为{expectedStatus}";
                 if (expectedStatus != -1 && ElementNode.Name != nodeName)
@@ -100,7 +135,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     return ExecutionResult.Success;
                 }
 
-                // 7. 条件满足，执行子节点
+                // 6. 条件满足，执行子节点
                 LogHelper.Debug($"状态节点: 条件满足，开始执行子节点");
                 Assign(1, new SwBooleanVariableValue(true));
                 return ExecuteChildren();
@@ -139,23 +174,21 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         }
 
         /// <summary>
-        /// 从全局变量中读取 [工位xxx]状态 的值
+        /// 从全局变量中查找指定工位的状态变量（构造时一次性查找，避免每次执行重复遍历）
         /// </summary>
-        private double ReadStationStatus(string stationName)
+        private VariableDefine FindStatusVariable(string stationName)
         {
             try
             {
-                var globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var allGlobalVars = globalVariableManager.GlobalVariableDefines;
-                var variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
+                var allGlobalVars = _globalVariableManager?.GlobalVariableDefines;
+                if (allGlobalVars == null)
+                    return null;
 
-                // 查找 [工位xxx]状态 变量
                 foreach (var item in allGlobalVars)
                 {
                     if (string.IsNullOrWhiteSpace(item.Name))
                         continue;
 
-                    // 检查变量名是否包含 [工位xxx] 和 状态
                     var stationSegments = LogElementNodeHelper.GetStationSegments(item.Name);
                     if (!stationSegments.Any(s => s.Trim() == stationName.Trim()))
                         continue;
@@ -163,24 +196,45 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                     if (!item.Name.Contains("状态".ToLanguage()))
                         continue;
 
-                    // 找到匹配的变量，读取值
-                    var value = variableScope.WaitVariable(item);
-                    if (value != null)
-                    {
-                        var valueStr = value.ToString();
-                        if (double.TryParse(valueStr, out double statusValue))
-                        {
-                            return statusValue;
-                        }
-                    }
+                    return item;
                 }
-
-                LogHelper.Warning($"未找到工位 [{stationName}] 的状态变量");
-                return -1; // 未找到变量
             }
             catch (Exception ex)
             {
-                LogHelper.Error($"读取工位状态失败: {stationName}", ex);
+                LogHelper.Warning($"查找工位状态变量失败: {stationName}, {ex.Message}");
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 从缓存的状态变量中读取当前状态值
+        /// </summary>
+        private double ReadStationStatus()
+        {
+            try
+            {
+                if (_cachedStatusVariable == null)
+                {
+                    LogHelper.Warning($"未找到工位 [{_cachedStationName}] 的状态变量");
+                    return -1;
+                }
+
+                var value = _variableScope.WaitVariable(_cachedStatusVariable);
+                if (value != null)
+                {
+                    var valueStr = value.ToString();
+                    if (double.TryParse(valueStr, out double statusValue))
+                    {
+                        return statusValue;
+                    }
+                }
+
+                return -1;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error($"读取工位状态失败: {_cachedStationName}", ex);
                 return -1;
             }
         }

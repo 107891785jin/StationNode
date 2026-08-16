@@ -1,0 +1,49 @@
+﻿using Samsun.SGamma.Language;
+using Samsun.SGamma.SDK;
+using Samsun.SGamma.StationNode.ViewModels;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Samsun.SGamma.StationNode.Models
+{
+    /// <summary>
+    /// 设置全局变量节点定义
+    /// </summary>
+    public class VirtualCodeSetNode : AElementNode
+    {
+        /// <summary>节点类型标识</summary>
+        public const string StrNodeType = "VirtualCodeSetNode";
+
+        /// <summary>输入参数</summary>
+        public WinVirtualCodeSetNodeVM Inputs { get; set; }
+
+        public VirtualCodeSetNode()
+        {
+            DefaultName = "虚拟码设置节点".ToLanguage();
+            NodeType = StrNodeType;
+            this.Name = DefaultName;
+            Inputs = new WinVirtualCodeSetNodeVM();
+
+            OutputDefines = new VariableDefine[]
+            {
+                new VariableDefine("执行状态", EnumVariableType.Boolean),
+                new VariableDefine("虚拟码重复状态", EnumVariableType.Boolean),
+                new VariableDefine("输出文本", EnumVariableType.Text)
+            };
+        }
+
+        public override VariableDefine[] GetInputs()
+        {
+            List<VariableDefine> variableDefine = new List<VariableDefine>();
+            if (Inputs.Mappings.Count <= 0) return variableDefine.ToArray();
+            foreach (var item in Inputs.Mappings)
+            {
+                if (item.NodeOutputId == null)
+                    continue;
+                variableDefine.Add(new VariableDefine() { RefId = item.NodeOutputId, IsRef = true });
+            }
+            return variableDefine.ToArray();
+            //return [.. base.GetInputs(), .. Inputs.TaskItems.Select(r => r.Invd)];
+        }
+    }
+}

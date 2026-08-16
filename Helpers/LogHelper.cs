@@ -1,8 +1,8 @@
-using Samsun.SGamma.Log;
+﻿using Samsun.SGamma.Log;
 using System;
 using System.Runtime.CompilerServices;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
+namespace Samsun.SGamma.StationNode.Helpers
 {
     public static class LogHelper
     {

@@ -1,7 +1,7 @@
-using Samsun.SGamma.FlowTools.LogElementNode.Models;
+﻿using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.Language;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Extensions
+namespace Samsun.SGamma.StationNode.Extensions
 {
     public static class LogTemplateContentExtension
     {

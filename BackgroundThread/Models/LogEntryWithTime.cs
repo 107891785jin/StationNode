@@ -1,6 +1,6 @@
-using System;
+﻿using System;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models
+namespace Samsun.SGamma.StationNode.BackgroundThread.Models
 {
     /// <summary>
     /// 带时间戳的日志条目（内部使用，经过规范化后的条目）

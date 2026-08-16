@@ -1,7 +1,7 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Controls
+namespace Samsun.SGamma.StationNode.Controls
 {
     public class UniformTabPanel : Panel
     {

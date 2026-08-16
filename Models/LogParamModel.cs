@@ -1,4 +1,4 @@
-namespace Samsun.SGamma.FlowTools.LogElementNode.Models
+﻿namespace Samsun.SGamma.StationNode.Models
 {
     /// <summary>
     /// 日志参数模型，供节点执行时读取超时配置和开关
@@ -25,14 +25,11 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Models
         public bool DetectionLogEnabled { get; set; } = true;
         /// <summary>耗时日志打印开关</summary>
         public bool TimingLogEnabled { get; set; } = true;
-    }
-
-    /// <summary>
-    /// 工位节点版本信息（修改 NodeVersion 即可全局生效）
-    /// </summary>
-    public static class NodeVersionInfo
-    {
-        /// <summary>工位节点统一版本号</summary>
-        public const string NodeVersion = "V3.1.1";
+        /// <summary>耗时日志打印阈值（毫秒），大于此值才打印单次记录，-1代表全打印</summary>
+        public int TimingThresholdMs { get; set; } = -1;
+        /// <summary>耗时统计打印间隔（每隔多少次执行打印一次最小/最大/平均值）</summary>
+        public int TimingStatisticsInterval { get; set; } = 100;
+        /// <summary>调试日志打印开关</summary>
+        public bool DebugLogEnabled { get; set; } = true;
     }
 }

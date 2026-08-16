@@ -1,8 +1,8 @@
-using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
+﻿using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Models
+namespace Samsun.SGamma.StationNode.Models
 {
     /// <summary>
     /// 设置流程状态节点（统一）：根据所处流程类型与次序自动确定目标状态值。

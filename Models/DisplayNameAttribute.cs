@@ -1,4 +1,4 @@
-namespace Samsun.SGamma.FlowTools.LogElementNode.Models
+﻿namespace Samsun.SGamma.StationNode.Models
 {
     public class DisplayNameAttribute : Attribute
     {

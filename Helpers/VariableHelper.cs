@@ -1,16 +1,41 @@
-using Samsun.SGamma.Common.UI.Helpers;
+﻿using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.Common;
 using Samsun.SGamma.SDK;
 using System;
 using System.Linq;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
+namespace Samsun.SGamma.StationNode.Helpers
 {
     /// <summary>
     /// 变量操作辅助类
     /// </summary>
     internal static class VariableHelper
     {
+        #region 服务缓存（只 Resolve 一次）
+
+        private static IVariableScope _variableScope;
+        private static IGlobalVariableManager _globalVariableManager;
+        private static ISystemVariableManager _systemVariableManager;
+        private static IWorkflowDesigner _workflowDesigner;
+
+        /// <summary>缓存的变量作用域（首次访问时 Resolve，之后复用）</summary>
+        private static IVariableScope VariableScope =>
+            _variableScope ??= ContainerBuilderHelper.Resolve<IVariableScope>();
+
+        /// <summary>缓存的全局变量管理器（首次访问时 Resolve，之后复用）</summary>
+        private static IGlobalVariableManager GlobalVariableManager =>
+            _globalVariableManager ??= ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+
+        /// <summary>缓存的系统变量管理器（首次访问时 Resolve，之后复用）</summary>
+        private static ISystemVariableManager SystemVariableManager =>
+            _systemVariableManager ??= ContainerBuilderHelper.Resolve<ISystemVariableManager>();
+
+        /// <summary>缓存的工作流设计器（首次访问时 Resolve，之后复用）</summary>
+        private static IWorkflowDesigner WorkflowDesigner =>
+            _workflowDesigner ??= ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+
+        #endregion
+
         /// <summary>
         /// 获取当前流程的工位名称
         /// </summary>
@@ -18,8 +43,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
         /// <returns>工位名称，失败返回null</returns>
         public static string GetCurrentStationName(AElementNode elementNode)
         {
-            var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-            var taskTree = workflowDesigner.GetTaskTree(elementNode);
+            var taskTree = WorkflowDesigner.GetTaskTree(elementNode);
             if (taskTree == null)
                 return null;
 
@@ -40,8 +64,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
             if (string.IsNullOrWhiteSpace(stationName))
                 return Array.Empty<VariableDefine>();
 
-            var globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-            var allGlobalVars = globalVariableManager.GlobalVariableDefines;
+            var allGlobalVars = GlobalVariableManager.GlobalVariableDefines;
 
             return allGlobalVars.Where(item =>
             {
@@ -66,26 +89,24 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
         /// <param name="variableType">变量类型</param>
         public static void SetGlobalVariableValue(string variableId, object value, EnumVariableType variableType)
         {
-            var variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
-
             switch (variableType)
             {
                 case EnumVariableType.Text:
-                    variableScope.AssignVariable(variableId, new SwTextVariableValue(value?.ToString() ?? ""));
+                    VariableScope.AssignVariable(variableId, new SwTextVariableValue(value?.ToString() ?? ""));
                     break;
                 case EnumVariableType.Number:
                     if (value is double d)
-                        variableScope.AssignVariable(variableId, new SwNumberVariableValue(d));
+                        VariableScope.AssignVariable(variableId, new SwNumberVariableValue(d));
                     else if (value is int i)
-                        variableScope.AssignVariable(variableId, new SwNumberVariableValue(i));
+                        VariableScope.AssignVariable(variableId, new SwNumberVariableValue(i));
                     else if (double.TryParse(value?.ToString(), out double parsed))
-                        variableScope.AssignVariable(variableId, new SwNumberVariableValue(parsed));
+                        VariableScope.AssignVariable(variableId, new SwNumberVariableValue(parsed));
                     break;
                 case EnumVariableType.Boolean:
                     if (value is bool b)
-                        variableScope.AssignVariable(variableId, new SwBooleanVariableValue(b));
+                        VariableScope.AssignVariable(variableId, new SwBooleanVariableValue(b));
                     else if (bool.TryParse(value?.ToString(), out bool parsed))
-                        variableScope.AssignVariable(variableId, new SwBooleanVariableValue(parsed));
+                        VariableScope.AssignVariable(variableId, new SwBooleanVariableValue(parsed));
                     break;
                 default:
                     throw new NotSupportedException($"不支持的变量类型: {variableType}");
@@ -133,33 +154,30 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 IVariableScope variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
 
                 // 1. 尝试全局变量
-                var globalVbManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-                var globalVb = globalVbManager.Get(key);
+                var globalVb = GlobalVariableManager.Get(key);
                 if (globalVb != null)
                 {
-                    var value = variableScope.WaitVariable(globalVb).ToString();
+                    var value = VariableScope.WaitVariable(globalVb).ToString();
                     return value ?? string.Empty;
                 }
 
                 // 2. 尝试系统变量
-                var systemVbManager = ContainerBuilderHelper.Resolve<ISystemVariableManager>();
-                var systemVb = systemVbManager.GetVariableDefineById(key);
+                var systemVb = SystemVariableManager.GetVariableDefineById(key);
                 if (systemVb != null)
                 {
-                    var value = variableScope.WaitVariable(systemVb).ToString();
+                    var value = VariableScope.WaitVariable(systemVb).ToString();
                     return value ?? string.Empty;
                 }
 
                 // 3. 尝试节点输出变量
-                var designer = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-                var elementNode = designer.GetVariableElementNode(key);
+                var elementNode = WorkflowDesigner.GetVariableElementNode(key);
                 if (elementNode != null)
                 {
                     var outputs = elementNode.GetOutputs();
                     var targetOutput = outputs?.FirstOrDefault(o => o.Id == key);
                     if (targetOutput != null)
                     {
-                        var textValue = (variableScope.WaitVariable(cancellation, targetOutput, 1) as SwTextVariableValue)?.Result;
+                        var textValue = (VariableScope.WaitVariable(cancellation, targetOutput, 1) as SwTextVariableValue)?.Result;
                         return textValue ?? string.Empty;
                     }
                 }

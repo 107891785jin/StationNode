@@ -1,6 +1,6 @@
-using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread;
-using Samsun.SGamma.FlowTools.LogElementNode.BackgroundThread.Models;
-using Samsun.SGamma.FlowTools.LogElementNode.Models;
+using Samsun.SGamma.StationNode.BackgroundThread;
+using Samsun.SGamma.StationNode.BackgroundThread.Models;
+using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Expressions;
@@ -11,7 +11,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
+namespace Samsun.SGamma.StationNode.Helpers
 {
     /// <summary>
     /// 日志元素节点辅助方法，提供流程命名解析、流程类型识别、模板序列获取等能力
@@ -98,7 +98,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
                 return null;
 
             var match = Regex.Match(source, @"<([^>]+)>");
-            return match.Success ? match.Groups[1].Value.Trim() : null;
+
+            return match.Success ? match.Groups[1].Value.Trim().Replace("采集", "检测") : null;
         }
 
         /// <summary>
@@ -153,6 +154,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Helpers
 
             if (lowerContent.Contains("开始".ToLanguage()))
                 return ProcessType.Start;
+            if (lowerContent.Contains("采集".ToLanguage()))
+                return ProcessType.Collection;
             if (lowerContent.Contains("检测".ToLanguage()))
                 return ProcessType.Detect;
             if (lowerContent.Contains("结束".ToLanguage()))

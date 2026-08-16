@@ -1,12 +1,12 @@
-using Samsun.SGamma.FlowTools.LogElementNode.Helpers;
-using Samsun.SGamma.FlowTools.LogElementNode.Models;
+using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.Common;
 using System;
 using System.Collections.Generic;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Core
+namespace Samsun.SGamma.StationNode.Core
 {
     /// <summary>
     /// 设置流程状态节点（统一）执行逻辑。
@@ -25,6 +25,8 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         private string _cachedStationName;
         private ProcessType? _cachedProcessType;
         private int _cachedCurrentIndex;
+        /// <summary>缓存的当前工位流程状态变量（非初始化流程时使用）</summary>
+        private VariableDefine _cachedStatusVariable;
 
         public SetProcessStatusNodeStatement(SetProcessStatusNode elementNode) : base(elementNode)
         {
@@ -35,7 +37,7 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
         }
 
         /// <summary>
-        /// 在构造时一次性解析任务树及所有派生信息（流程名、是否初始化流程、工位名、流程类型、节点次序等），避免每次执行都重复获取
+        /// 在构造时一次性解析任务树及所有派生信息（流程名、是否初始化流程、工位名、流程类型、节点次序、状态变量等），避免每次执行都重复获取
         /// </summary>
         private void ResolveCachedContext()
         {
@@ -51,6 +53,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 _cachedStationName = LogElementNodeHelper.GetStationSegments(_cachedTaskTreeName).FirstOrDefault();
                 _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(_cachedTaskTreeName);
                 _cachedCurrentIndex = CalculateCurrentIndex(taskTreeDynamic);
+
+                // 非初始化流程时预查找当前工位的状态变量
+                if (!_cachedIsInitFlow && !string.IsNullOrWhiteSpace(_cachedStationName))
+                {
+                    var statusVars = VariableHelper.FindGlobalVariables(_cachedStationName, "流程状态");
+                    if (statusVars.Length > 0)
+                        _cachedStatusVariable = statusVars[0];
+                }
             }
             catch (Exception ex)
             {
@@ -100,16 +110,14 @@ namespace Samsun.SGamma.FlowTools.LogElementNode.Core
                 if (AlgElementNode.Name != nodeName)
                     AlgElementNode.Name = nodeName;
 
-                // 5. 查找状态变量并赋值
-                var statusVars = VariableHelper.FindGlobalVariables(stationName, "流程状态");
-                if (statusVars.Length == 0)
+                // 5. 使用构造时缓存的状态变量并赋值
+                if (_cachedStatusVariable == null)
                 {
                     SetResultNG($"未找到工位[{stationName}]的状态变量");
                     return ExecutionResult.Error;
                 }
 
-                var varDef = statusVars[0];
-                VariableHelper.SetGlobalVariableValue(varDef.Id, targetStatus, varDef.VariableType);
+                VariableHelper.SetGlobalVariableValue(_cachedStatusVariable.Id, targetStatus, _cachedStatusVariable.VariableType);
 
                 LogHelper.Debug($"设置流程状态: 工位={stationName}, 流程={processType}, 次序={currentIndex}, 目标值={targetStatus}");
                 SetResultOK();

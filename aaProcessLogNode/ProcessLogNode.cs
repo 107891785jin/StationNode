@@ -1,8 +1,8 @@
-using Samsun.SGamma.Language;
+﻿using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
-using Samsun.SGamma.FlowTools.LogElementNode.ViewModels;
+using Samsun.SGamma.StationNode.ViewModels;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.Models
+namespace Samsun.SGamma.StationNode.Models
 {
     /// <summary>
     /// 流程日志节点定义

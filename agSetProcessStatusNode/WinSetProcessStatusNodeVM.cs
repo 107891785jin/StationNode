@@ -1,6 +1,6 @@
-using Samsun.SGamma.FlowTools.Base;
+﻿using Samsun.SGamma.FlowTools.Base;
 
-namespace Samsun.SGamma.FlowTools.LogElementNode.ViewModels
+namespace Samsun.SGamma.StationNode.ViewModels
 {
     /// <summary>
     /// 设置流程状态节点视图模型
