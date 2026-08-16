@@ -27,10 +27,5 @@ namespace Samsun.SGamma.StationNode.Models
                 new VariableDefine("判断值".ToLanguage(), EnumVariableType.Boolean)
             };
         }
-
-        public override List<string> GetRelateElementIds()
-        {
-            return new List<string>();
-        }
     }
 }

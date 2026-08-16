@@ -1,6 +1,8 @@
 using Samsun.SGamma.Common;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.StationNode.BackgroundThread;
+using Samsun.SGamma.StationNode.BackgroundThread.Models;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using System;
@@ -77,6 +79,9 @@ namespace Samsun.SGamma.StationNode.Core
                         if (tasknameandid.Item1 == trimmedName)
                         {
                             _runner.SkipOnce(tasknameandid.Item2, "漏触发或多触发");
+
+                            SubmitLogWrite(LogElementNodeHelper.GetStationSegments(tasknameandid.Item2).FirstOrDefault(), $"复位流程: {trimmedName}");
+
                             isFindTask = true;
                         }
                     }
@@ -103,5 +108,30 @@ namespace Samsun.SGamma.StationNode.Core
                 return ExecutionResult.Error;
             }
         }
+
+        /// <summary>
+        /// 提交警告日志写入请求
+        /// </summary>
+        private void SubmitLogWrite(string stationName, string logContent)
+        {
+            LogHelper.Debug($"写入警告日志内容: {logContent}");
+
+            var logTime = System.DateTime.Now;
+            var entries = new List<LogEntry>
+            {
+                new LogEntry { TimeValue = logTime, Content = $"{logContent}" }
+            };
+
+            var logRequest = new LogWriteRequest
+            {
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                StationName = stationName,
+                LogType = "警告日志",
+                Entries = entries
+            };
+
+            LogWriteManager.Instance.EnqueueTextLogWrite(logRequest);
+        }
+
     }
 }
