@@ -173,7 +173,6 @@ namespace Samsun.SGamma.StationNode.Core
                 Assign(2, new SwTextVariableValue($"执行异常: {ex.Message}"));
                 SetResultNG($"执行异常: {ex.Message}");
                 return ExecutionResult.Error;
-
             }
         }
     }

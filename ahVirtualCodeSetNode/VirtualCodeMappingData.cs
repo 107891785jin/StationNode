@@ -32,7 +32,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
         private string nodeOutputName = string.Empty;
 
-
         /// <summary>
         /// 右列 - 节点输出显示名称（name）
         /// 清空时自动清除 NodeOutputId

@@ -41,7 +41,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         private long _failedTaskCount;
         private readonly object _lock = new();
         private int _isStopping;
-
         private const int BufferEntryCountThreshold = 10000;
         private const int MaxProcessLogCacheEntriesPerStation = 2000;
         private const int MaxDetectionEventsPerDetection = 1000;

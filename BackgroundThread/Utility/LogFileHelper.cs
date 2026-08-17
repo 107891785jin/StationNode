@@ -250,7 +250,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             if (stationNames.Count == 0)
             {
                 BackgroundThreadLog.Info($"[TextLogWriter] 公共模式: 未找到任何工位的日志文件，跳过写入");
-                return;
+                return;    
             }
 
             BackgroundThreadLog.Info($"[TextLogWriter] 公共模式: 找到 {stationNames.Count} 个工位，准备写入日志");
