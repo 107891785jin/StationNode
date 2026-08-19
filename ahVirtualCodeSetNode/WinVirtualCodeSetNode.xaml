@@ -214,25 +214,25 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Orientation="Horizontal">
                                             <Button Width="60" Height="28" Margin="0,0,8,0"
-                                                    Command="{Binding AddMappingCommand}"
+                                                    Click="BtnAdd_Click"
                                                     Content="新增"
                                                     Style="{StaticResource ButtonPrimary}" />
                                             <Button Width="60" Height="28" Margin="0,0,8,0"
-                                                    Command="{Binding RemoveMappingCommand}"
+                                                    Click="BtnRemove_Click"
                                                     Content="删除"
                                                     Style="{StaticResource ButtonDanger}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                                             <Button Width="108" Height="28" Margin="0,0,8,0"
-                                                    Command="{Binding AutoMatchVariablesCommand}"
+                                                    Click="BtnAutoMatchVariables_Click"
                                                     Content="获取虚拟码"
                                                     Style="{StaticResource ButtonPrimary}" />
                                             <Button Width="108" Height="28" Margin="0,0,8,0"
-                                                    Command="{Binding AutoCollectImageCaptureCommand}"
+                                                    Click="BtnAutoCollectImageCapture_Click"
                                                     Content="获取采图任务"
                                                     Style="{StaticResource ButtonPrimary}" />
                                             <Button Width="108" Height="28" Margin="0,0,8,0"
-                                                    Command="{Binding AutoCollectDeviceReadCommand}"
+                                                    Click="BtnAutoCollectDeviceRead_Click"
                                                     Content="获取寄存器"
                                                     Style="{StaticResource ButtonPrimary}" />
                                         </StackPanel>
@@ -306,8 +306,7 @@
                                                         <sam:SButton Grid.Column="2"
                                                                      Background="{DynamicResource BrushPrimary}"
                                                                      BorderThickness="0"
-                                                                     Command="{Binding DataContext.SelectVariableCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                     CommandParameter="{Binding}"
+                                                                     Click="BtnSelectVariable_Click"
                                                                      CornerRadius="4"
                                                                      Foreground="White"
                                                                      Icon="{DynamicResource Icon_Link}"
@@ -329,8 +328,7 @@
                                                         <sam:SButton Grid.Column="6"
                                                                      Background="{DynamicResource BrushPrimary}"
                                                                      BorderThickness="0"
-                                                                     Command="{Binding DataContext.SelectNodeOutputCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                     CommandParameter="{Binding}"
+                                                                     Click="BtnSelectNodeOutput_Click"
                                                                      CornerRadius="6"
                                                                      Foreground="White"
                                                                      Icon="{DynamicResource Icon_Link}"
@@ -428,15 +426,15 @@
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="0" Content="测试" Width="85" Height="32" Margin="0,0,8,0"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
-                                Command="{Binding TestCommand}" />
+                                Click="BtnTest_Click" />
                     <Button Grid.Column="2" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
-                                Command="{Binding CloseCommand}"
+                                Click="BtnClose_Click"
                                 IsCancel="True" />
                     <Button Grid.Column="3" Content="确认" Width="85" Height="32"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
                                 Style="{StaticResource ButtonPrimary}"
-                                Command="{Binding ConfirmCommand}"
+                                Click="BtnConfirm_Click"
                                 FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />
                 </Grid>
             </Border>

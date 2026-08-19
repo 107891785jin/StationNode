@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Samsun.SGamma.SDK.Extensions;
 
 namespace Samsun.SGamma.StationNode.Helpers
 {
@@ -499,7 +500,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                     var globalVb = globalVbManager.Get(refId);
                     if (globalVb != null)
                     {
-                        tmpstr = $"全局变量.{globalVb.Name}";
+                        tmpstr = globalVb.GetDisplayName();
                     }
                     else
                     {
@@ -507,18 +508,15 @@ namespace Samsun.SGamma.StationNode.Helpers
                         var systemVb = systemVbManager.GetVariableDefineById(refId);
                         if (systemVb != null)
                         {
-                            tmpstr = $"系统变量.{systemVb.Name}";
+                            tmpstr = systemVb.GetDisplayName();
                         }
                         else
                         {
                             var designer = WorkflowDesigner;
-                            var vd1 = designer.GetVariableDefine(refId);
-                            var elementNode = designer.GetVariableElementNode(vd1);
-                            if (elementNode != null)
+                            var vd = designer.GetVariableDefine(refId);
+                            if (vd != null)
                             {
-                                var taskName = designer.GetTask(elementNode).Name;
-                                var vd = designer.GetVariableDefine(refId);
-                                if (vd != null) tmpstr = $"{taskName}.{elementNode.Name}.{vd.Name}";
+                                tmpstr = vd.GetDisplayName();
                             }
                             else
                             {
@@ -563,7 +561,7 @@ namespace Samsun.SGamma.StationNode.Helpers
             var globalVb = globalVbManager.Get(vb.RefId);
             if (globalVb != null)
             {
-                displayName = $"全局变量.{globalVb.Name}";
+                displayName = globalVb.GetDisplayName();
                 refKey = vb.RefId;
                 return true;
             }
@@ -572,7 +570,7 @@ namespace Samsun.SGamma.StationNode.Helpers
             var systemVb = systemVbManager.GetVariableDefineById(vb.RefId);
             if (systemVb != null)
             {
-                displayName = $"系统变量.{systemVb.Name}";
+                displayName = systemVb.GetDisplayName();
                 refKey = vb.RefId;
                 return true;
             }
