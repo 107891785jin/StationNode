@@ -1,0 +1,466 @@
+using Samsun.SGamma.Common;
+using Samsun.SGamma.Language;
+using Samsun.SGamma.SDK;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using Samsun.SGamma.StationNode.Models;
+
+namespace Samsun.SGamma.StationNode.Helpers
+{
+    /// <summary>
+    /// 工位配置（去重后），携带该工位独立的产品数与检测数
+    /// </summary>
+    public struct StationConfig
+    {
+        public string Name;
+        public int ProductCount;
+        public int DetectionCount;
+    }
+
+    /// <summary>
+    /// 工位参数服务：负责根据工位配置增删全局变量、队列组，以及流程自动补全
+    /// 从 StationParameterNodeStatement 提取，供参数设置窗体直接调用
+    /// </summary>
+    public static class StationParameterService
+    {
+        /// <summary>
+        /// 执行工位参数更新：增删全局变量、队列组，以及流程自动补全
+        /// </summary>
+        /// <param name="stations">去重后的工位配置列表</param>
+        /// <returns>执行结果描述</returns>
+        public static string ApplyStationParameters(List<StationConfig> stations)
+        {
+            if (stations == null || stations.Count == 0)
+                return "工位名称为空，未执行变量增删";
+
+            var globalVariableManager = ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
+            if (globalVariableManager == null)
+                return "无法获取全局变量管理器";
+
+            var outputMessage = new StringBuilder();
+            var existing = globalVariableManager.GlobalVariableDefines?.ToList() ?? new List<VariableDefine>();
+            var expectedVariables = GenerateExpectedVariables(stations);
+            var expectedNameSet = new HashSet<string>(expectedVariables.Select(v => v.Name));
+
+            int added = 0, removed = 0, kept = 0;
+            var finalList = new List<VariableDefine>();
+
+            foreach (var vd in existing)
+            {
+                if (string.IsNullOrWhiteSpace(vd.Name))
+                    continue;
+
+                if (expectedNameSet.Contains(vd.Name))
+                {
+                    finalList.Add(vd);
+                    expectedNameSet.Remove(vd.Name);
+                    kept++;
+                }
+                else if (IsStationVariable(vd.Name))
+                {
+                    removed++;
+                }
+                else
+                {
+                    finalList.Add(vd);
+                }
+            }
+
+            foreach (var ev in expectedVariables)
+            {
+                if (expectedNameSet.Contains(ev.Name))
+                {
+                    finalList.Add(CreateVariableDefine(ev.Name, ev.StationIndex, ev.ProductCount, ev.AddressBase));
+                    added++;
+                }
+            }
+
+            globalVariableManager.SetGlobalVariables(finalList.ToArray());
+
+            int groupsRemoved = 0, groupsAdded = 0, groupsKept = 0;
+            string queuePart;
+            var dataQueueManager = ContainerBuilderHelper.Resolve<IDataQueueManager>();
+            if (dataQueueManager == null)
+            {
+                queuePart = "队列组: 未获取到队列管理器,跳过";
+            }
+            else
+            {
+                DataQueueGroup[] dataQueueGroups = dataQueueManager.GetDataQueueGroups();
+                var finalGroups = new List<DataQueueGroup>();
+                var existingStationGroups = new HashSet<string>();
+
+                if (dataQueueGroups != null)
+                {
+                    foreach (var g in dataQueueGroups)
+                    {
+                        if (g == null) continue;
+                        if (IsStationGroupName(g.Name))
+                        {
+                            if (IsValidStationGroup(g, stations))
+                            {
+                                finalGroups.Add(g);
+                                existingStationGroups.Add(g.Name);
+                                groupsKept++;
+                            }
+                            else
+                            {
+                                groupsRemoved++;
+                            }
+                        }
+                        else
+                        {
+                            finalGroups.Add(g);
+                        }
+                    }
+                }
+
+                foreach (var station in stations)
+                {
+                    var groupName = $"[{station.Name}]汇总队列";
+                    if (!existingStationGroups.Contains(groupName))
+                    {
+                        var columns = new List<DataQueueColumn>();
+                        for (int i = 0; i < station.DetectionCount; i++)
+                            columns.Add(new DataQueueColumn { Name = $"检测{i + 1}", MaxLength = 10, VariableType = EnumVariableType.Text });
+                        var group = new DataQueueGroup(columns) { Name = groupName };
+                        finalGroups.Add(group);
+                        groupsAdded++;
+                    }
+
+                    var imageGroupName = $"[{station.Name}]图像队列";
+                    if (!existingStationGroups.Contains(imageGroupName))
+                    {
+                        var imageColumns = new List<DataQueueColumn>();
+                        for (int i = 0; i < station.DetectionCount; i++)
+                            imageColumns.Add(new DataQueueColumn { Name = $"检测{i + 1}", MaxLength = 30, VariableType = EnumVariableType.Image });
+                        var imageGroup = new DataQueueGroup(imageColumns) { Name = imageGroupName };
+                        finalGroups.Add(imageGroup);
+                        groupsAdded++;
+                    }
+                }
+
+                dataQueueManager.SetDataQueueGroups(finalGroups.ToArray());
+                queuePart = $"队列组: 保留={groupsKept}, 新增={groupsAdded}, 删除={groupsRemoved}";
+            }
+
+            outputMessage.Append($"工位数={stations.Count}, 变量: 保留={kept}, 新增={added}, 删除={removed}; {queuePart}");
+
+            // 流程自动补全
+            var workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            if (workflowDesigner != null)
+            {
+                var addedProcesses = AutoCompleteProcesses(workflowDesigner, stations);
+                if (addedProcesses.Count > 0)
+                    outputMessage.Append($"; 新增流程: {addedProcesses.Count}个");
+            }
+
+            return outputMessage.ToString();
+        }
+
+        /// <summary>
+        /// 流程自动补全：新增工位复制流程 + 已有工位检测流程补全
+        /// </summary>
+        private static List<string> AutoCompleteProcesses(IWorkflowDesigner workflowDesigner, List<StationConfig> stations)
+        {
+            var addedProcesses = new List<string>();
+            var taskNameAndIds = workflowDesigner.GetTaskNameAndIds();
+            if (taskNameAndIds == null || taskNameAndIds.Count == 0)
+                return addedProcesses;
+
+            var existingTasks = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var tni in taskNameAndIds)
+            {
+                if (!string.IsNullOrWhiteSpace(tni.Item1))
+                    existingTasks[tni.Item1.Trim()] = tni.Item2;
+            }
+
+            string detectionKeyword = "检测".ToLanguage();
+            var detectionNumRegex = new Regex($@"{detectionKeyword}(\d+)");
+
+            // 搜索首个有流程任务的工位作为模板工位
+            string templateStationName = null;
+            var templateStationTasks = new Dictionary<string, string>();
+            foreach (var kvp in existingTasks)
+            {
+                var segments = LogElementNodeHelper.GetStationSegments(kvp.Key);
+                if (segments.Count == 0)
+                    continue;
+
+                string stationName = segments[0].Trim();
+                if (templateStationName == null)
+                    templateStationName = stationName;
+
+                if (stationName == templateStationName)
+                    templateStationTasks[kvp.Key] = kvp.Value;
+            }
+
+            var projectTree = workflowDesigner.GetProjectTree();
+
+            foreach (var station in stations)
+            {
+                bool hasAnyTask = existingTasks.Keys.Any(name =>
+                    LogElementNodeHelper.GetStationSegments(name).Any(s => s.Trim() == station.Name.Trim()));
+
+                // 新增工位：从模板工位复制开始/结束/检测流程
+                if (!hasAnyTask && templateStationName != null && templateStationName != station.Name)
+                {
+                    foreach (var kvp in templateStationTasks)
+                    {
+                        string templateTaskName = kvp.Key;
+                        string templateTaskId = kvp.Value;
+
+                        var processType = LogElementNodeHelper.GetProcessTypeByContains(templateTaskName);
+
+                        if (processType == ProcessType.Detect)
+                        {
+                            var match = detectionNumRegex.Match(templateTaskName);
+                            if (!match.Success)
+                                continue;
+                            int templateNum = int.Parse(match.Groups[1].Value);
+                            if (templateNum != 1)
+                                continue;
+
+                            var templateNode = workflowDesigner.GetElementNode(templateTaskId);
+                            var templateTree = workflowDesigner.GetTaskTree(templateNode);
+                            if (templateTree == null)
+                                continue;
+
+                            for (int i = 1; i <= station.DetectionCount; i++)
+                            {
+                                var copyTree = workflowDesigner.CopyTree(templateTree, false);
+                                copyTree.Data.Name = templateTaskName
+                                    .Replace($"[{templateStationName}]", $"[{station.Name}]")
+                                    .Replace($"{detectionKeyword}{templateNum}", $"{detectionKeyword}{i}");
+                                projectTree.AddNode(copyTree);
+                                addedProcesses.Add(copyTree.Data.Name);
+                            }
+                        }
+                        else if (processType == ProcessType.Start || processType == ProcessType.End)
+                        {
+                            var templateNode = workflowDesigner.GetElementNode(templateTaskId);
+                            var templateTree = workflowDesigner.GetTaskTree(templateNode);
+                            if (templateTree == null)
+                                continue;
+
+                            var copyTree = workflowDesigner.CopyTree(templateTree, false);
+                            copyTree.Data.Name = templateTaskName.Replace($"[{templateStationName}]", $"[{station.Name}]");
+                            projectTree.AddNode(copyTree);
+                            addedProcesses.Add(copyTree.Data.Name);
+                        }
+                    }
+                    continue;
+                }
+
+                // 已有工位：检测流程补全
+                var existingDetectionNumbers = new HashSet<int>();
+                string detectTemplateTaskId = null;
+                string detectTemplateName = null;
+
+                foreach (var kvp in existingTasks)
+                {
+                    string taskName = kvp.Key;
+                    var stationSegments = LogElementNodeHelper.GetStationSegments(taskName);
+                    if (!stationSegments.Any(s => s.Trim() == station.Name.Trim()))
+                        continue;
+
+                    var processType = LogElementNodeHelper.GetProcessTypeByContains(taskName);
+
+                    if (processType == ProcessType.Detect)
+                    {
+                        var match = detectionNumRegex.Match(taskName);
+                        if (match.Success)
+                        {
+                            int num = int.Parse(match.Groups[1].Value);
+                            existingDetectionNumbers.Add(num);
+
+                            if (num == 1)
+                            {
+                                detectTemplateTaskId = kvp.Value;
+                                detectTemplateName = kvp.Key;
+                            }
+                        }
+                    }
+                }
+
+                for (int i = 1; i <= station.DetectionCount; i++)
+                {
+                    if (existingDetectionNumbers.Contains(i))
+                        continue;
+
+                    if (detectTemplateTaskId == null)
+                        continue;
+
+                    var templateNode = workflowDesigner.GetElementNode(detectTemplateTaskId);
+                    var templateTree = workflowDesigner.GetTaskTree(templateNode);
+                    if (templateTree == null)
+                        continue;
+
+                    var copyTree = workflowDesigner.CopyTree(templateTree, false);
+                    copyTree.Data.Name = detectTemplateName.Replace($"{detectionKeyword}1", $"{detectionKeyword}{i}");
+                    projectTree.AddNode(copyTree);
+
+                    existingDetectionNumbers.Add(i);
+                    addedProcesses.Add(copyTree.Data.Name);
+                }
+            }
+
+            return addedProcesses;
+        }
+
+        #region 变量名生成
+
+        private struct ExpectedVariable
+        {
+            public string Name;
+            public int StationIndex;
+            public int ProductCount;
+            public int AddressBase;
+        }
+
+        private static List<ExpectedVariable> GenerateExpectedVariables(List<StationConfig> stations)
+        {
+            var list = new List<ExpectedVariable>();
+
+            for (int i = 0; i <= 5; i++)
+                list.Add(new ExpectedVariable { Name = $"常量{i}", StationIndex = -1, ProductCount = 0, AddressBase = 0 });
+
+            int addressBase = 0;
+            for (int s = 0; s < stations.Count; s++)
+            {
+                var station = stations[s];
+                int productCount = station.ProductCount;
+                list.Add(new ExpectedVariable { Name = $"[{station.Name}]开始信号地址", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+                list.Add(new ExpectedVariable { Name = $"[{station.Name}]结束信号地址", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+                list.Add(new ExpectedVariable { Name = $"[{station.Name}]完成信号地址", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+                for (int i = 1; i <= productCount; i++)
+                    list.Add(new ExpectedVariable { Name = $"[{station.Name}]分档信号地址{i}", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+                for (int i = 1; i <= productCount; i++)
+                    list.Add(new ExpectedVariable { Name = $"[{station.Name}]虚拟码{i}", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+                list.Add(new ExpectedVariable { Name = $"[{station.Name}]流程状态", StationIndex = s, ProductCount = productCount, AddressBase = addressBase });
+
+                addressBase += 3 + productCount;
+            }
+
+            return list;
+        }
+
+        private static bool IsStationVariable(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return false;
+            return Regex.IsMatch(name, @"^\[.+\]");
+        }
+
+        private static bool IsStationGroupName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return false;
+            return Regex.IsMatch(name, @"^\[.+\]");
+        }
+
+        private static bool IsValidStationGroup(DataQueueGroup group, List<StationConfig> stations)
+        {
+            if (group == null || string.IsNullOrWhiteSpace(group.Name))
+                return false;
+
+            var match = Regex.Match(group.Name, @"^\[(.+)\](汇总队列|图像队列)$");
+            if (!match.Success)
+                return false;
+
+            var stationName = match.Groups[1].Value;
+            var queueType = match.Groups[2].Value;
+
+            var stationConfig = stations.Find(s => s.Name == stationName);
+            if (stationConfig.Name == null)
+                return false;
+
+            int detectionCount = stationConfig.DetectionCount;
+            var columns = group.Data;
+            if (columns == null || columns.Count != detectionCount)
+                return false;
+
+            var expectedType = queueType == "图像队列" ? EnumVariableType.Image : EnumVariableType.Text;
+
+            for (int i = 0; i < detectionCount; i++)
+            {
+                var col = columns[i];
+                if (col == null)
+                    return false;
+                if (col.Name != $"检测{i + 1}")
+                    return false;
+                if (col.VariableType != expectedType)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static VariableDefine CreateVariableDefine(string name, int stationIndex, int productCount, int addressBase)
+        {
+            VariableDefine vd;
+
+            var constMatch = Regex.Match(name, @"^常量(\d+)$");
+            if (constMatch.Success)
+            {
+                int n = int.Parse(constMatch.Groups[1].Value);
+                vd = new VariableDefine(name, EnumVariableType.Number);
+                vd.DefaultValue = new SwNumberVariableValue(n);
+                vd.IsPersistence = true;
+                return vd;
+            }
+
+            var virtualCodeMatch = Regex.Match(name, @"\]虚拟码(\d+)$");
+            if (virtualCodeMatch.Success)
+            {
+                int n = int.Parse(virtualCodeMatch.Groups[1].Value);
+                vd = new VariableDefine(name, EnumVariableType.Text);
+                vd.DefaultValue = new SwTextVariableValue($"-{n}");
+                vd.IsPersistence = true;
+                return vd;
+            }
+
+            int localIndex = -1;
+
+            if (name.EndsWith("开始信号地址"))
+                localIndex = 0;
+            else if (name.EndsWith("结束信号地址"))
+                localIndex = 1;
+            else if (name.EndsWith("完成信号地址"))
+                localIndex = 2;
+            else
+            {
+                var gradeMatch = Regex.Match(name, @"\]分档信号地址(\d+)$");
+                if (gradeMatch.Success)
+                    localIndex = 2 + int.Parse(gradeMatch.Groups[1].Value);
+            }
+
+            if (localIndex >= 0 && stationIndex >= 0)
+            {
+                int globalIndex = addressBase + localIndex;
+                int address = 1000 + 2 * globalIndex;
+                vd = new VariableDefine(name, EnumVariableType.Text);
+                vd.DefaultValue = new SwTextVariableValue($"{address}");
+                vd.IsPersistence = true;
+                return vd;
+            }
+
+            if (name.EndsWith("状态"))
+            {
+                vd = new VariableDefine(name, EnumVariableType.Number);
+                vd.DefaultValue = new SwNumberVariableValue(0);
+                vd.IsPersistence = true;
+                return vd;
+            }
+
+            vd = new VariableDefine(name, EnumVariableType.Text);
+            vd.DefaultValue = new SwTextVariableValue(string.Empty);
+            vd.IsPersistence = true;
+            return vd;
+        }
+
+        #endregion
+    }
+}

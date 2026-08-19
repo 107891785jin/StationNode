@@ -21,6 +21,9 @@
     <Reference Include="Samsun.SGamma.Common">
       <HintPath>SGamma3.0_sdk\Samsun.SGamma.Common.dll</HintPath>
     </Reference>
+    <Reference Include="Samsun.SGamma.Correspondence">
+      <HintPath>SGamma3.0_sdk\Samsun.SGamma.Correspondence.dll</HintPath>
+    </Reference>
     <Reference Include="Samsun.SGamma.Common.UI">
       <HintPath>SGamma3.0_sdk\Samsun.SGamma.Common.UI.dll</HintPath>
     </Reference>
@@ -43,6 +46,15 @@
 
   <ItemGroup>
     <Resource Include="Resources\Icons.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 排除嵌套的独立子项目 Samsun.SGamma.TaiHongMES（拥有独立 csproj，不应并入本工程编译） -->
+    <Compile Remove="Samsun.SGamma.TaiHongMES\**" />
+    <None Remove="Samsun.SGamma.TaiHongMES\**" />
+    <Page Remove="Samsun.SGamma.TaiHongMES\**" />
+    <ApplicationDefinition Remove="Samsun.SGamma.TaiHongMES\**" />
+    <Resource Remove="Samsun.SGamma.TaiHongMES\**" />
   </ItemGroup>
 	<Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipXCopyPostBuild)' != 'true'">
 		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\SGamma_V3.2.0_20260609103746\bin\&quot; /Y" />

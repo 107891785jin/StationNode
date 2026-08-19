@@ -512,11 +512,13 @@ namespace Samsun.SGamma.StationNode.Helpers
                         else
                         {
                             var designer = WorkflowDesigner;
-                            var elementNode = designer.GetVariableElementNode(refId);
+                            var vd1 = designer.GetVariableDefine(refId);
+                            var elementNode = designer.GetVariableElementNode(vd1);
                             if (elementNode != null)
                             {
+                                var taskName = designer.GetTask(elementNode).Name;
                                 var vd = designer.GetVariableDefine(refId);
-                                if (vd != null) tmpstr = $"{elementNode.Name}.{vd.Name}";
+                                if (vd != null) tmpstr = $"{taskName}.{elementNode.Name}.{vd.Name}";
                             }
                             else
                             {
@@ -581,7 +583,8 @@ namespace Samsun.SGamma.StationNode.Helpers
                 var vd = element.OutputDefines?.FirstOrDefault(r => r.Id == vb.RefId);
                 if (vd != null)
                 {
-                    displayName = $"{element.Name}.{vd.Name}";
+                    var taskName = WorkflowDesigner.GetTask(element).Name;
+                    displayName = $"{taskName}.{element.Name}.{vd.Name}";
                     refKey = vb.RefId;
                     return true;
                 }
@@ -632,6 +635,45 @@ namespace Samsun.SGamma.StationNode.Helpers
             return binValues.Count == 0
                 ? null
                 : $"（分档结果：{string.Join("、", binValues)}）";
+        }
+
+        /// <summary>
+        /// 获取最近分档结果的原始数值列表
+        /// </summary>
+        /// <param name="elementNode">节点对象</param>
+        /// <returns>分档结果数值列表（double），无结果返回空列表</returns>
+        public static List<double> GetRecentBinValues(AElementNode elementNode)
+        {
+            var workflowDesigner = WorkflowDesigner;
+            var taskTree = workflowDesigner?.GetTaskTree(elementNode);
+            if (taskTree == null)
+                return new List<double>();
+
+            var binValues = new List<double>();
+
+            taskTree.Preorder(r =>
+            {
+                if (r == null)
+                    return true;
+
+                if (r.Equals(elementNode))
+                    return false;
+
+                if (r.NodeType == "CompositeBinningNode")
+                {
+                    binValues.Clear();
+                    binValues.AddRange(
+                        r.GetOutputs()
+                         .Where(d => d.Name.Contains("分档") && d.VariableType == EnumVariableType.Number)
+                         .Select(d => (double)d.GetValue().ToDecimal())
+                    );
+                    return true;
+                }
+
+                return true;
+            });
+
+            return binValues;
         }
 
         #endregion

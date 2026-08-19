@@ -8,6 +8,7 @@ using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Extensions;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.Utils;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -47,10 +48,20 @@ namespace Samsun.SGamma.StationNode.Views
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
-                if (node.Inputs != null)
+                try
                 {
-                    VM.Textkey = node.Inputs?.Textkey;
-                    VM.Textstr = !string.IsNullOrEmpty(VM.Textkey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.Textkey) : string.Empty;
+                    node.CheckInput();
+                    if (node.Inputs != null)
+                    {
+                        VM.Textkey = node.InputDefines[0].RefId;
+                        VM.Textstr = !string.IsNullOrEmpty(VM.Textkey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.Textkey) : string.Empty;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    VM.Textkey = string.Empty;
+                    VM.Textstr = string.Empty;
+                    TipExtension.Warning(ex.Message);
                 }
             }
         }

@@ -1,0 +1,14 @@
+<UserControl x:Class="Samsun.SGamma.StationNode.Views.StationSettingButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:hc="https://handyorg.github.io/handycontrol">
+    <Grid>
+        <Button x:Name="settingButton"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                BorderBrush="{DynamicResource PrimaryBrush}"
+                Click="SettingButtonClick"
+                Content="工位设置"
+                Foreground="{DynamicResource PrimaryBrush}" />
+    </Grid>
+</UserControl>

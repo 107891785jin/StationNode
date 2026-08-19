@@ -91,8 +91,9 @@ namespace Samsun.SGamma.StationNode.Core
                 var variableValues = new Dictionary<string, string>();
                 var duplicateMessages = new List<string>();
 
-                foreach (var mapping in viewModel.Mappings)
+                for(int i = 0;i< viewModel.Mappings.Count;++i  )
                 {
+                    var mapping = viewModel.Mappings[i];
                     if (string.IsNullOrWhiteSpace(mapping.NodeOutputId))
                     {
                         LogHelper.Warning($"映射[{mapping.ItemLabel}]节点输出为空，跳过");
@@ -104,7 +105,8 @@ namespace Samsun.SGamma.StationNode.Core
                         LogHelper.Warning($"映射[{mapping.ItemLabel}]目标变量为空，跳过");
                         continue;
                     }
-                    var value = _variableScope.WaitVariable(Cancellation, mapping.NodeOutputId, 1);
+
+                    var value = _variableScope.WaitVariable(Cancellation, InputDefines[i].RefId, 1);
 
                     if (value == null)
                     {

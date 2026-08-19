@@ -1,11 +1,12 @@
-﻿using Samsun.SGamma.StationNode.Models;
+using Samsun.SGamma.StationNode.Models;
+using Samsun.SGamma.StationNode.Views;
 using Samsun.SGamma.SDK;
 
 namespace Samsun.SGamma.StationNode.BackgroundThread
 {
     /// <summary>
     /// 日志后台线程启动入口，实现 IStartup 接口
-    /// 软件启动时启动后台线程并加载日志参数，关闭时写入 -----关闭 并停止线程
+    /// 软件启动时启动后台线程并加载日志参数，注册工位设置按钮，关闭时写入 -----关闭 并停止线程
     /// </summary>
     public class StartUp : IStartup
     {
@@ -42,6 +43,13 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 workflowDesigner.ProjectSaving += WorkflowDesigner_ProjectSaving;
                 workflowDesigner.ResetEvent += WorkflowDesigner_Reset;
+            }
+
+            // 注册工位设置按钮到主窗口状态栏
+            ISGammaMainWin mainWin = ContainerBuilderHelper.Resolve<ISGammaMainWin>();
+            if (mainWin != null && mainWin.StateBar != null)
+            {
+                mainWin.StateBar.AddButton(new ButtonMenu() { Index = 0, Button = new StationSettingButton() });
             }
         }
 

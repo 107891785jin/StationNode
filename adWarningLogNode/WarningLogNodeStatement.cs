@@ -128,7 +128,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private string ResolveTextContent()
         {
-            var textKey = AlgElementNode.Inputs?.Textkey;
+            var textKey = AlgElementNode.InputDefines[0].RefId;
             return VariableHelper.ResolveTextVariableValue(textKey, Cancellation, "警告日志读取文本变量失败");
         }
 

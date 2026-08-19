@@ -193,61 +193,6 @@
                                                 hc:InfoElement.TitleWidth="80"
                                                 hc:InfoElement.Placeholder="请输入标签"
                                                 Margin="0,0,0,8" />
-                                    <hc:NumericUpDown Value="{Binding ThresholdMs}"
-                                                Height="32"
-                                                hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="打印阈值"
-                                                hc:InfoElement.TitlePlacement="Left"
-                                                hc:InfoElement.TitleWidth="80"
-                                                hc:InfoElement.Placeholder="-1代表全打印"
-                                                Minimum="-1"
-                                                Margin="0,0,0,8" />
-                                    <hc:NumericUpDown Value="{Binding StatisticsInterval}"
-                                                Height="32"
-                                                hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="统计间隔"
-                                                hc:InfoElement.TitlePlacement="Left"
-                                                hc:InfoElement.TitleWidth="80"
-                                                hc:InfoElement.Placeholder="每N次打印统计"
-                                                Minimum="1" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </TabItem>
-                    <TabItem Header="参数" Style="{StaticResource CustomTabItemStyle}">
-                        <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <hc:Divider Margin="0" Content="打印设置" FontSize="14" />
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="启用" Style="{StaticResource LabelStyle}" />
-                                    <ToggleButton Grid.Column="1" IsChecked="{Binding EnablePrint}"
-                                                  Style="{DynamicResource ToggleButtonSwitch}" Width="44" Height="22" />
-                                </Grid>
-                            </Border>
-                            <hc:Divider Margin="0,8,0,0" Content="阈值与统计" FontSize="14" />
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
-                                <StackPanel Orientation="Vertical">
-                                    <hc:NumericUpDown Value="{Binding ThresholdMs}"
-                                                Height="32"
-                                                hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="打印阈值(ms)"
-                                                hc:InfoElement.TitlePlacement="Left"
-                                                hc:InfoElement.TitleWidth="100"
-                                                hc:InfoElement.Placeholder="-1代表全打印"
-                                                Minimum="-1"
-                                                Margin="0,0,0,8" />
-                                    <hc:NumericUpDown Value="{Binding StatisticsInterval}"
-                                                Height="32"
-                                                hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="统计间隔(次)"
-                                                hc:InfoElement.TitlePlacement="Left"
-                                                hc:InfoElement.TitleWidth="100"
-                                                hc:InfoElement.Placeholder="每N次打印统计"
-                                                Minimum="1" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>

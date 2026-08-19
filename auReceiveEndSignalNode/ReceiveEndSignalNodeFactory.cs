@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
@@ -6,14 +6,16 @@ using Samsun.SGamma.StationNode.Views;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
+using System.Collections.Generic;
+using System.Windows;
 using System.Windows.Media;
 
 namespace Samsun.SGamma.StationNode.Core
 {
     /// <summary>
-    /// 采集日志节点工厂
+    /// 判断结束信号节点工厂
     /// </summary>
-    public class CollectionLogNodeFactory : IElementFactoryInterface
+    public class ReceiveEndSignalNodeFactory : IElementFactoryInterface
     {
         public bool CanShowToToolBar()
         {
@@ -27,32 +29,35 @@ namespace Samsun.SGamma.StationNode.Core
 
         public AElementNode? CreateElementNode()
         {
-            return new CollectionLogNode();
+            return new ReceiveEndSignalNode();
         }
 
         public IElementPropertyPanel CreateElementPropertyPanel()
         {
-            return new WinCollectionNode();
+            return new WinReceiveEndSignalNode();
         }
 
         public IStatement? CreateStatement(AElementNode elementNode, Dictionary<string, ElementOutputInfo> elementOutputInfos)
         {
             if (IsElementNode(elementNode))
             {
-                return new CollectionLogNodeStatement((CollectionLogNode)elementNode);
+                return new ReceiveEndSignalNodeScope((ReceiveEndSignalNode)elementNode);
             }
-            return null;
+            else
+            {
+                return null;
+            }
         }
 
         public string GetDisplayName()
         {
-            return $"[工位] 采集节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
+            return $"[工位] 判断结束信号 {NodeVersionInfo.NodeVersion}".ToLanguage();
         }
 
         public object GetIcon()
         {
             IconResourceHelper.EnsureLoaded();
-            return ResourceHelper.GetResource<DrawingImage>("Image_CollectionLog");
+            return ResourceHelper.GetResource<DrawingImage>("Image_ReceiveEndSignal");
         }
 
         public string GetGroupName()
@@ -67,28 +72,28 @@ namespace Samsun.SGamma.StationNode.Core
 
         public int GetIndex()
         {
-            return 3;
+            return 9;
         }
 
         public Type GetNodeType()
         {
-            return typeof(CollectionLogNode);
+            return typeof(ReceiveEndSignalNode);
         }
 
         public string GetTypeName()
         {
-            return CollectionLogNode.StrNodeType;
+            return ReceiveEndSignalNode.StrNodeType;
         }
 
         public bool IsElementNode(AElementNode node)
         {
-            return node is CollectionLogNode;
+            return node is ReceiveEndSignalNode;
         }
 
         public void ShowPropertyPanel(AElementNode elementNode)
         {
             var panel = CreateElementPropertyPanel();
-            panel.ElementNode = new CollectionLogNode();
+            panel.ElementNode = elementNode;
             panel.ShowProperty();
         }
     }

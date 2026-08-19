@@ -525,11 +525,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
                     item.NodeOutputName = name;
                     item.NodeOutputId = key;
                 }
-                else
-                {
-                    item.NodeOutputName = string.Empty;
-                    item.NodeOutputId = string.Empty;
-                }
             }
             catch (System.Exception ex)
             {
@@ -566,12 +561,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
                             item.NodeOutputId = string.Empty;
                         }
                     }
-                }
-                else
-                {
-                    item.VariableType = EnumVariableType.Text;
-                    item.VariableName = string.Empty;
-                    item.VariableId = string.Empty;
                 }
             }
             catch (System.Exception ex)

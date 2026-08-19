@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common;
+using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.BackgroundThread;
@@ -163,7 +163,7 @@ namespace Samsun.SGamma.StationNode.Core
                 ProcessFlowSpecificLogic(context, variableScope, _cachedTaskTree);
 
                 // 3.1 收到开始信号时重置该工位所有检测的触发计数
-                //     使下次采集节点执行时视为首次触发，自动写入Start行
+                //     使下次检测节点执行时视为首次触发，自动写入Start行
                 if (context.ProcessType == ProcessType.Start && context.CurrentIndex == 1)
                 {
                     LogWriteManager.Instance.ResetTriggerState(context.StationName ?? "默认工位");
@@ -299,7 +299,7 @@ namespace Samsun.SGamma.StationNode.Core
                 foreach (var d in _triggerDetails)
                 {
                     string statusText = d.Status == 2 ? "多触发" : "漏触发";
-                    outputMessage.AppendLine($"{d.TaskName}{statusText}{d.Count}次");
+                    outputMessage.AppendLine($"{{{d.TaskName}}}{statusText}{d.Count}次");
                 }
             }
 
@@ -491,6 +491,22 @@ namespace Samsun.SGamma.StationNode.Core
             else
             {
                 entries.Add(new LogEntry { TimeValue = logTime, Content = logContent });
+            }
+
+            // 结束流程第2步（ResetEndSignal）：重置结束信号后追加触发异常详情
+            // 每个触发详情作为单独行写入，不带时间戳，6个制表符缩进，任务名用{}包裹
+            if (context.ProcessType == ProcessType.End && context.CurrentIndex == 1)
+            {
+                foreach (var d in _triggerDetails)
+                {
+                    string statusText = d.Status == 2 ? "多触发" : "漏触发";
+                    entries.Add(new LogEntry
+                    {
+                        TimeValue = logTime,
+                        Content = $"\t\t\t\t\t\t{{{d.TaskName}}}{statusText}{d.Count}次",
+                        SkipTimeStamp = true
+                    });
+                }
             }
 
             if (isSpecialMode)

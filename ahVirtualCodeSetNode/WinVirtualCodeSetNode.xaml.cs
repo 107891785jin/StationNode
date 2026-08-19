@@ -202,7 +202,8 @@ namespace Samsun.SGamma.StationNode.Views
                 var vd = element.GetOutputs()?.FirstOrDefault(r => r.Id == vb.RefId);
                 if (vd != null)
                 {
-                    name = $"{element.Name}.{vd.Name}";
+                    var taskName = designer.GetTask(element).Name;
+                    name = $"{taskName}.{element.Name}.{vd.Name}";
                     key = vb.RefId;
                     return true;
                 }
@@ -252,18 +253,6 @@ namespace Samsun.SGamma.StationNode.Views
                 name = $"系统变量.{systemVb.Name}";
                 key = vb.RefId;
                 return true;
-            }
-
-            var element = designer.GetVariableElementNode(vb.RefId);
-            if (element != null)
-            {
-                var vd = element.GetOutputs()?.FirstOrDefault(r => r.Id == vb.RefId);
-                if (vd != null)
-                {
-                    name = $"{element.Name}.{vd.Name}";
-                    key = vb.RefId;
-                    return true;
-                }
             }
 
             return false;
@@ -408,6 +397,16 @@ namespace Samsun.SGamma.StationNode.Views
                 node.Inputs = snapshot;
                 node.Name = snapshot.ToolName;
                 node.Label = snapshot.Label;
+
+                var variableDefine = new List<VariableDefine>();
+                foreach (var item in VM.Mappings)
+                {
+                    if (item.NodeOutputId == null)
+                        continue;
+                    variableDefine.Add(new VariableDefine() { RefId = item.NodeOutputId, IsRef = true });
+                }
+
+                node.SetInputDefines(variableDefine.ToArray());
             }
         }
 

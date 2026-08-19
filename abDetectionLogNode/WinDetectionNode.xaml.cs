@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
@@ -52,12 +52,6 @@ namespace Samsun.SGamma.StationNode.Views
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
-
-                var config = ContainerBuilderHelper.Resolve<IConfig>();
-                if (config != null)
-                {
-                    VM.EnablePrint = config.ReadConfig("日志参数", "检测日志启用打印", true);
-                }
             }
         }
 
@@ -79,15 +73,6 @@ namespace Samsun.SGamma.StationNode.Views
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
             }
-
-            var config = ContainerBuilderHelper.Resolve<IConfig>();
-            if (config != null)
-            {
-                config.WriteConfig("日志参数", "检测日志启用打印", VM.EnablePrint);
-            }
-
-            // 同步更新全局参数模型，避免项目保存时覆盖用户修改的参数
-            BackgroundThread.StartUp.ParamModel.DetectionLogEnabled = VM.EnablePrint;
 
             Close();
         }

@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common;
+using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.BackgroundThread;
@@ -23,6 +23,7 @@ namespace Samsun.SGamma.StationNode.Core
     {
         private DetectionLogNode AlgElementNode { get; set; }
         private IWorkflowDesigner _workflowDesigner;
+        private IVariableScope _variableScope;
         private StringBuilder outputMessage = new StringBuilder();
 
         /// <summary>缓存的执行上下文</summary>
@@ -37,6 +38,7 @@ namespace Samsun.SGamma.StationNode.Core
         {
             AlgElementNode = (DetectionLogNode)elementNode;
             _workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            _variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
             ResolveCachedContext();
         }
 
@@ -76,6 +78,19 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     SetResultNG("无法解析检测上下文".ToLanguage());
                     return ExecutionResult.Error;
+                }
+
+                // 0. 每个算法阶段开始时：采集触发时间 + 写触发日志/检测日志触发条目 + 缓存触发事件
+                //    结果阶段不采集触发时间
+                if (!ctx.IsResultStage)
+                {
+                    CollectAndLogTrigger(ctx);
+
+                    // 最后一个算法阶段：采集到最后一次触发时间后写入触发CT
+                    if (IsLastNonResultScope(ctx))
+                    {
+                        LogWriteManager.Instance.EnqueueTriggerCT(ctx.StationName, ctx.DetectionName);
+                    }
                 }
 
                 // 1. 记录阶段开始时间
@@ -272,6 +287,86 @@ namespace Samsun.SGamma.StationNode.Core
 
         #endregion
 
+        #region 触发时间采集
+
+        /// <summary>
+        /// 采集触发时间并写入触发日志/检测日志触发条目 + 缓存触发事件
+        /// 在第一个算法阶段开始时调用（替代原采集节点）
+        /// </summary>
+        private void CollectAndLogTrigger(DetectionScopeContext ctx)
+        {
+            // 1. 采集触发时间
+            var triggerTime = CollectNearestImageReceiveTime(_variableScope, _workflowDesigner?.GetTaskTree(ElementNode));
+            if (triggerTime == DateTime.MaxValue)
+            {
+                LogHelper.Warning($"检测节点未采集到触发时间: 工位={ctx.StationName}, 检测={ctx.DetectionName}");
+                triggerTime = DateTime.Now;
+            }
+
+            // 2. 写入触发日志条目（首次触发时内部自动写Start行 + 清缓存 + 写"触发开始"流程日志 + 同步写检测日志触发条目）
+            LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName,
+                new List<DateTime> { triggerTime });
+
+            // 3. 缓存触发事件（供检测日志生成使用）
+            var triggerEvent = new DetectionEvent
+            {
+                Time = triggerTime,
+                Type = DetectionEventType.Trigger,
+                PairIndex = 0,
+                StageName = ctx.DetectionName
+            };
+            var detCtx = new DetectionContext
+            {
+                StationName = ctx.StationName,
+                DetectionName = ctx.DetectionName,
+                TaskTreeName = ctx.TaskTreeName,
+                PairIndex = 0,
+                TotalNodes = 0,
+                IsLastPair = false
+            };
+            LogWriteManager.Instance.CacheDetectionEvent(detCtx, new List<DetectionEvent> { triggerEvent });
+        }
+
+        /// <summary>
+        /// 遍历任务树，收集最近的已启用的图像接收节点的输出时间作为触发时间
+        /// </summary>
+        private DateTime CollectNearestImageReceiveTime(IVariableScope variableScope, BoTree<AElementNode> taskTree)
+        {
+            if (taskTree == null)
+                return DateTime.MaxValue;
+
+            var times = new List<DateTime>();
+            taskTree.Preorder(new Func<AElementNode, bool>(node =>
+            {
+                if (node == null)
+                    return true;
+                if (ReferenceEquals(node, AlgElementNode))
+                    return false;
+
+                if ((node.NodeType == "ReceiveImageElementNode" || node.NodeType == "CameraElementNode") && node.IsEnable)
+                {
+                    var outputs = node.GetOutputs();
+                    foreach (var item in outputs)
+                    {
+                        if (item.Name == "采集时间")
+                        {
+                            var value = item == null ? null : variableScope.WaitVariable(Cancellation, item, 1);
+                            if (value is SwDatetimeValue datetimeValue)
+                                times.Add(datetimeValue.Result);
+                            else
+                                LogHelper.Warning($"检测节点未能从图像节点读取触发时间: 节点={node.Name}, 类型={node.NodeType}");
+                            break;
+                        }
+                    }
+                }
+                return true;
+            }));
+
+            return times.Count > 0 ? times.Max() : DateTime.MaxValue;
+        }
+
+        #endregion
+
         #region 日志写入
 
         /// <summary>
@@ -314,7 +409,7 @@ namespace Samsun.SGamma.StationNode.Core
 
         /// <summary>
         /// 写入结果阶段：触发结束流程日志 + 触发日志End行 + 阶段End行 + 检测日志阶段汇总 + 结果阶段结束
-        /// "触发开始"流程日志已由采集节点首次触发时写入
+        /// "触发开始"流程日志已由检测节点第一个算法阶段开始时写入
         /// </summary>
         private void WriteResultStageEntries(DetectionScopeContext ctx, DetectionEvent endEvent)
         {
@@ -326,13 +421,13 @@ namespace Samsun.SGamma.StationNode.Core
             LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
                 $"\t\t\t<{ctx.DetectionName}>触发结束", triggerEndTime);
 
-            // 写触发日志End行（采集节点只写Start和触发条目，End由检测节点补上）
+            // 写触发日志End行（Start和触发条目已由检测节点第一个算法阶段开始时写入，End由结果阶段补上）
             LogWriteManager.Instance.EnqueueTriggerLogEnd(ctx.StationName, ctx.DetectionName, endEvent.Time);
 
             // 写阶段日志End行
             LogWriteManager.Instance.EnqueueStageEndLine(ctx.StationName, ctx.DetectionName, endEvent.Time);
 
-            // 生成检测日志阶段汇总（阶段 + 结果阶段 + CT + End，Start和触发条目已由采集节点实时写入）
+            // 生成检测日志CT+End（Start、触发条目、算法阶段、结果阶段行已实时写入）
             LogWriteManager.Instance.GenerateAndEnqueueDetectionLog(ctx.StationName, ctx.DetectionName, firstTriggerTime, endEvent.Time);
 
             // 写"结果阶段结束"流程日志（供时间日志生成器提取结果阶段结束时间）

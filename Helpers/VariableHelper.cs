@@ -151,8 +151,6 @@ namespace Samsun.SGamma.StationNode.Helpers
 
             try
             {
-                IVariableScope variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
-
                 // 1. 尝试全局变量
                 var globalVb = GlobalVariableManager.Get(key);
                 if (globalVb != null)

@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.FlowTools.Base;
+using Samsun.SGamma.FlowTools.Base;
 
 namespace Samsun.SGamma.StationNode.ViewModels
 {
@@ -21,17 +21,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _Label, value);
         }
 
-        #region 打印参数
-
-        private bool _EnablePrint = true;
-        public bool EnablePrint
-        {
-            get => _EnablePrint;
-            set => Set(ref _EnablePrint, value);
-        }
-
-        #endregion
-
         public WinDetectionNodeVM()
         {
 
@@ -52,7 +41,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;
-            EnablePrint = vm.EnablePrint;
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.StationNode.BackgroundThread.Models;
+using Samsun.SGamma.StationNode.BackgroundThread.Models;
 using Samsun.SGamma.StationNode.Core;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.SDK;
@@ -74,7 +74,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// <summary>
         /// 检测日志最后一个节点时间：(工位, 检测名) → 上一次节点时间
         /// 用于检测日志中算法阶段/结果阶段行的间隔计算
-        /// 采集节点写触发条目时更新，检测节点写算法阶段行时读取并更新
+        /// 检测节点写触发条目时更新，写算法阶段行时读取并更新
         /// </summary>
         private readonly Dictionary<(string, string), DateTime?> _detectionLogLastNodeTime = new();
 
@@ -555,9 +555,15 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             var hasEnd = entries.Any(e => e.Content?.Contains("-----End") == true);
             if (hasEnd)
             {
+                // 流程日志或检测日志禁用时不生成时间日志
+                var paramModel = BackgroundThread.StartUp.ParamModel;
+                if (paramModel != null && (!paramModel.ProcessLogEnabled || !paramModel.DetectionLogEnabled))
+                {
+                    BackgroundThreadLog.Info($"[TimeLogGenerator] 流程日志或检测日志已禁用，跳过时间日志生成: 工位={stationName}");
+                    _processLogCache.Remove(stationName);
+                }
                 // 触发异常时不生成时间日志
-                var hasTriggerException = cache.Any(e => e.Content?.Contains("触发状态：异常") == true);
-                if (hasTriggerException)
+                else if (cache.Any(e => e.Content?.Contains("触发状态：异常") == true))
                 {
                     BackgroundThreadLog.Info($"[TimeLogGenerator] 触发异常，跳过时间日志生成: 工位={stationName}");
                     _processLogCache.Remove(stationName);
@@ -1077,7 +1083,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// 实时入队触发日志条目（每次采集到触发时间时调用，维护触发计数与间隔）
         /// 首次触发（count==0）时自动写入Start行 + 清除上一轮检测事件缓存 + 写"触发开始"流程日志
         /// 同时同步写入触发条目到检测日志
-        /// 注意：GetCameraInfo 已将"采集"替换为"检测"，采集节点与检测节点使用相同的检测名
+        /// 注意：GetCameraInfo 已将"采集"替换为"检测"，确保检测名一致
         /// </summary>
         internal void EnqueueTriggerLogEntries(string station, string detection, List<DateTime> triggerTimes)
         {
@@ -1201,7 +1207,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
         /// <summary>
         /// 重置指定工位所有检测的触发计数状态（收到开始信号时调用）
-        /// 使下次采集节点执行时视为首次触发，自动写入Start行
+        /// 使下次检测节点执行时视为首次触发，自动写入Start行
         /// 同时重置检测日志触发条目状态
         /// </summary>
         internal void ResetTriggerState(string station)
@@ -1313,33 +1319,47 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         }
 
         /// <summary>
-        /// 入队触发日志触发CT行 + End行（检测节点结果阶段结束时调用）
+        /// 入队触发日志触发CT行（最后一个算法阶段开始采集到最后一次触发时间后调用）
         /// 触发CT = 首次触发时间到最后一次触发时间的耗时
-        /// 采集节点只写Start和触发条目，触发CT和End行由检测节点补上
         /// </summary>
-        internal void EnqueueTriggerLogEnd(string station, string detection, DateTime endTime)
+        internal void EnqueueTriggerCT(string station, string detection)
         {
-            var entries = new List<LogEntry>();
-
-            // 写触发CT行（首次触发 → 末次触发的耗时）
             var allTriggers = GetAllTriggerTimes(station, detection);
-            if (allTriggers.Count >= 2)
-            {
-                var ctContent = DetectionLogGenerator.GenerateTriggerCTLog(allTriggers[0], allTriggers[^1]);
-                entries.Add(new LogEntry { TimeValue = allTriggers[^1], Content = ctContent, SkipTimeStamp = true });
-            }
+            if (allTriggers.Count < 2)
+                return;
 
-            // 写End行
-            var endContent = DetectionLogGenerator.GenerateEndLine(endTime);
-            entries.Add(new LogEntry { TimeValue = endTime, Content = endContent, SkipTimeStamp = true });
-
+            var ctContent = DetectionLogGenerator.GenerateTriggerCTLog(allTriggers[0], allTriggers[^1]);
             var request = new LogWriteRequest
             {
                 OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
                 LogType = "触发日志",
                 DetectionName = detection,
-                Entries = entries
+                Entries = new List<LogEntry>
+                {
+                    new LogEntry { TimeValue = allTriggers[^1], Content = ctContent, SkipTimeStamp = true }
+                }
+            };
+            EnqueueTextLogWrite(request);
+        }
+
+        /// <summary>
+        /// 入队触发日志End行（检测节点结果阶段结束时调用）
+        /// Start和触发条目由每个算法阶段开始时写入，触发CT由最后一个算法阶段开始时写入，End行由结果阶段补上
+        /// </summary>
+        internal void EnqueueTriggerLogEnd(string station, string detection, DateTime endTime)
+        {
+            var endContent = DetectionLogGenerator.GenerateEndLine(endTime);
+            var request = new LogWriteRequest
+            {
+                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                StationName = station,
+                LogType = "触发日志",
+                DetectionName = detection,
+                Entries = new List<LogEntry>
+                {
+                    new LogEntry { TimeValue = endTime, Content = endContent, SkipTimeStamp = true }
+                }
             };
             EnqueueTextLogWrite(request);
         }
@@ -1419,7 +1439,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
         /// <summary>
         /// 生成并入队检测日志的阶段汇总部分（结果节点执行后调用）
-        /// Start行和触发条目已由采集节点实时写入，此处只写阶段+结果阶段+CT+End
+        /// Start行和触发条目已由检测节点第一个算法阶段开始时实时写入，此处只写CT+End
         /// </summary>
         internal void GenerateAndEnqueueDetectionLog(string station, string detection, DateTime startTime, DateTime endTime)
         {

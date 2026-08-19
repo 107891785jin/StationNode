@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
@@ -12,7 +12,10 @@ using System.Windows.Media;
 
 namespace Samsun.SGamma.StationNode.Core
 {
-    public class StationParameterNodeFactory : IElementFactoryInterface
+    /// <summary>
+    /// 判断开始信号节点工厂
+    /// </summary>
+    public class ReceiveStartSignalNodeFactory : IElementFactoryInterface
     {
         public bool CanShowToToolBar()
         {
@@ -26,31 +29,35 @@ namespace Samsun.SGamma.StationNode.Core
 
         public AElementNode? CreateElementNode()
         {
-            return new StationParameterNode();
+            return new ReceiveStartSignalNode();
         }
 
         public IElementPropertyPanel CreateElementPropertyPanel()
         {
-            return new WinStationParameter();
+            return new WinReceiveStartSignalNode();
         }
 
         public IStatement? CreateStatement(AElementNode elementNode, Dictionary<string, ElementOutputInfo> elementOutputInfos)
         {
             if (IsElementNode(elementNode))
-                return new StationParameterNodeStatement((StationParameterNode)elementNode);
-
-            return null;
+            {
+                return new ReceiveStartSignalNodeScope((ReceiveStartSignalNode)elementNode);
+            }
+            else
+            {
+                return null;
+            }
         }
 
         public string GetDisplayName()
         {
-            return $"[工位] 参数节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
+            return $"[工位] 判断开始信号 {NodeVersionInfo.NodeVersion}".ToLanguage();
         }
 
         public object GetIcon()
         {
             IconResourceHelper.EnsureLoaded();
-            return ResourceHelper.GetResource<DrawingImage>("Image_GlobalVariableSetup");
+            return ResourceHelper.GetResource<DrawingImage>("Image_ReceiveStartSignal");
         }
 
         public string GetGroupName()
@@ -65,28 +72,28 @@ namespace Samsun.SGamma.StationNode.Core
 
         public int GetIndex()
         {
-            return 10;
+            return 7;
         }
 
         public Type GetNodeType()
         {
-            return typeof(StationParameterNode);
+            return typeof(ReceiveStartSignalNode);
         }
 
         public string GetTypeName()
         {
-            return StationParameterNode.StrNodeType;
+            return ReceiveStartSignalNode.StrNodeType;
         }
 
         public bool IsElementNode(AElementNode node)
         {
-            return node is StationParameterNode;
+            return node is ReceiveStartSignalNode;
         }
 
         public void ShowPropertyPanel(AElementNode elementNode)
         {
             var panel = CreateElementPropertyPanel();
-            panel.ElementNode = new StationParameterNode();
+            panel.ElementNode = elementNode;
             panel.ShowProperty();
         }
     }

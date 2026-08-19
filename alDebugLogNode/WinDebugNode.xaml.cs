@@ -1,11 +1,12 @@
 ﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
+using Samsun.SGamma.SDK;
+using Samsun.SGamma.SDK.Extensions;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.ViewModels;
-using Samsun.SGamma.SDK;
-using Samsun.SGamma.SDK.Extensions;
+using Samsun.SGamma.Utils;
 using System.Windows;
 using System.Windows.Input;
 
@@ -47,11 +48,20 @@ namespace Samsun.SGamma.StationNode.Views
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
-                if (node.Inputs != null)
+                try
                 {
-                    VM.Textkey = node.Inputs?.Textkey;
-                    VM.Textstr = !string.IsNullOrEmpty(VM.Textkey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.Textkey) : string.Empty;
-                    VM.AsyncWrite = node.Inputs?.AsyncWrite ?? true;
+                    node.CheckInput();
+                    if (node.Inputs != null)
+                    {
+                        VM.Textkey = node.InputDefines[0].RefId;
+                        VM.Textstr = !string.IsNullOrEmpty(VM.Textkey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.Textkey) : string.Empty;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    VM.Textkey = string.Empty;
+                    VM.Textstr = string.Empty;
+                    TipExtension.Warning(ex.Message);
                 }
             }
         }

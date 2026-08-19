@@ -289,7 +289,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private string ResolveExceptionInfo()
         {
-            var infoKey = AlgElementNode.Inputs?.ExceptionInfoKey;
+            var infoKey = AlgElementNode.InputDefines[0].RefId;
             return VariableHelper.ResolveTextVariableValue(infoKey, Cancellation, "异常日志读取异常信息变量失败");
         }
 

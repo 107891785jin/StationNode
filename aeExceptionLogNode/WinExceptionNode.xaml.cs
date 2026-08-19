@@ -1,11 +1,12 @@
 ﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
+using Samsun.SGamma.SDK;
+using Samsun.SGamma.SDK.Extensions;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.ViewModels;
-using Samsun.SGamma.SDK;
-using Samsun.SGamma.SDK.Extensions;
+using Samsun.SGamma.Utils;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
@@ -48,10 +49,20 @@ namespace Samsun.SGamma.StationNode.Views
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
-                if (node.Inputs != null)
+                try
                 {
-                    VM.ExceptionInfoKey = node.Inputs.ExceptionInfoKey;
-                    VM.ExceptionInfoDisplayName = !string.IsNullOrEmpty(VM.ExceptionInfoKey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.ExceptionInfoKey) : string.Empty;
+                    node.CheckInput();
+                    if (node.Inputs != null)
+                    {
+                        VM.ExceptionInfoKey = node.InputDefines[0].RefId;
+                        VM.ExceptionInfoDisplayName = !string.IsNullOrEmpty(VM.ExceptionInfoKey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.ExceptionInfoKey) : string.Empty;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    VM.ExceptionInfoKey = string.Empty;
+                    VM.ExceptionInfoDisplayName = string.Empty;
+                    TipExtension.Warning(ex.Message);
                 }
             }
         }

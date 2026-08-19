@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Core;
 using Samsun.SGamma.StationNode.Helpers;
@@ -72,7 +72,7 @@ namespace Samsun.SGamma.StationNode.Factories
 
         public int GetIndex()
         {
-            return 7;
+            return 4;
         }
 
         public Type GetNodeType()
