@@ -28,6 +28,9 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>缓存的当前节点在同类型节点中的次序</summary>
         private int _cachedCurrentIndex;
 
+        /// <summary>缓存的当前节点的发送值</summary>
+        private double _sendValue;
+
         public SendEndSignalNodeStatement(SendEndSignalNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
@@ -53,6 +56,14 @@ namespace Samsun.SGamma.StationNode.Core
                 _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
                 _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
                 _cachedCurrentIndex = CalculateCurrentIndex(taskTreeDynamic);
+                // 根据节点次序确定发送值：第1个=3，第2个=4，第3个=2，其他=0
+               _sendValue = ResolveSendValue(_cachedCurrentIndex);
+
+                // 同步节点名称
+                string nodeName = $"发送结束信号{_sendValue}".ToLanguage();
+                if (AlgElementNode.Name != nodeName)
+                    AlgElementNode.Name = nodeName;
+
             }
             catch (Exception ex)
             {
@@ -116,11 +127,7 @@ namespace Samsun.SGamma.StationNode.Core
                     return ExecutionResult.Error;
                 }
 
-                // 5. 根据节点次序确定发送值：第1个=3，第2个=4，第3个=2，其他=0
-                int currentIndex = _cachedCurrentIndex;
-                double sendValue = ResolveSendValue(currentIndex);
-
-                // 6. 从 Inputs 读取设备名
+                // 5. 从 Inputs 读取设备名
                 string deviceName = AlgElementNode.Inputs?.DeviceName;
                 if (string.IsNullOrWhiteSpace(deviceName))
                 {
@@ -128,15 +135,10 @@ namespace Samsun.SGamma.StationNode.Core
                     return ExecutionResult.Error;
                 }
 
-                // 7. 同步节点名称
-                string nodeName = $"发送结束信号{sendValue}".ToLanguage();
-                if (AlgElementNode.Name != nodeName)
-                    AlgElementNode.Name = nodeName;
+                // 6. 调用 DeviceDriverHelper.WriteRegister 写入
+                bool success = DeviceDriverHelper.WriteRegister(deviceName, address, _sendValue, "ushort");
 
-                // 8. 调用 DeviceDriverHelper.WriteRegister 写入
-                bool success = DeviceDriverHelper.WriteRegister(deviceName, address, sendValue, "ushort");
-
-                LogHelper.Debug($"发送结束信号: 工位={stationName}, 流程={processType}, 次序={currentIndex}, 地址={address}, 发送值={sendValue}, 设备={deviceName}, 结果={success}");
+                LogHelper.Debug($"发送结束信号: 工位={stationName}, 流程={processType}, 次序={_cachedCurrentIndex}, 地址={address}, 发送值={_sendValue}, 设备={deviceName}, 结果={success}");
 
                 if (success)
                 {
@@ -145,7 +147,7 @@ namespace Samsun.SGamma.StationNode.Core
                 }
                 else
                 {
-                    SetResultNG($"写入结束信号失败: 设备={deviceName}, 地址={address}, 值={sendValue}".ToLanguage());
+                    SetResultNG($"写入结束信号失败: 设备={deviceName}, 地址={address}, 值={_sendValue}".ToLanguage());
                     return ExecutionResult.Error;
                 }
             }

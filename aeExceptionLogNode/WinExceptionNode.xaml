@@ -304,25 +304,6 @@
                                                Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 目录按小时命名：年月日时/日志.txt" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 触发异常日志打印内容优化，去除多余内容" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
                         </StackPanel>
                     </TabItem>
                 </TabControl>
@@ -335,13 +316,10 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width="auto" />
-                        <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="1" Content="日志目录" Width="85" Height="32" Margin="0,0,8,0"
-                            FontSize="13" hc:BorderElement.CornerRadius="4" Click="BtnOpenLogDir_Click" />
-                    <Button Grid.Column="2" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
+                    <Button Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
                             FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
-                    <Button Grid.Column="3" Content="确认" Width="85" Height="32"
+                    <Button Grid.Column="2" Content="确认" Width="85" Height="32"
                             FontSize="13" hc:BorderElement.CornerRadius="4"
                             Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click"
                             FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />

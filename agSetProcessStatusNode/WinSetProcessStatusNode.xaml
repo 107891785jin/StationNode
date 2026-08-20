@@ -224,25 +224,6 @@
                                     <TextBlock Text="• 节点名称会同步为目标状态值（如 设置流程状态为1）" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 节点启用" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
                         </StackPanel>
                     </TabItem>
                 </TabControl>

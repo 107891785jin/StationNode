@@ -146,6 +146,11 @@ namespace Samsun.SGamma.StationNode.Views
             }
         }
 
+        private void BtnOpenLogDir_Click(object sender, RoutedEventArgs e)
+        {
+            LogElementNodeHelper.OpenLogDirectory();
+        }
+
         /// <summary>
         /// 持久化日志参数到 IConfig
         /// </summary>
@@ -160,6 +165,7 @@ namespace Samsun.SGamma.StationNode.Views
             config.WriteConfig("日志参数", "检测日志启用", model.DetectionLogEnabled);
             config.WriteConfig("日志参数", "耗时日志启用", model.TimingLogEnabled);
             config.WriteConfig("日志参数", "调试日志启用", model.DebugLogEnabled);
+            config.WriteConfig("日志参数", "调试异步写入", model.DebugAsyncWrite);
             config.WriteConfig("日志参数", "汇总超时(毫秒)", model.SummaryTimeout);
             config.WriteConfig("日志参数", "Mes超时(毫秒)", model.MesTimeout);
             config.WriteConfig("日志参数", "分档超时(毫秒)", model.GradeTimeout);

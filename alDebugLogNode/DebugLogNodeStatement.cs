@@ -91,8 +91,9 @@ namespace Samsun.SGamma.StationNode.Core
                 // 构建日志条目
                 var entries = BuildLogEntries(ctx, textContent, now);
 
-                // 提交日志写入（根据异步选项选择写入方式）
-                SubmitLogWrite(ctx, entries, AlgElementNode.Inputs.AsyncWrite);
+                // 提交日志写入（根据全局参数中的异步写入选项选择写入方式）
+                bool asyncWrite = StartUp.ParamModel?.DebugAsyncWrite ?? true;
+                SubmitLogWrite(ctx, entries, asyncWrite);
 
                 // 分配输出
                 AssignOutputs(textContent);

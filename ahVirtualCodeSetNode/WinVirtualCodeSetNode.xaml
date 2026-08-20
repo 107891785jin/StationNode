@@ -240,7 +240,8 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="0" Margin="0,0,0,0">
+                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="0" Margin="0,0,0,0"
+                                    Grid.IsSharedSizeScope="True">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="32" />
@@ -248,24 +249,26 @@
                                     </Grid.RowDefinitions>
                                     <Grid Grid.Row="0" Background="{DynamicResource BrushBlack}" Margin="2,2,2,0">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="32" />
-                                            <ColumnDefinition Width="32" />
-                                            <ColumnDefinition Width="60" />
-                                            <ColumnDefinition Width="1" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="32" />
-                                            <ColumnDefinition Width="32" />
+                                            <ColumnDefinition Width="80" SharedSizeGroup="col0" />
+                                            <ColumnDefinition Width="4" />
+                                            <ColumnDefinition Width="200" SharedSizeGroup="col2" />
+                                            <ColumnDefinition Width="32" SharedSizeGroup="col3" />
+                                            <ColumnDefinition Width="60" SharedSizeGroup="col4" />
+                                            <ColumnDefinition Width="4" />
+                                            <ColumnDefinition Width="1" SharedSizeGroup="col6" />
+                                            <ColumnDefinition Width="200" SharedSizeGroup="col7" />
+                                            <ColumnDefinition Width="32" SharedSizeGroup="col8" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="序号" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="目标变量" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
-                                        <Border Grid.Column="2" />
+                                        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                                      Background="Transparent" ResizeBehavior="PreviousAndNext" />
+                                        <TextBlock Grid.Column="2" Text="目标变量" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
                                         <Border Grid.Column="3" />
                                         <TextBlock Grid.Column="4" Text="类型" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                        <Border Grid.Column="5" Background="#333" />
-                                        <TextBlock Grid.Column="6" Text="变量" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
-                                        <Border Grid.Column="7" />
+                                        <GridSplitter Grid.Column="5" Width="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                                      Background="Transparent" ResizeBehavior="PreviousAndNext" />
+                                        <Border Grid.Column="6" Background="#333" />
+                                        <TextBlock Grid.Column="7" Text="变量" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
                                         <Border Grid.Column="8" />
                                     </Grid>
                                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,2">
@@ -284,16 +287,19 @@
                                                             </Style>
                                                         </Grid.Style>
                                                         <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="80" />
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="32" />
-                                                            <ColumnDefinition Width="60" />
-                                                            <ColumnDefinition Width="1" />
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="32" />
+                                                            <ColumnDefinition Width="80" SharedSizeGroup="col0" />
+                                                            <ColumnDefinition Width="4" />
+                                                            <ColumnDefinition Width="200" SharedSizeGroup="col2" />
+                                                            <ColumnDefinition Width="32" SharedSizeGroup="col3" />
+                                                            <ColumnDefinition Width="60" SharedSizeGroup="col4" />
+                                                            <ColumnDefinition Width="4" />
+                                                            <ColumnDefinition Width="1" SharedSizeGroup="col6" />
+                                                            <ColumnDefinition Width="200" SharedSizeGroup="col7" />
+                                                            <ColumnDefinition Width="32" SharedSizeGroup="col8" />
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Grid.Column="0" Text="{Binding ItemLabel}" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                                        <hc:TextBox Grid.Column="1"
+                                                        <Border Grid.Column="1" Background="Transparent" />
+                                                        <hc:TextBox Grid.Column="2"
                                                                     Background="Transparent"
                                                                     Focusable="False"
                                                                     IsReadOnly="True"
@@ -303,7 +309,7 @@
                                                                     hc:InfoElement.Placeholder="未选择"
                                                                     hc:BorderElement.CornerRadius="4"
                                                                     VerticalAlignment="Center" />
-                                                        <sam:SButton Grid.Column="2"
+                                                        <sam:SButton Grid.Column="3"
                                                                      Background="{DynamicResource BrushPrimary}"
                                                                      BorderThickness="0"
                                                                      Click="BtnSelectVariable_Click"
@@ -313,9 +319,10 @@
                                                                      IconSize="12"
                                                                      Height="28"
                                                                      Width="28" />
-                                                        <TextBlock Grid.Column="3" Text="{Binding VariableTypeText}" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                                        <Border Grid.Column="4" Background="{DynamicResource BorderBrush}" VerticalAlignment="Stretch" />
-                                                        <hc:TextBox Grid.Column="5"
+                                                        <TextBlock Grid.Column="4" Text="{Binding VariableTypeText}" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                                        <Border Grid.Column="5" Background="Transparent" />
+                                                        <Border Grid.Column="6" Background="{DynamicResource BorderBrush}" VerticalAlignment="Stretch" />
+                                                        <hc:TextBox Grid.Column="7"
                                                                     Background="Transparent"
                                                                     Focusable="False"
                                                                     IsReadOnly="True"
@@ -325,7 +332,7 @@
                                                                     hc:InfoElement.Placeholder="未选择"
                                                                     hc:BorderElement.CornerRadius="4"
                                                                     VerticalAlignment="Center" />
-                                                        <sam:SButton Grid.Column="6"
+                                                        <sam:SButton Grid.Column="8"
                                                                      Background="{DynamicResource BrushPrimary}"
                                                                      BorderThickness="0"
                                                                      Click="BtnSelectNodeOutput_Click"
@@ -389,25 +396,6 @@
                                 <StackPanel Orientation="Vertical" Margin="0">
                                     <TextBlock Text="• 虚拟码重复（布尔）：虚拟码无重复时为 True，有重复时为 False" FontSize="12" Foreground="{DynamicResource TextBrush}" />
                                     <TextBlock Text="• 输出文本（文本）：重复时显示异常信息，如「虚拟码1与虚拟码3重复」" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                                </StackPanel>
-                            </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 虚拟码节点自动判断虚拟码是否不同" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
                         </StackPanel>

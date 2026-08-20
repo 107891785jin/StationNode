@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Samsun.SGamma.Correspondence;
 
 namespace Samsun.SGamma.StationNode.Core
 {
@@ -50,6 +51,11 @@ namespace Samsun.SGamma.StationNode.Core
                 BoTree<AElementNode> taskTreeDynamic = taskTree;
                 string taskTreeName = taskTreeDynamic?.Data?.Name ?? string.Empty;
                 _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+
+                //同步节点名称
+                string nodeName = "发送分档信号".ToLanguage();
+                if (AlgElementNode.Name != nodeName)
+                    AlgElementNode.Name = nodeName;
             }
             catch (Exception ex)
             {
@@ -109,49 +115,39 @@ namespace Samsun.SGamma.StationNode.Core
                     return ExecutionResult.Error;
                 }
 
-                // 5. 同步节点名称
-                string nodeName = "发送分档信号".ToLanguage();
-                if (AlgElementNode.Name != nodeName)
-                    AlgElementNode.Name = nodeName;
+                // 5. 按顺序将分档结果写入对应的分档信号地址
+                var addrVar = sortedVars[0];
 
-                // 6. 按顺序将分档结果写入对应的分档信号地址
-                int writeCount = Math.Min(binValues.Count, sortedVars.Count);
-                bool allOk = true;
-                for (int i = 0; i < writeCount; i++)
+                // 读取地址变量的值
+                var value = _variableScope.WaitVariable(Cancellation, addrVar, 0);
+                string address = value?.ToString() ?? string.Empty;
+
+                var writeItem = new DeviceWriteItem
                 {
-                    var addrVar = sortedVars[i];
+                    DeviceDriveName = deviceName,
+                    Address = address,
+                    DataType = "ushort"
+                };
 
-                    // 读取每个地址变量的值（文本类型，适配 DM1000 等格式）
-                    var value = _variableScope.WaitVariable(Cancellation, addrVar, 0);
-                    string address = value?.ToString() ?? string.Empty;
+                var writeValues = binValues
+                     .Select(binValue => (IVariableValue)new SwNumberVariableValue(binValue))
+                     .ToList();
 
-                    if (string.IsNullOrWhiteSpace(address))
-                    {
-                        allOk = false;
-                        LogHelper.Warning($"分档信号地址无效: 工位={stationName}, 序号={i + 1}, 变量={addrVar.Name}");
-                        continue;
-                    }
 
-                    if (!DeviceDriverHelper.WriteRegister(deviceName, address, binValues[i], "ushort"))
-                    {
-                        allOk = false;
-                        LogHelper.Warning($"写入分档信号失败: 工位={stationName}, 序号={i + 1}, 设备={deviceName}, 地址={address}, 值={binValues[i]}");
-                    }
-                }
-
-                // 7. 拼接分档结果文本
-                string resultText = string.Join(",", binValues.Select(v => v.ToString("F0")));
-
-                // 8. 输出分档结果到第二个输出变量
-                Assign(1, new SwTextVariableValue(resultText));
-
-                if (!allOk)
+                if (!DeviceDriverHelper.WriteRegister(writeItem, address, writeValues.ToArray()))
                 {
-                    SetResultNG($"部分分档信号写入失败: 工位={stationName}");
+                    LogHelper.Warning($"写入分档信号失败: 工位={stationName}, 设备={deviceName}, 地址={address}, 值={binValues}");
+                    SetResultNG($"写入分档信号失败:  地址={address}，值={binValues}");
                     return ExecutionResult.Error;
                 }
 
-                LogHelper.Debug($"发送分档信号: 工位={stationName}, 设备={deviceName}, 分档结果={resultText}, 写入数量={writeCount}");
+                // 7. 拼接分档结果文本
+                string resultText = string.Join("、", binValues.Select(v => v.ToString("F0")));
+
+                // 8. 输出分档结果到第二个输出变量
+                Assign(1, new SwTextVariableValue($"（分档结果：{resultText}）"));
+
+                LogHelper.Debug($"发送分档信号: 工位={stationName}, 设备={deviceName}, 分档结果={resultText}, 写入数量={writeValues.Count}");
                 SetResultOK();
                 return ExecutionResult.Success;
             }

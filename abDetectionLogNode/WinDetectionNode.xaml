@@ -197,15 +197,7 @@
                             </Border>
                         </StackPanel>
                     </TabItem>
-                    <TabItem Header="参数" Style="{StaticResource CustomTabItemStyle}">
-                        <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
-                                <TextBlock Text="参数已移至工位设置窗体"
-                                           FontSize="12" Foreground="{DynamicResource TextBrush}"
-                                           TextWrapping="Wrap" />
-                            </Border>
-                        </StackPanel>
-                    </TabItem>
+                   
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
                             <Expander Style="{StaticResource SectionExpander}">
@@ -283,27 +275,6 @@
                                                Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 目录按小时命名：年月日时/日志.txt" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 触发日志、阶段日志、检测日志增加CT计算" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 检测日志阶段间隔超过1s后缀增加★★★" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 触发异常触发日志、阶段日志CT计算逻辑优化" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 1.触发时间采集逻辑分离为单独节点 &#10;   2.检测节点修改为阶段类型" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
                         </StackPanel>
                     </TabItem>
                 </TabControl>
@@ -316,13 +287,10 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width="auto" />
-                        <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="1" Content="日志目录" Width="85" Height="32" Margin="0,0,8,0"
-                                FontSize="13" hc:BorderElement.CornerRadius="4" Click="BtnOpenLogDir_Click" />
-                    <Button Grid.Column="2" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
+                    <Button Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
                                 FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
-                    <Button Grid.Column="3" Content="确认" Width="85" Height="32"
+                    <Button Grid.Column="2" Content="确认" Width="85" Height="32"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
                                 Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click"
                                 FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />

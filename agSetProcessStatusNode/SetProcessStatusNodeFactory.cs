@@ -57,7 +57,7 @@ namespace Samsun.SGamma.StationNode.Factories
         public object GetIcon()
         {
             IconResourceHelper.EnsureLoaded();
-            return ResourceHelper.GetResource<DrawingImage>("Image_StatusNode");
+            return ResourceHelper.GetResource<DrawingImage>("Image_SetStatusNode");
         }
 
         public string GetGroupName()

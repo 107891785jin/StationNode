@@ -246,16 +246,6 @@
                                     <TextBlock Text="• 输出「复位的流程」为实际处理的流程名称列表" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical">
-                                    <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
-                                    <TextBlock Text="• 从独立子项目集成到工位节点项目" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="• 改为流程任务勾选列表，默认勾选当前工位的检测流程" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
                         </StackPanel>
                     </TabItem>
                 </TabControl>

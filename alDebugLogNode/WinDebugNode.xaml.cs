@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.SDK;
@@ -15,6 +15,16 @@ namespace Samsun.SGamma.StationNode.Views
     public partial class WinDebugNode : Window, IElementPropertyPanel
     {
         private WinDebugNodeVM VM { get; set; }
+
+        private bool IsConfirmed { get; set; }
+
+        private string OriginalNodeName { get; set; }
+
+        private string OriginalNodeLabel { get; set; }
+
+        private string OriginalInputRefId { get; set; }
+
+        private WinDebugNodeVM OriginalSnapshot { get; set; }
 
         public AElementNode ElementNode { get; set; }
 
@@ -36,6 +46,8 @@ namespace Samsun.SGamma.StationNode.Views
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RestoreNodeStateIfCancelled();
+
             Owner = null;
             DataContext = null;
             VM = null;
@@ -45,9 +57,14 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is DebugLogNode node)
             {
+                IsConfirmed = false;
+                OriginalNodeName = node.Name;
+                OriginalNodeLabel = node.Label;
+                OriginalSnapshot = node.Inputs != null ? new WinDebugNodeVM(node.Inputs) : null;
+                OriginalInputRefId = node.InputDefines?.Length > 0 ? node.InputDefines[0].RefId : null;
+
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
-                node.Inputs ??= VM;
                 try
                 {
                     node.CheckInput();
@@ -71,20 +88,30 @@ namespace Samsun.SGamma.StationNode.Views
             DragMove();
         }
 
-        private void BtnOpenLogDir_Click(object sender, RoutedEventArgs e)
-        {
-            LogElementNodeHelper.OpenLogDirectory();
-        }
-
         private void BtnConfirm_Click(object sender, RoutedEventArgs e)
         {
             if (ElementNode is DebugLogNode node)
             {
+                IsConfirmed = true;
                 node.Inputs = new WinDebugNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
+                if (node.InputDefines?.Length > 0)
+                    node.InputDefines[0].RefId = VM.Textkey;
             }
             Close();
+        }
+
+        private void RestoreNodeStateIfCancelled()
+        {
+            if (IsConfirmed || ElementNode is not DebugLogNode node)
+                return;
+
+            node.Name = OriginalNodeName;
+            node.Label = OriginalNodeLabel;
+            node.Inputs = OriginalSnapshot != null ? new WinDebugNodeVM(OriginalSnapshot) : null;
+            if (node.InputDefines?.Length > 0)
+                node.InputDefines[0].RefId = OriginalInputRefId;
         }
 
         private void BtnSelectTextContent_Click(object sender, RoutedEventArgs e)
@@ -93,21 +120,30 @@ namespace Samsun.SGamma.StationNode.Views
             {
                 string name = string.Empty;
                 string key = string.Empty;
-                if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
+                var originalRefId = ElementNode.InputDefines[0].RefId;
+                try
                 {
-                    VM.Textstr = name;
-                    VM.Textkey = key;
+                    if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
+                    {
+                        VM.Textstr = name;
+                        VM.Textkey = key;
+                    }
+                    else
+                    {
+                        VM.Textstr = string.Empty;
+                        VM.Textkey = string.Empty;
+                    }
                 }
-                else
+                finally
                 {
-                    VM.Textstr = string.Empty;
-                    VM.Textkey = string.Empty;
+                    ElementNode.InputDefines[0].RefId = originalRefId;
                 }
             }
-            catch
+            catch (Exception ex)
             {
                 VM.Textstr = string.Empty;
                 VM.Textkey = string.Empty;
+                LogHelper.Error($"调试节点选择变量失败：{ex.Message}");
             }
         }
     }

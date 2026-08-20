@@ -60,6 +60,11 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     _cachedSignalVariable = FindSignalVariable(_cachedStationName);
                 }
+
+                // 节点名称自动设置
+                string nodeName = "判断开始信号".ToLanguage();
+                if (ElementNode.Name != nodeName)
+                    ElementNode.Name = nodeName;
             }
             catch (Exception ex)
             {
@@ -106,11 +111,6 @@ namespace Samsun.SGamma.StationNode.Core
                     this.SetResultNG("无法识别流程类型".ToLanguage());
                     return ExecutionResult.Error;
                 }
-
-                // 节点名称自动设置
-                string nodeName = "判断开始信号".ToLanguage();
-                if (ElementNode.Name != nodeName)
-                    ElementNode.Name = nodeName;
 
                 // 2. 非开始流程时直接执行子节点
                 if (processType.Value != ProcessType.Start)

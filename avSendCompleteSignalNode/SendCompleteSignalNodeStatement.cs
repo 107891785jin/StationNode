@@ -59,6 +59,12 @@ namespace Samsun.SGamma.StationNode.Core
                         _cachedCompleteSignalVariable = addrVars.FirstOrDefault(v => v.Name == exactName) ?? addrVars[0];
                     }
                 }
+
+                //  同步节点名称
+                string nodeName = "发送完成信号".ToLanguage();
+                if (AlgElementNode.Name != nodeName)
+                    AlgElementNode.Name = nodeName;
+
             }
             catch (Exception ex)
             {
@@ -117,12 +123,7 @@ namespace Samsun.SGamma.StationNode.Core
                     return ExecutionResult.Error;
                 }
 
-                // 5. 同步节点名称
-                string nodeName = "发送完成信号".ToLanguage();
-                if (AlgElementNode.Name != nodeName)
-                    AlgElementNode.Name = nodeName;
-
-                // 6. 调用 WriteRegister 写入固定值 1（ushort）
+                // 5. 调用 WriteRegister 写入固定值 1（ushort）
                 bool ok = DeviceDriverHelper.WriteRegister(deviceName, address, 1, "ushort");
                 if (!ok)
                 {

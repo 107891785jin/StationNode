@@ -108,5 +108,26 @@ namespace Samsun.SGamma.StationNode.Helpers
                 return false;
             }
         }
+
+        /// <summary>
+        /// 向 PLC 寄存器写入连续数组类型值
+        /// </summary>
+        /// <param name="writeItem"></param>
+        /// <param name="address"></param>
+        /// <param name="values"></param>
+        /// <returns></returns>
+        public static bool WriteRegister(DeviceWriteItem writeItem, string address, IVariableValue[] values)
+        {
+            try
+            {
+                DeviceDriverManager?.Write(writeItem, address, values);
+                return true;
+            }
+            catch (System.Exception ex)
+            {
+                LogHelper.Error($"写入PLC寄存器失败: 设备={writeItem.DeviceDriveName}, 地址={address}, 值={values}, {ex.Message}", ex);
+                return false;
+            }
+        }
     }
 }

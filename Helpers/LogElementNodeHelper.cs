@@ -578,7 +578,7 @@ namespace Samsun.SGamma.StationNode.Helpers
             var element = designer.GetVariableElementNode(vb.RefId);
             if (element != null)
             {
-                var vd = element.OutputDefines?.FirstOrDefault(r => r.Id == vb.RefId);
+                var vd = element.GetOutputs()?.FirstOrDefault(r => r.Id == vb.RefId);
                 if (vd != null)
                 {
                     var taskName = WorkflowDesigner.GetTask(element).Name;
@@ -602,9 +602,7 @@ namespace Samsun.SGamma.StationNode.Helpers
             var taskTree = workflowDesigner.GetTaskTree(elementNode);
             if (taskTree == null)
                 return null;
-
-            var binValues = new List<string>();
-
+            string result = string.Empty;
             taskTree.Preorder(r =>
             {
                 if (r == null)
@@ -613,16 +611,12 @@ namespace Samsun.SGamma.StationNode.Helpers
                 if (r.Equals(elementNode))
                     return false;
 
-                if (r.NodeType == "CompositeBinningNode")
+                if (r.NodeType == "SendBinSignalNode")
                 {
-                    binValues.Clear();
-                    var a = r.GetOutputs();
-
-                    binValues.AddRange(
-                        r.GetOutputs()
-                         .Where(d => d.Name.Contains("分档") && d.VariableType == EnumVariableType.Number)
-                         .Select(d => d.GetValue().ToDecimal().ToString("F0"))
-                    );
+                    result = r.GetOutputs()
+                     .Where(d => d.Name == "分档结果")
+                     .Select(d => d.GetValue().ValueToString().result)
+                     .FirstOrDefault();
 
                     return true;
                 }
@@ -630,9 +624,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 return true;
             });
 
-            return binValues.Count == 0
-                ? null
-                : $"（分档结果：{string.Join("、", binValues)}）";
+            return result;
         }
 
         /// <summary>
@@ -663,7 +655,16 @@ namespace Samsun.SGamma.StationNode.Helpers
                     binValues.AddRange(
                         r.GetOutputs()
                          .Where(d => d.Name.Contains("分档") && d.VariableType == EnumVariableType.Number)
-                         .Select(d => (double)d.GetValue().ToDecimal())
+                         .Select(d =>
+                         {
+                             var value = d.GetValue();
+                             if (value == null)
+                             {
+                                 throw new System.InvalidOperationException($"节点[{r.Name}]的输出变量[{d.Name}]未产生有效分档值，请确认上游分档节点已执行成功。");
+                             }
+
+                             return (double)value.ToDecimal();
+                         })
                     );
                     return true;
                 }

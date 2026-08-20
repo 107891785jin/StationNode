@@ -231,22 +231,6 @@
                                     </Grid>
                                 </StackPanel>
                             </Border>
-                            <hc:Divider Margin="0,8,0,0" Content="写入设置" FontSize="14" />
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Orientation="Vertical">
-                                        <TextBlock Text="异步写入" Style="{StaticResource LabelStyle}" />
-                                        <TextBlock Text="关闭后同步写入，防止崩溃时丢失日志" FontSize="11"
-                                                   Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                    <ToggleButton Grid.Column="1" IsChecked="{Binding AsyncWrite}"
-                                                  Style="{DynamicResource ToggleButtonSwitch}" Width="44" Height="22" />
-                                </Grid>
-                            </Border>
                         </StackPanel>
                     </TabItem>
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
@@ -275,7 +259,7 @@
                                                Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                     <TextBlock Text="• 未引用变量时仅打印节点名称" FontSize="12"
                                                Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 异步写入默认开启，关闭后同步写入防止崩溃丢日志" FontSize="12"
+                                    <TextBlock Text="• 异步写入在工位参数中统一配置" FontSize="12"
                                                Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
@@ -294,20 +278,6 @@
                                                Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 初始版本：调试日志节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 支持引用文本变量作为日志内容" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 支持异步/同步写入切换" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 按流程名分组，首节点输出Start，末节点输出End" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
                         </StackPanel>
                     </TabItem>
                 </TabControl>
@@ -320,13 +290,10 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width="auto" />
-                        <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="1" Content="日志目录" Width="85" Height="32" Margin="0,0,8,0"
-                                FontSize="13" hc:BorderElement.CornerRadius="4" Click="BtnOpenLogDir_Click" />
-                    <Button Grid.Column="2" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
+                    <Button Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
                                 FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
-                    <Button Grid.Column="3" Content="确认" Width="85" Height="32"
+                    <Button Grid.Column="2" Content="确认" Width="85" Height="32"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
                                 Style="{StaticResource ButtonPrimary}" Click="BtnConfirm_Click"
                                 FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />

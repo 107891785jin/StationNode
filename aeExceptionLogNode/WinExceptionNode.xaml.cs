@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.SDK;
@@ -16,6 +16,16 @@ namespace Samsun.SGamma.StationNode.Views
     public partial class WinExceptionNode : Window, IElementPropertyPanel
     {
         private WinExceptionNodeVM VM { get; set; }
+
+        private bool IsConfirmed { get; set; }
+
+        private string OriginalNodeName { get; set; }
+
+        private string OriginalNodeLabel { get; set; }
+
+        private string OriginalInputRefId { get; set; }
+
+        private WinExceptionNodeVM OriginalSnapshot { get; set; }
 
         public AElementNode ElementNode { get; set; }
 
@@ -37,6 +47,8 @@ namespace Samsun.SGamma.StationNode.Views
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RestoreNodeStateIfCancelled();
+
             Owner = null;
             DataContext = null;
             VM = null;
@@ -46,9 +58,14 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is ExceptionLogNode node)
             {
+                IsConfirmed = false;
+                OriginalNodeName = node.Name;
+                OriginalNodeLabel = node.Label;
+                OriginalSnapshot = node.Inputs != null ? new WinExceptionNodeVM(node.Inputs) : null;
+                OriginalInputRefId = node.InputDefines?.Length > 0 ? node.InputDefines[0].RefId : null;
+
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
-                node.Inputs ??= VM;
                 try
                 {
                     node.CheckInput();
@@ -72,20 +89,30 @@ namespace Samsun.SGamma.StationNode.Views
             DragMove();
         }
 
-        private void BtnOpenLogDir_Click(object sender, RoutedEventArgs e)
-        {
-            LogElementNodeHelper.OpenLogDirectory();
-        }
-
         private void BtnConfirm_Click(object sender, RoutedEventArgs e)
         {
             if (ElementNode is ExceptionLogNode node)
             {
+                IsConfirmed = true;
                 node.Inputs = new WinExceptionNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
+                if (node.InputDefines?.Length > 0)
+                    node.InputDefines[0].RefId = VM.ExceptionInfoKey;
             }
             Close();
+        }
+
+        private void RestoreNodeStateIfCancelled()
+        {
+            if (IsConfirmed || ElementNode is not ExceptionLogNode node)
+                return;
+
+            node.Name = OriginalNodeName;
+            node.Label = OriginalNodeLabel;
+            node.Inputs = OriginalSnapshot != null ? new WinExceptionNodeVM(OriginalSnapshot) : null;
+            if (node.InputDefines?.Length > 0)
+                node.InputDefines[0].RefId = OriginalInputRefId;
         }
 
         private void BtnSelectExceptionInfo_Click(object sender, RoutedEventArgs e)
@@ -94,21 +121,30 @@ namespace Samsun.SGamma.StationNode.Views
             {
                 string name = string.Empty;
                 string key = string.Empty;
-                if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
+                var originalRefId = ElementNode.InputDefines[0].RefId;
+                try
                 {
-                    VM.ExceptionInfoDisplayName = name;
-                    VM.ExceptionInfoKey = key;
+                    if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
+                    {
+                        VM.ExceptionInfoDisplayName = name;
+                        VM.ExceptionInfoKey = key;
+                    }
+                    else
+                    {
+                        VM.ExceptionInfoDisplayName = string.Empty;
+                        VM.ExceptionInfoKey = string.Empty;
+                    }
                 }
-                else
+                finally
                 {
-                    VM.ExceptionInfoDisplayName = string.Empty;
-                    VM.ExceptionInfoKey = string.Empty;
+                    ElementNode.InputDefines[0].RefId = originalRefId;
                 }
             }
-            catch
+            catch (Exception ex)
             {
                 VM.ExceptionInfoDisplayName = string.Empty;
                 VM.ExceptionInfoKey = string.Empty;
+                LogHelper.Error($"异常节点选择变量失败：{ex.Message}");
             }
         }
 

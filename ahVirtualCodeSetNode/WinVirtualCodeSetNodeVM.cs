@@ -206,6 +206,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
             foreach (var item in toRemove)
             {
+                item.PropertyChanged -= OnMappingPropertyChanged;
                 Mappings.Remove(item);
             }
 

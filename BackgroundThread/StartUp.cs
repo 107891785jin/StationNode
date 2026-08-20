@@ -36,6 +36,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                 ParamModel.TimingThresholdMs = config.ReadConfig("日志参数", "耗时打印阈值(ms)", -1);
                 ParamModel.TimingStatisticsInterval = config.ReadConfig("日志参数", "耗时统计间隔(次)", 100);
                 ParamModel.DebugLogEnabled = config.ReadConfig("日志参数", "调试日志启用", true);
+                ParamModel.DebugAsyncWrite = config.ReadConfig("日志参数", "调试异步写入", true);
             }
 
             IWorkflowDesigner workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
@@ -80,6 +81,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             config.WriteConfig("日志参数", "耗时打印阈值(ms)", ParamModel.TimingThresholdMs);
             config.WriteConfig("日志参数", "耗时统计间隔(次)", ParamModel.TimingStatisticsInterval);
             config.WriteConfig("日志参数", "调试日志启用", ParamModel.DebugLogEnabled);
+            config.WriteConfig("日志参数", "调试异步写入", ParamModel.DebugAsyncWrite);
         }
 
         public void Start()

@@ -1,7 +1,6 @@
 using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
@@ -65,11 +64,6 @@ namespace Samsun.SGamma.StationNode.Views
         private void BtnClose_Click(object sender, RoutedEventArgs e)
         {
             Close();
-        }
-
-        private void BtnOpenLogDir_Click(object sender, RoutedEventArgs e)
-        {
-            LogElementNodeHelper.OpenLogDirectory();
         }
 
         private void BtnConfirm_Click(object sender, RoutedEventArgs e)

@@ -38,14 +38,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _Textkey, value);
         }
 
-        private bool _AsyncWrite = true;
-        /// <summary>异步写入（默认开启，关闭后同步写入以防崩溃丢日志）</summary>
-        public bool AsyncWrite
-        {
-            get => _AsyncWrite;
-            set => Set(ref _AsyncWrite, value);
-        }
-
         public WinDebugNodeVM()
         {
         }
@@ -63,7 +55,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
             IsShows = vm.IsShows;
             Textkey = vm.Textkey;
             Textstr = vm.Textstr;
-            AsyncWrite = vm.AsyncWrite;
         }
     }
 }

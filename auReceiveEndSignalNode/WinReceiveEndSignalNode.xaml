@@ -199,43 +199,31 @@
                     <TabItem Header="参数" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
                             <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
-                                <!-- 两栏网格布局：标签+输入区域，整齐对齐 -->
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="12"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="8"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <!-- 设备选择 -->
-                                    <TextBlock Grid.Row="0" Grid.Column="0"
-                                        Text="设备"
-                                        Style="{StaticResource LabelStyle}"
-                                        VerticalAlignment="Center"/>
-                                    <hc:ComboBox Grid.Row="0" Grid.Column="2"
-                                         ItemsSource="{Binding DeviceList}"
-                                         SelectedItem="{Binding DeviceName}"
-                                         hc:BorderElement.CornerRadius="3"
-                                         Height="28"
-                                         hc:InfoElement.Placeholder="请选择设备"/>
-
-                                    <!-- 延时间隔 -->
-                                    <TextBlock Grid.Row="2" Grid.Column="0"
-                                        Text="延时间隔(ms)"
-                                        Style="{StaticResource LabelStyle}"
-                                        VerticalAlignment="Center"/>
-                                    <hc:NumericUpDown Grid.Row="2" Grid.Column="2"
-                                        Value="{Binding WaitTimeMs}"
-                                        Minimum="1"
-                                        Maximum="60000"
-                                        hc:BorderElement.CornerRadius="3"
-                                        Height="28"/>
-                                </Grid>
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="260"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="设备" Style="{StaticResource LabelStyle}"
+                                                   Margin="0,0,12,0" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        <hc:ComboBox Grid.Column="1" ItemsSource="{Binding DeviceList}"
+                                                     SelectedItem="{Binding DeviceName}"
+                                                     hc:BorderElement.CornerRadius="3" Height="26"
+                                                     VerticalAlignment="Center" hc:InfoElement.Placeholder="请选择设备"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="260"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="延时(ms)" Style="{StaticResource LabelStyle}"
+                                                   Margin="0,0,12,0" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        <hc:NumericUpDown Grid.Column="1" Value="{Binding WaitTimeMs}" Minimum="1" Maximum="60000"
+                                                          hc:BorderElement.CornerRadius="3" Height="26"
+                                                          VerticalAlignment="Center"/>
+                                    </Grid>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
                     </TabItem>
@@ -271,17 +259,6 @@
                                 <StackPanel Orientation="Vertical" Margin="0">
                                     <TextBlock Text="• 支持添加子节点，匹配成功后按顺序执行" FontSize="12" Foreground="{DynamicResource TextBrush}" />
                                     <TextBlock Text="• 非结束流程或被取消时不等待信号" FontSize="12" Foreground="{DynamicResource TextBrush}" />
-                                </StackPanel>
-                            </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 初始版本" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
                         </StackPanel>

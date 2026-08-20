@@ -203,13 +203,18 @@
                     <TabItem Header="参数" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
                             <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
-                                <StackPanel Orientation="Vertical">
-                                    <TextBlock Text="设备" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
-                                    <hc:ComboBox ItemsSource="{Binding DeviceList}"
+                                <Grid HorizontalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="设备" Style="{StaticResource LabelStyle}"
+                                               Margin="0,0,12,0" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                    <hc:ComboBox Grid.Column="1" ItemsSource="{Binding DeviceList}"
                                                  SelectedItem="{Binding DeviceName}"
-                                                 hc:BorderElement.CornerRadius="3" Height="26"
-                                                 hc:InfoElement.Placeholder="请选择设备" />
-                                </StackPanel>
+                                                 hc:BorderElement.CornerRadius="3" Height="26" Width="260"
+                                                 VerticalAlignment="Center" hc:InfoElement.Placeholder="请选择设备"/>
+                                </Grid>
                             </Border>
                         </StackPanel>
                     </TabItem>
@@ -234,17 +239,6 @@
                                     <TextBlock Text="• 自动获取分档结果" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                     <TextBlock Text="• 按顺序发送到 [工位]分档信号地址1、2、3..." FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                     <TextBlock Text="• 输出文本格式分档结果如 &quot;1,2,0,1&quot;" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 节点启用" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
                         </StackPanel>

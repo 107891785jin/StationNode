@@ -31,10 +31,5 @@ namespace Samsun.SGamma.StationNode.Models
                 new VariableDefine("发送值", EnumVariableType.Text)
             };
         }
-
-        public override List<string> GetRelateElementIds()
-        {
-            return new List<string>();
-        }
     }
 }

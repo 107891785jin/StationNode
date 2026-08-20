@@ -59,6 +59,14 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _DebugLogEnabled, value);
         }
 
+        private bool _DebugAsyncWrite = true;
+        /// <summary>调试日志异步写入（默认开启，关闭后同步写入以防崩溃丢日志）</summary>
+        public bool DebugAsyncWrite
+        {
+            get => _DebugAsyncWrite;
+            set => Set(ref _DebugAsyncWrite, value);
+        }
+
         #endregion
 
         #region 日志参数 - 阶段超时
@@ -205,6 +213,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
             DetectionLogEnabled = model.DetectionLogEnabled;
             TimingLogEnabled = model.TimingLogEnabled;
             DebugLogEnabled = model.DebugLogEnabled;
+            DebugAsyncWrite = model.DebugAsyncWrite;
             SummaryTimeout = model.SummaryTimeout;
             MesTimeout = model.MesTimeout;
             GradeTimeout = model.GradeTimeout;
@@ -228,6 +237,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
             model.DetectionLogEnabled = DetectionLogEnabled;
             model.TimingLogEnabled = TimingLogEnabled;
             model.DebugLogEnabled = DebugLogEnabled;
+            model.DebugAsyncWrite = DebugAsyncWrite;
             model.SummaryTimeout = SummaryTimeout;
             model.MesTimeout = MesTimeout;
             model.GradeTimeout = GradeTimeout;

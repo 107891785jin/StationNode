@@ -199,16 +199,34 @@
                     <TabItem Header="参数" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
                             <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
-                                <StackPanel Orientation="Vertical">
-                                    <TextBlock Text="设备" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
-                                    <hc:ComboBox ItemsSource="{Binding DeviceList}"
-                                                 SelectedItem="{Binding DeviceName}"
-                                                 hc:BorderElement.CornerRadius="3" Height="26"
-                                                 hc:InfoElement.Placeholder="请选择设备" />
-                                </StackPanel>
+                                <Grid HorizontalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- 标签：右对齐，保持整齐的右边界 -->
+                                    <TextBlock Grid.Column="0"
+                                           Text="设备"
+                                           Style="{StaticResource LabelStyle}"
+                                           Margin="0,0,12,0"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Center"/>
+
+                                    <!-- 下拉框：固定合理宽度，兼顾长文本显示和视觉比例 -->
+                                    <hc:ComboBox Grid.Column="1"
+                                             ItemsSource="{Binding DeviceList}"
+                                             SelectedItem="{Binding DeviceName}"
+                                             hc:BorderElement.CornerRadius="3"
+                                             Height="26"
+                                             Width="260"
+                                             VerticalAlignment="Center"
+                                             hc:InfoElement.Placeholder="请选择设备"/>
+                                </Grid>
                             </Border>
                         </StackPanel>
                     </TabItem>
+
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
                             <Expander Style="{StaticResource SectionExpander}">
@@ -231,25 +249,6 @@
                                     <TextBlock Text="• 固定 ushort 类型写入" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                     <TextBlock Text="• 地址自动从全局变量读取（[工位名]开始信号地址）" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                     <TextBlock Text="• 节点名称会同步为发送值（如 发送开始信号3）" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="版本更新" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 节点启用" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,2" />
-                                    <TextBlock Text="• 无更新" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Expander>
                         </StackPanel>

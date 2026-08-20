@@ -17,7 +17,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
             {
                 if (_Name != value)
                 {
-                    _Name = value;
+                    _Name = value;           
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(IsNotEmpty));
                 }
