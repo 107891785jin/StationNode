@@ -58,6 +58,7 @@ namespace Samsun.SGamma.StationNode.Views
 
             VM = DataContext as WinVirtualCodeSetNodeVM;
             Loaded += OnLoaded;
+            PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); };
             Unloaded += OnUnloaded;
         }
 

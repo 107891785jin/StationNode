@@ -47,16 +47,7 @@
   <ItemGroup>
     <Resource Include="Resources\Icons.xaml" />
   </ItemGroup>
-
-  <ItemGroup>
-    <!-- 排除嵌套的独立子项目 Samsun.SGamma.TaiHongMES（拥有独立 csproj，不应并入本工程编译） -->
-    <Compile Remove="Samsun.SGamma.TaiHongMES\**" />
-    <None Remove="Samsun.SGamma.TaiHongMES\**" />
-    <Page Remove="Samsun.SGamma.TaiHongMES\**" />
-    <ApplicationDefinition Remove="Samsun.SGamma.TaiHongMES\**" />
-    <Resource Remove="Samsun.SGamma.TaiHongMES\**" />
-  </ItemGroup>
 	<Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipXCopyPostBuild)' != 'true'">
-		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\泰达\SGamma_V3.2.0_20260808080341\bin\&quot; /Y" />
+		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\SGamma_V3.2.0_20260609103746\bin\&quot; /Y" />
 	</Target>
 </Project>

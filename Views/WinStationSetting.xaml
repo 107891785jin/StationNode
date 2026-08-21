@@ -528,7 +528,7 @@
                             FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
                     <Button Grid.Column="3" Content="保存" Width="85" Height="32" Margin="0,0,8,0"
                             FontSize="13" hc:BorderElement.CornerRadius="4"
-                            Style="{StaticResource ButtonPrimary}" Click="BtnSave_Click"
+                            Style="{StaticResource ButtonPrimary}" IsDefault="True" Click="BtnSave_Click"
                             FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />
                     <Button Grid.Column="4" Content="更新" Width="85" Height="32"
                             FontSize="13" hc:BorderElement.CornerRadius="4"

@@ -45,6 +45,7 @@ namespace Samsun.SGamma.StationNode.Views
 
             VM = DataContext as WinSendStartSignalNodeVM;
             Loaded += OnLoaded;
+            PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); };
             Unloaded += OnUnloaded;
         }
 

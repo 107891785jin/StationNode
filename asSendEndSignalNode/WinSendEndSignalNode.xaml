@@ -257,7 +257,7 @@
                                 IsCancel="True" />
                     <Button Grid.Column="2" Content="确认" Width="85" Height="32"
                                 FontSize="13" hc:BorderElement.CornerRadius="4"
-                                Style="{StaticResource ButtonPrimary}"
+                                Style="{StaticResource ButtonPrimary}" IsDefault="True"
                                 Command="{Binding ConfirmCommand}"
                                 FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />
                 </Grid>

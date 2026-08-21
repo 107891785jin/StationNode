@@ -39,6 +39,7 @@ namespace Samsun.SGamma.StationNode.Views
             WindowTitleText.Text = Title;
             VM = DataContext as WinSendSummaryQueueNodeVM;
             Loaded += OnLoaded;
+            PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); };
             Unloaded += OnUnloaded;
         }
 
