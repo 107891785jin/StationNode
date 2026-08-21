@@ -8,6 +8,7 @@ using System;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -17,6 +18,15 @@ namespace Samsun.SGamma.StationNode.Views
     public partial class WinProcessNode : Window, IElementPropertyPanel
     {
         private WinProcessNodeVM VM { get; set; }
+
+        private bool IsConfirmed { get; set; }
+
+        private string OriginalNodeName { get; set; }
+
+        private string OriginalNodeLabel { get; set; }
+
+
+        private WinProcessNodeVM OriginalSnapshot { get; set; }
 
         public AElementNode ElementNode { get; set; }
 
@@ -30,7 +40,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             InitializeComponent();
 
-            Title = $"[工位] 流程节点 {NodeVersionInfo.NodeVersion}";
+            Title = "[工位] 流程节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinProcessNodeVM;
@@ -41,6 +51,8 @@ namespace Samsun.SGamma.StationNode.Views
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RestoreNodeStateIfCancelled();
+
             Owner = null;
             DataContext = null;
             VM = null;
@@ -50,6 +62,11 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is ProcessLogNode node)
             {
+                IsConfirmed = false;
+                OriginalNodeName = node.Name;
+                OriginalNodeLabel = node.Label;
+                OriginalSnapshot = node.Inputs != null ? new WinProcessNodeVM(node.Inputs) : null;
+
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
@@ -70,12 +87,23 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is ProcessLogNode node2)
             {
+                IsConfirmed = true;
                 node2.Inputs = new WinProcessNodeVM(VM);
                 node2.Name = node2.Inputs.ToolName;
                 node2.Label = VM.Label;
             }
 
             Close();
+        }
+
+        private void RestoreNodeStateIfCancelled()
+        {
+            if (IsConfirmed || ElementNode is not ProcessLogNode node)
+                return;
+
+            node.Name = OriginalNodeName;
+            node.Label = OriginalNodeLabel;
+            node.Inputs = OriginalSnapshot != null ? new WinProcessNodeVM(OriginalSnapshot) : null;
         }
 
     }

@@ -2,6 +2,7 @@
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.FlowTools.Base;
 using Samsun.SGamma.StationNode.Views;
+using Samsun.SGamma.Language;
 using System.Windows;
 using System.Windows.Input;
 
@@ -57,7 +58,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
         {
             if (string.IsNullOrWhiteSpace(ToolName))
             {
-                TipExtension.Error("请输入工具名称");
+                TipExtension.Error("请输入工具名称".ToLanguage());
                 return;
             }
 

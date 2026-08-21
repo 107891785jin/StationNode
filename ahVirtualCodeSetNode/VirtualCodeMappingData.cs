@@ -1,5 +1,6 @@
 using Samsun.SGamma.Common.UI.MVVM;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.ViewModels
 {
@@ -118,10 +119,10 @@ namespace Samsun.SGamma.StationNode.ViewModels
             {
                 return VariableType switch
                 {
-                    EnumVariableType.Text => "文本",
-                    EnumVariableType.Number => "数字",
-                    EnumVariableType.Boolean => "布尔",
-                    _ => "未知"
+                    EnumVariableType.Text => "文本".ToLanguage(),
+                    EnumVariableType.Number => "数字".ToLanguage(),
+                    EnumVariableType.Boolean => "布尔".ToLanguage(),
+                    _ => "未知".ToLanguage()
                 };
             }
         }

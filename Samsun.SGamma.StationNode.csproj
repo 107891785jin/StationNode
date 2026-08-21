@@ -57,6 +57,6 @@
     <Resource Remove="Samsun.SGamma.TaiHongMES\**" />
   </ItemGroup>
 	<Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipXCopyPostBuild)' != 'true'">
-		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\SGamma_V3.2.0_20260609103746\bin\&quot; /Y" />
+		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\泰达\SGamma_V3.2.0_20260808080341\bin\&quot; /Y" />
 	</Target>
 </Project>

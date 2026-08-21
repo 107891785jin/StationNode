@@ -17,6 +17,15 @@ namespace Samsun.SGamma.StationNode.Views
     {
         private WinResetProcessNodeVM VM { get; set; }
 
+        private bool IsConfirmed { get; set; }
+
+        private string OriginalNodeName { get; set; }
+
+        private string OriginalNodeLabel { get; set; }
+
+
+        private WinResetProcessNodeVM OriginalSnapshot { get; set; }
+
         /// <summary>
         /// 当前关联的节点对象
         /// </summary>
@@ -35,7 +44,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             InitializeComponent();
 
-            Title = $"[工位] 复位流程节点 {NodeVersionInfo.NodeVersion}";
+            Title = $"[工位] 复位流程节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinResetProcessNodeVM;
@@ -46,6 +55,8 @@ namespace Samsun.SGamma.StationNode.Views
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RestoreNodeStateIfCancelled();
+
             Loaded -= OnLoaded;
             Unloaded -= OnUnloaded;
             DataContext = null;
@@ -57,6 +68,11 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is ResetProcessNode node)
             {
+                IsConfirmed = false;
+                OriginalNodeName = node.Name;
+                OriginalNodeLabel = node.Label;
+                OriginalSnapshot = node.Inputs != null ? new WinResetProcessNodeVM(node.Inputs) : null;
+
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 if (node.Inputs != null)
@@ -81,6 +97,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is ResetProcessNode node)
             {
+                IsConfirmed = true;
                 // 将勾选列表序列化保存
                 VM.SyncProcessNameFromItems();
 
@@ -90,6 +107,16 @@ namespace Samsun.SGamma.StationNode.Views
             }
 
             Close();
+        }
+
+        private void RestoreNodeStateIfCancelled()
+        {
+            if (IsConfirmed || ElementNode is not ResetProcessNode node)
+                return;
+
+            node.Name = OriginalNodeName;
+            node.Label = OriginalNodeLabel;
+            node.Inputs = OriginalSnapshot != null ? new WinResetProcessNodeVM(OriginalSnapshot) : null;
         }
     }
 }

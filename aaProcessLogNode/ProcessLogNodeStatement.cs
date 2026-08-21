@@ -12,6 +12,7 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Windows;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Core
 {
@@ -107,6 +108,18 @@ namespace Samsun.SGamma.StationNode.Core
                     CurrentIndex = currentIndex,
                     TaskTreeName = taskTreeName
                 };
+
+                // 同步节点名称
+                var sequence = LogElementNodeHelper.GetProcessLogTemplateSequenceByProcessType(processType.Value);
+                if (sequence.Count > 0)
+                {
+                    int nameIndex = currentIndex;
+                    if (nameIndex >= sequence.Count)
+                        nameIndex = sequence.Count - 1;
+                    var nodeName = sequence[nameIndex].GetChineseName();
+                    if (AlgElementNode.Name != nodeName)
+                        AlgElementNode.Name = nodeName.Trim().ToLanguage();
+                }
             }
             catch (Exception ex)
             {
@@ -135,7 +148,7 @@ namespace Samsun.SGamma.StationNode.Core
             }
             catch (Exception ex)
             {
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -188,7 +201,7 @@ namespace Samsun.SGamma.StationNode.Core
             }
             catch (Exception ex)
             {
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -273,12 +286,7 @@ namespace Samsun.SGamma.StationNode.Core
             if (index >= sequence.Count)
                 index = sequence.Count - 1;
 
-            var nodeName = sequence[index].GetChineseName();
             var logContent = LogElementNodeHelper.GetProcessLogBaseContent(sequence[index]);// 获取基础内容（可用于日志前缀）
-
-            // 同步节点名称
-            if (AlgElementNode.Name != nodeName)
-                AlgElementNode.Name = nodeName.Trim();
 
             // 开始流程第3步：追加虚拟码信息
             if (context.ProcessType == ProcessType.Start && index == 2)

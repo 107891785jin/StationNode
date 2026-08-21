@@ -99,7 +99,7 @@ namespace Samsun.SGamma.StationNode.Core
                 // 1. 使用构造时缓存的工位名
                 if (string.IsNullOrWhiteSpace(_cachedStationName))
                 {
-                    SetResultNG("无法获取任务树或工位名称");
+                    SetResultNG("无法获取任务树或工位名称".ToLanguage());
                     return ExecutionResult.Error;
                 }
 
@@ -127,7 +127,7 @@ namespace Samsun.SGamma.StationNode.Core
             catch (Exception ex)
             {
                 LogHelper.Error($"重置虚拟码节点执行异常", ex);
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG($"执行异常: " + ex.Message);
                 return ExecutionResult.Error;
             }
         }

@@ -6,6 +6,7 @@ using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -15,6 +16,15 @@ namespace Samsun.SGamma.StationNode.Views
     public partial class WinSendCompleteSignalNode : Window, IElementPropertyPanel
     {
         private WinSendCompleteSignalNodeVM VM { get; set; }
+
+        private bool IsConfirmed { get; set; }
+
+        private string OriginalNodeName { get; set; }
+
+        private string OriginalNodeLabel { get; set; }
+
+
+        private WinSendCompleteSignalNodeVM OriginalSnapshot { get; set; }
 
         /// <summary>
         /// 当前关联的节点对象
@@ -47,6 +57,8 @@ namespace Samsun.SGamma.StationNode.Views
         /// </summary>
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RestoreNodeStateIfCancelled();
+
             Loaded -= OnLoaded;
             Unloaded -= OnUnloaded;
             DataContext = null;
@@ -60,11 +72,16 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is SendCompleteSignalNode node)
             {
+                IsConfirmed = false;
+                OriginalNodeName = node.Name;
+                OriginalNodeLabel = node.Label;
+                OriginalSnapshot = node.Inputs != null ? new WinSendCompleteSignalNodeVM(node.Inputs) : null;
+
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
                 VM.DeviceName = node.Inputs?.DeviceName;
-                VM.WindowTitle = $"[工位] 发送完成信号节点 {NodeVersionInfo.NodeVersion}";
+                VM.WindowTitle = $"[工位] 发送完成信号节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
 
                 // 加载设备列表
                 VM.DeviceList.Clear();
@@ -88,11 +105,22 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is SendCompleteSignalNode node)
             {
+                IsConfirmed = true;
                 node.Inputs = new WinSendCompleteSignalNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
             }
             Close();
+        }
+
+        private void RestoreNodeStateIfCancelled()
+        {
+            if (IsConfirmed || ElementNode is not SendCompleteSignalNode node)
+                return;
+
+            node.Name = OriginalNodeName;
+            node.Label = OriginalNodeLabel;
+            node.Inputs = OriginalSnapshot != null ? new WinSendCompleteSignalNodeVM(OriginalSnapshot) : null;
         }
     }
 }

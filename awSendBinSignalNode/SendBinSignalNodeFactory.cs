@@ -46,7 +46,7 @@ namespace Samsun.SGamma.StationNode.Core
 
         public string GetDisplayName()
         {
-            return $"[工位] 发送分档信号节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
+            return $"[工位] 发送分档信号节点 ".ToLanguage()+ NodeVersionInfo.NodeVersion;
         }
 
         public object GetIcon()

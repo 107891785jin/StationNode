@@ -9,6 +9,7 @@ using Samsun.SGamma.SDK.Extensions;
 using System.Windows;
 using System.Windows.Input;
 using Samsun.SGamma.Utils;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -39,7 +40,7 @@ namespace Samsun.SGamma.StationNode.Views
         public WinWarningNode()
         {
             InitializeComponent();
-            Title = $"[工位] 警告节点 {NodeVersionInfo.NodeVersion}";
+            Title = "[工位] 警告节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
             VM = DataContext as WinWarningNodeVM;
             Loaded += OnLoaded;

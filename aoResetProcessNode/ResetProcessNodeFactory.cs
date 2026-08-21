@@ -47,7 +47,7 @@ namespace Samsun.SGamma.StationNode.Factories
 
         public string GetDisplayName()
         {
-            return $"[工位] 复位流程节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
+            return $"[工位] 复位流程节点 ".ToLanguage()+ NodeVersionInfo.NodeVersion;
         }
 
         public object GetIcon()

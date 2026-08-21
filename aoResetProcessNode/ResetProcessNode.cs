@@ -23,8 +23,8 @@ namespace Samsun.SGamma.StationNode.Models
 
             OutputDefines = new VariableDefine[]
             {
-                new VariableDefine("执行状态", EnumVariableType.Boolean),
-                new VariableDefine("复位的流程", EnumVariableType.Text),
+                new VariableDefine("执行状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("复位的流程".ToLanguage(), EnumVariableType.Text),
             };
         }
     }

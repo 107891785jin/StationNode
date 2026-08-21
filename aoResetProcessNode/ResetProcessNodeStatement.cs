@@ -46,18 +46,18 @@ namespace Samsun.SGamma.StationNode.Core
             {
                 if (_workflowDesigner == null || _runner == null)
                 {
-                    SetResultNG("无法获取工作流引擎");
+                    SetResultNG("无法获取工作流引擎".ToLanguage());
                     Assign(1, new SwBooleanVariableValue(false));
-                    Assign(2, new SwTextVariableValue("无法获取工作流引擎"));
+                    Assign(2, new SwTextVariableValue("无法获取工作流引擎".ToLanguage()));
                     return ExecutionResult.Error;
                 }
 
                 var vm = AlgElementNode.Inputs;
                 if (vm == null || string.IsNullOrWhiteSpace(vm.ProcessName))
                 {
-                    SetResultNG("未填写要复位的流程");
+                    SetResultNG("未填写要复位的流程".ToLanguage());
                     Assign(1, new SwBooleanVariableValue(false));
-                    Assign(2, new SwTextVariableValue("未填写要复位的流程"));
+                    Assign(2, new SwTextVariableValue("未填写要复位的流程".ToLanguage()));
                     return ExecutionResult.Error;
                 }
 
@@ -78,7 +78,7 @@ namespace Samsun.SGamma.StationNode.Core
                     {
                         if (tasknameandid.Item1 == trimmedName)
                         {
-                            _runner.SkipOnce(tasknameandid.Item2, "漏触发或多触发");
+                            _runner.SkipOnce(tasknameandid.Item2, "漏触发或多触发".ToLanguage());
 
                             SubmitLogWrite(LogElementNodeHelper.GetStationSegments(tasknameandid.Item2).FirstOrDefault(), $"复位流程: {trimmedName}");
 
@@ -102,7 +102,7 @@ namespace Samsun.SGamma.StationNode.Core
             catch (Exception ex)
             {
                 LogHelper.Error("复位流程节点执行异常", ex);
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG($"执行异常: ".ToLanguage()+ ex.Message);
                 Assign(1, new SwBooleanVariableValue(false));
                 Assign(2, new SwTextVariableValue($"执行异常: {ex.Message}"));
                 return ExecutionResult.Error;

@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Language;
+using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.StationNode.ViewModels;
 
@@ -28,8 +28,8 @@ namespace Samsun.SGamma.StationNode.Models
 
             OutputDefines = new VariableDefine[]
             {
-                new VariableDefine("执行状态", EnumVariableType.Boolean),
-                new VariableDefine("输出文本", EnumVariableType.Text)
+                new VariableDefine("执行状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("输出文本".ToLanguage(), EnumVariableType.Text)
             };
         }
     }

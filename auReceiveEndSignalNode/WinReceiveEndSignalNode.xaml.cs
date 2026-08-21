@@ -6,6 +6,7 @@ using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -43,7 +44,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             InitializeComponent();
 
-            Title = $"[工位] 判断结束信号 {NodeVersionInfo.NodeVersion}";
+            Title = $"[工位] 判断结束信号 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinReceiveEndSignalNodeVM;

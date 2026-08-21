@@ -5,6 +5,7 @@ using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -94,7 +95,7 @@ namespace Samsun.SGamma.StationNode.Views
                 VM.ToolName = node.Name;
                 VM.Label = node.Label ?? string.Empty;
                 VM.DeviceName = node.Inputs?.DeviceName ?? string.Empty;
-                VM.WindowTitle = $"[工位] 发送开始信号节点 {NodeVersionInfo.NodeVersion}";
+                VM.WindowTitle = $"[工位] 发送开始信号节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             }
         }
 

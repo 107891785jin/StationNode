@@ -5,12 +5,22 @@ using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
     public partial class WinReceiveSummaryQueueNode : Window, IElementPropertyPanel
     {
         private WinReceiveSummaryQueueNodeVM VM { get; set; }
+
+        private bool IsConfirmed { get; set; }
+
+        private string OriginalNodeName { get; set; }
+
+        private string OriginalNodeLabel { get; set; }
+
+
+        private WinReceiveSummaryQueueNodeVM OriginalSnapshot { get; set; }
 
         public AElementNode ElementNode { get; set; }
 
@@ -23,7 +33,7 @@ namespace Samsun.SGamma.StationNode.Views
         public WinReceiveSummaryQueueNode()
         {
             InitializeComponent();
-            Title = $"[工位] 接收汇总队列 {NodeVersionInfo.NodeVersion}";
+            Title = $"[工位] 接收汇总队列 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
             VM = DataContext as WinReceiveSummaryQueueNodeVM;
             Loaded += OnLoaded;
@@ -32,6 +42,8 @@ namespace Samsun.SGamma.StationNode.Views
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RestoreNodeStateIfCancelled();
+
             Owner = null;
             DataContext = null;
             VM = null;
@@ -41,6 +53,11 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is ReceiveSummaryQueueNode node)
             {
+                IsConfirmed = false;
+                OriginalNodeName = node.Name;
+                OriginalNodeLabel = node.Label;
+                OriginalSnapshot = node.Inputs != null ? new WinReceiveSummaryQueueNodeVM(node.Inputs) : null;
+
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
@@ -58,12 +75,23 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is ReceiveSummaryQueueNode node)
             {
+                IsConfirmed = true;
                 node.Inputs = new WinReceiveSummaryQueueNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
             }
 
             Close();
+        }
+
+        private void RestoreNodeStateIfCancelled()
+        {
+            if (IsConfirmed || ElementNode is not ReceiveSummaryQueueNode node)
+                return;
+
+            node.Name = OriginalNodeName;
+            node.Label = OriginalNodeLabel;
+            node.Inputs = OriginalSnapshot != null ? new WinReceiveSummaryQueueNodeVM(OriginalSnapshot) : null;
         }
     }
 }

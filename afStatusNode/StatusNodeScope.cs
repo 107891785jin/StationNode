@@ -64,6 +64,10 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     _cachedStatusVariable = FindStatusVariable(_cachedStationName);
                 }
+                double expectedStatus = GetExpectedStatus(_cachedProcessType.Value, _cachedCurrentIndex);
+                string nodeName = "判断流程状态为".ToLanguage() + expectedStatus;
+                if (expectedStatus != -1 && ElementNode.Name != nodeName)
+                    ElementNode.Name = nodeName;
             }
             catch (Exception ex)
             {
@@ -120,18 +124,13 @@ namespace Samsun.SGamma.StationNode.Core
                 LogHelper.Debug($"状态节点: 工位={stationName}, 流程类型={processType}, 次序={currentIndex}, 状态值={statusValue}");
 
                 // 5. 根据流程类型和次序判断是否应该执行
-                double expectedStatus = GetExpectedStatus(processType.Value, currentIndex);
-                string nodeName = $"判断流程状态为{expectedStatus}";
-                if (expectedStatus != -1 && ElementNode.Name != nodeName)
-                    ElementNode.Name = nodeName;
-
                 bool shouldExecute = CheckShouldExecute(processType.Value, currentIndex, statusValue);
 
                 if (!shouldExecute)
                 {
                     LogHelper.Debug($"状态节点: 条件不满足，跳过子节点执行");
                     this.SetResultOK();
-                    Assign(1,new SwBooleanVariableValue(false));
+                    Assign(1, new SwBooleanVariableValue(false));
                     return ExecutionResult.Success;
                 }
 
@@ -193,7 +192,7 @@ namespace Samsun.SGamma.StationNode.Core
                     if (!stationSegments.Any(s => s.Trim() == stationName.Trim()))
                         continue;
 
-                    if (!item.Name.Contains("状态".ToLanguage()))
+                    if (!item.Name.Contains("流程状态".ToLanguage()))
                         continue;
 
                     return item;
@@ -307,7 +306,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 if (this.IsSkipOnce())
                 {
-                    return this.SetErrorMessage("外部原因，跳过本次执行操作。");
+                    return this.SetErrorMessage("外部原因，跳过本次执行操作。".ToLanguage());
                 }
 
                 if (!item.ElementNode.IsEnable)

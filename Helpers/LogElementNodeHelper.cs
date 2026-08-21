@@ -76,7 +76,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 foreach (Match match in matches)
                 {
                     var content = match.Groups[1].Value.Trim();
-                    if (!string.IsNullOrWhiteSpace(content) && content.Contains("工位"))
+                    if (!string.IsNullOrWhiteSpace(content) && content.Contains("工位".ToLanguage()))
                     {
                         results.Add(content);
                         break;

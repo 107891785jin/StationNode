@@ -5,6 +5,7 @@ using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Expressions;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Core
 {
@@ -62,7 +63,7 @@ namespace Samsun.SGamma.StationNode.Core
             catch (System.Exception ex)
             {
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 return ExecutionResult.Error;
             }
 
@@ -83,7 +84,7 @@ namespace Samsun.SGamma.StationNode.Core
                     LogHelper.Debug("参数为空");
                     Assign(2, new SwBooleanVariableValue(false));
                     Assign(3, new SwTextVariableValue("参数为空"));
-                    SetResultNG("参数为空");
+                    SetResultNG("参数为空".ToLanguage());
                     return ExecutionResult.Error;
                 }
 
@@ -173,7 +174,7 @@ namespace Samsun.SGamma.StationNode.Core
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行异常", ex);
                 Assign(1, new SwBooleanVariableValue(false));
                 Assign(2, new SwTextVariableValue($"执行异常: {ex.Message}"));
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 return ExecutionResult.Error;
             }
         }

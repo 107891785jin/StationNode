@@ -59,7 +59,7 @@ namespace Samsun.SGamma.StationNode.Core
                 _sendValue = ResolveSendValue(_cachedCurrentIndex);
 
                 // 同步节点名称
-                string nodeName = $"发送开始信号为{_sendValue}".ToLanguage();
+                string nodeName = $"发送开始信号为".ToLanguage() + _sendValue;
                 if (AlgElementNode.Name != nodeName)
                     AlgElementNode.Name = nodeName;
             }
@@ -121,7 +121,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 if (string.IsNullOrWhiteSpace(address))
                 {
-                    SetResultNG($"开始信号地址无效: {value}".ToLanguage());
+                    SetResultNG($"开始信号地址无效: ".ToLanguage() + value);
                     return ExecutionResult.Error;
                 }
 
@@ -136,7 +136,7 @@ namespace Samsun.SGamma.StationNode.Core
                 // 6. 调用 DeviceDriverHelper.WriteRegister 写入
                 bool success = DeviceDriverHelper.WriteRegister(deviceName, address, _sendValue, "ushort");
 
-                LogHelper.Debug($"发送开始信号: 工位={stationName}, 流程={processType}, 次序={ _cachedCurrentIndex}, 地址={address}, 发送值={_sendValue}, 设备={deviceName}, 结果={success}");
+                LogHelper.Debug($"发送开始信号: 工位={stationName}, 流程={processType}, 次序={_cachedCurrentIndex}, 地址={address}, 发送值={_sendValue}, 设备={deviceName}, 结果={success}");
 
                 if (success)
                 {

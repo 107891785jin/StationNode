@@ -6,12 +6,23 @@ using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
     public partial class WinSendSummaryQueueNode : Window, IElementPropertyPanel
     {
         private WinSendSummaryQueueNodeVM VM { get; set; }
+
+        private bool IsConfirmed { get; set; }
+
+        private string OriginalNodeName { get; set; }
+
+        private string OriginalNodeLabel { get; set; }
+
+        private string OriginalInputRefId { get; set; }
+
+        private WinSendSummaryQueueNodeVM OriginalSnapshot { get; set; }
 
         public AElementNode ElementNode { get; set; }
 
@@ -24,7 +35,7 @@ namespace Samsun.SGamma.StationNode.Views
         public WinSendSummaryQueueNode()
         {
             InitializeComponent();
-            Title = $"[工位] 发送汇总队列 {NodeVersionInfo.NodeVersion}";
+            Title = $"[工位] 发送汇总队列 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
             VM = DataContext as WinSendSummaryQueueNodeVM;
             Loaded += OnLoaded;
@@ -33,6 +44,8 @@ namespace Samsun.SGamma.StationNode.Views
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RestoreNodeStateIfCancelled();
+
             Owner = null;
             DataContext = null;
             VM = null;
@@ -42,6 +55,12 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is SendSummaryQueueNode node)
             {
+                IsConfirmed = false;
+                OriginalNodeName = node.Name;
+                OriginalNodeLabel = node.Label;
+                OriginalSnapshot = node.Inputs != null ? new WinSendSummaryQueueNodeVM(node.Inputs) : null;
+                OriginalInputRefId = node.InputDefines?.Length > 0 ? node.InputDefines[0].RefId : null;
+
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
@@ -65,12 +84,25 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is SendSummaryQueueNode node)
             {
+                IsConfirmed = true;
                 node.Inputs = new WinSendSummaryQueueNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
             }
 
             Close();
+        }
+
+        private void RestoreNodeStateIfCancelled()
+        {
+            if (IsConfirmed || ElementNode is not SendSummaryQueueNode node)
+                return;
+
+            node.Name = OriginalNodeName;
+            node.Label = OriginalNodeLabel;
+            node.Inputs = OriginalSnapshot != null ? new WinSendSummaryQueueNodeVM(OriginalSnapshot) : null;
+            if (node.InputDefines?.Length > 0)
+                node.InputDefines[0].RefId = OriginalInputRefId;
         }
 
         /// <summary>

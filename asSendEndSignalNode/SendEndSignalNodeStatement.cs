@@ -57,10 +57,10 @@ namespace Samsun.SGamma.StationNode.Core
                 _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
                 _cachedCurrentIndex = CalculateCurrentIndex(taskTreeDynamic);
                 // 根据节点次序确定发送值：第1个=3，第2个=4，第3个=2，其他=0
-               _sendValue = ResolveSendValue(_cachedCurrentIndex);
+                _sendValue = ResolveSendValue(_cachedCurrentIndex);
 
                 // 同步节点名称
-                string nodeName = $"发送结束信号{_sendValue}".ToLanguage();
+                string nodeName = $"发送结束信号为".ToLanguage() + _sendValue;
                 if (AlgElementNode.Name != nodeName)
                     AlgElementNode.Name = nodeName;
 
@@ -154,7 +154,7 @@ namespace Samsun.SGamma.StationNode.Core
             catch (Exception ex)
             {
                 LogHelper.Error("发送结束信号节点执行异常", ex);
-                SetResultNG($"执行异常: {ex.Message}".ToLanguage());
+                SetResultNG($"执行异常: ".ToLanguage() + ex.Message);
                 return ExecutionResult.Error;
             }
         }

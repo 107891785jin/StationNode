@@ -10,6 +10,7 @@ using Samsun.SGamma.Utils;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -38,7 +39,7 @@ namespace Samsun.SGamma.StationNode.Views
         public WinExceptionNode()
         {
             InitializeComponent();
-            Title = $"[工位] 异常节点 {NodeVersionInfo.NodeVersion}";
+            Title = "[工位] 异常节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
             VM = DataContext as WinExceptionNodeVM;
             Loaded += OnLoaded;

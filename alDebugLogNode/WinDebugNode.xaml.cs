@@ -9,6 +9,7 @@ using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.Utils;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -37,7 +38,7 @@ namespace Samsun.SGamma.StationNode.Views
         public WinDebugNode()
         {
             InitializeComponent();
-            Title = $"[工位] 调试节点 {NodeVersionInfo.NodeVersion}";
+            Title = $"[工位] 调试节点 ".ToLanguage()+ NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
             VM = DataContext as WinDebugNodeVM;
             Loaded += OnLoaded;

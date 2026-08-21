@@ -50,7 +50,7 @@ namespace Samsun.SGamma.StationNode.Core
 
         public string GetDisplayName()
         {
-            return $"[工位] 虚拟码设置节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
+            return $"[工位] 虚拟码设置节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
         }
 
         public object GetIcon()

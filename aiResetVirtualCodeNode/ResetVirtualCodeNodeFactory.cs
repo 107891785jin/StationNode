@@ -51,7 +51,7 @@ namespace Samsun.SGamma.StationNode.Factories
 
         public string GetDisplayName()
         {
-            return $"[工位] 虚拟码重置节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
+            return $"[工位] 虚拟码重置节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
         }
 
         public object GetIcon()

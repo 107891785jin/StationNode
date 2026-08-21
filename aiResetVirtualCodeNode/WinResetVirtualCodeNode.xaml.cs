@@ -1,10 +1,11 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -14,6 +15,15 @@ namespace Samsun.SGamma.StationNode.Views
     public partial class WinResetVirtualCodeNode : Window, IElementPropertyPanel
     {
         private WinResetVirtualCodeNodeVM VM { get; set; }
+
+        private bool IsConfirmed { get; set; }
+
+        private string OriginalNodeName { get; set; }
+
+        private string OriginalNodeLabel { get; set; }
+
+
+        private WinResetVirtualCodeNodeVM OriginalSnapshot { get; set; }
 
         /// <summary>
         /// 当前关联的节点对象
@@ -36,7 +46,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             InitializeComponent();
 
-            Title = $"[工位] 虚拟码重置节点 {NodeVersionInfo.NodeVersion}";
+            Title = $"[工位] 虚拟码重置节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinResetVirtualCodeNodeVM;
@@ -49,6 +59,8 @@ namespace Samsun.SGamma.StationNode.Views
         /// </summary>
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RestoreNodeStateIfCancelled();
+
             Loaded -= OnLoaded;
             Unloaded -= OnUnloaded;
             DataContext = null;
@@ -62,6 +74,11 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is ResetVirtualCodeNode node)
             {
+                IsConfirmed = false;
+                OriginalNodeName = node.Name;
+                OriginalNodeLabel = node.Label;
+                OriginalSnapshot = node.Inputs != null ? new WinResetVirtualCodeNodeVM(node.Inputs) : null;
+
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
@@ -83,11 +100,22 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is ResetVirtualCodeNode node)
             {
+                IsConfirmed = true;
                 node.Inputs = new WinResetVirtualCodeNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
             }
             Close();
+        }
+
+        private void RestoreNodeStateIfCancelled()
+        {
+            if (IsConfirmed || ElementNode is not ResetVirtualCodeNode node)
+                return;
+
+            node.Name = OriginalNodeName;
+            node.Label = OriginalNodeLabel;
+            node.Inputs = OriginalSnapshot != null ? new WinResetVirtualCodeNodeVM(OriginalSnapshot) : null;
         }
     }
 }

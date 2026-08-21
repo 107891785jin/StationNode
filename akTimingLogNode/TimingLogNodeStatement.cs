@@ -83,7 +83,7 @@ namespace Samsun.SGamma.StationNode.Core
             }
             catch (System.Exception ex)
             {
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG($"执行异常: " + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -134,7 +134,7 @@ namespace Samsun.SGamma.StationNode.Core
             }
             catch (System.Exception ex)
             {
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG($"执行异常: " + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }

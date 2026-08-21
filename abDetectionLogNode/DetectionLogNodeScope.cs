@@ -201,7 +201,7 @@ namespace Samsun.SGamma.StationNode.Core
                     return ExecutionResult.Error;
                 }
                 if (this.IsSkipOnce())
-                    return this.SetErrorMessage("外部原因，跳过本次执行操作。");
+                    return this.SetErrorMessage("外部原因，跳过本次执行操作。".ToLanguage());
                 if (!item.ElementNode.IsEnable)
                     continue;
                 var result = ExecuteStatement(item);
@@ -464,7 +464,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>是否为结果阶段（最后一个scope）</summary>
         public bool IsResultStage => ScopeIndex == TotalScopes - 1;
         /// <summary>阶段名称</summary>
-        public string StageName => $"算法阶段{ScopeIndex + 1}";
+        public string StageName => "算法阶段".ToLanguage()+ $"{ScopeIndex + 1}";
 
         /// <summary>
         /// 转换为DetectionContext（兼容LogWriteManager缓存接口）

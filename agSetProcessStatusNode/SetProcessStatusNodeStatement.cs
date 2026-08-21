@@ -54,10 +54,24 @@ namespace Samsun.SGamma.StationNode.Core
                 _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(_cachedTaskTreeName);
                 _cachedCurrentIndex = CalculateCurrentIndex(taskTreeDynamic);
 
+                // 同步节点名称
+                string nodeName;
+                if (_cachedIsInitFlow)
+                {
+                    nodeName = "设置流程状态为".ToLanguage() + "0";
+                }
+                else
+                {
+                    double targetStatus = ResolveTargetStatus(_cachedProcessType, _cachedCurrentIndex);
+                    nodeName = "设置流程状态为".ToLanguage() + (int)targetStatus;
+                }
+                if (AlgElementNode.Name != nodeName)
+                    AlgElementNode.Name = nodeName;
+
                 // 非初始化流程时预查找当前工位的状态变量
                 if (!_cachedIsInitFlow && !string.IsNullOrWhiteSpace(_cachedStationName))
                 {
-                    var statusVars = VariableHelper.FindGlobalVariables(_cachedStationName, "流程状态");
+                    var statusVars = VariableHelper.FindGlobalVariables(_cachedStationName, "流程状态".ToLanguage());
                     if (statusVars.Length > 0)
                         _cachedStatusVariable = statusVars[0];
                 }
@@ -81,7 +95,7 @@ namespace Samsun.SGamma.StationNode.Core
                 // 1. 使用构造时缓存的任务树信息
                 if (_cachedTaskTreeName == null)
                 {
-                    SetResultNG("无法获取任务树");
+                    SetResultNG("无法获取任务树".ToLanguage());
                     return ExecutionResult.Error;
                 }
 
@@ -94,7 +108,7 @@ namespace Samsun.SGamma.StationNode.Core
                 string stationName = _cachedStationName;
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
-                    SetResultNG("无法获取工位名称");
+                    SetResultNG("无法获取工位名称".ToLanguage());
                     return ExecutionResult.Error;
                 }
 
@@ -105,12 +119,7 @@ namespace Samsun.SGamma.StationNode.Core
                 // 3. 根据流程类型和次序确定目标状态
                 double targetStatus = ResolveTargetStatus(processType, currentIndex);
 
-                // 4. 同步节点名称
-                string nodeName = $"设置流程状态为{(int)targetStatus}";
-                if (AlgElementNode.Name != nodeName)
-                    AlgElementNode.Name = nodeName;
-
-                // 5. 使用构造时缓存的状态变量并赋值
+                // 4. 使用构造时缓存的状态变量并赋值
                 if (_cachedStatusVariable == null)
                 {
                     SetResultNG($"未找到工位[{stationName}]的状态变量");
@@ -126,7 +135,7 @@ namespace Samsun.SGamma.StationNode.Core
             catch (Exception ex)
             {
                 LogHelper.Error("设置流程状态节点执行异常", ex);
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG("执行异常:".ToLanguage()+ ex.Message);
                 return ExecutionResult.Error;
             }
         }
@@ -158,7 +167,7 @@ namespace Samsun.SGamma.StationNode.Core
                 var allVars = _globalVariableManager.GlobalVariableDefines;
                 if (allVars == null)
                 {
-                    SetResultNG("无法获取全局变量列表");
+                    SetResultNG("无法获取全局变量列表".ToLanguage());
                     return ExecutionResult.Error;
                 }
 
@@ -176,11 +185,6 @@ namespace Samsun.SGamma.StationNode.Core
                     count++;
                 }
 
-                // 同步节点名称
-                string nodeName = "设置流程状态为0";
-                if (AlgElementNode.Name != nodeName)
-                    AlgElementNode.Name = nodeName;
-
                 LogHelper.Debug($"初始化流程：已重置 {count} 个流程状态变量为 0");
                 SetResultOK();
                 return ExecutionResult.Success;
@@ -188,7 +192,7 @@ namespace Samsun.SGamma.StationNode.Core
             catch (Exception ex)
             {
                 LogHelper.Error("初始化流程重置状态异常", ex);
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 return ExecutionResult.Error;
             }
         }

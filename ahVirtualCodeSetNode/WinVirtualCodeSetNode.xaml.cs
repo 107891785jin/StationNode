@@ -14,6 +14,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Samsun.SGamma.SDK.Extensions;
 using Samsun.SGamma.Utils;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -52,7 +53,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             InitializeComponent();
 
-            Title = $"[工位] 虚拟码设置节点 {NodeVersionInfo.NodeVersion}";
+            Title = $"[工位] 虚拟码设置节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinVirtualCodeSetNodeVM;

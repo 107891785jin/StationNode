@@ -51,7 +51,7 @@ namespace Samsun.SGamma.StationNode.Core
 
         public string GetDisplayName()
         {
-            return $"[工位] 耗时节点 {NodeVersionInfo.NodeVersion}".ToLanguage();
+            return $"[工位] 耗时节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
         }
 
         public object GetIcon()

@@ -10,6 +10,8 @@ using Samsun.SGamma.Common;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using HandyControl;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Core
 {
@@ -50,6 +52,18 @@ namespace Samsun.SGamma.StationNode.Core
                 _cachedStationName = ResolveStationName(taskTree);
                 _cachedProcessType = ResolveProcessType(taskTree);
                 _cachedCurrentIndex = CalculateCurrentIndexInCurrentProcess(taskTree, _cachedProcessType);
+
+                // 同步节点名称为模板显示名
+                var sequence = LogElementNodeHelper.GetExceptionLogTemplateSequenceByProcessType(_cachedProcessType);
+                if (sequence.Count > 0)
+                {
+                    int nameIndex = _cachedCurrentIndex;
+                    if (nameIndex >= sequence.Count)
+                        nameIndex = sequence.Count - 1;
+                    string templateName = sequence[nameIndex].GetChineseName().ToLanguage();
+                    if (AlgElementNode.Name != templateName)
+                        AlgElementNode.Name = templateName;
+                }
             }
             catch (System.Exception ex)
             {
@@ -78,7 +92,7 @@ namespace Samsun.SGamma.StationNode.Core
             }
             catch (System.Exception ex)
             {
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -140,7 +154,7 @@ namespace Samsun.SGamma.StationNode.Core
             }
             catch (System.Exception ex)
             {
-                SetResultNG($"执行异常: {ex.Message}");
+                SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -274,11 +288,6 @@ namespace Samsun.SGamma.StationNode.Core
             logContent = string.IsNullOrWhiteSpace(exceptionInfo)
                 ? baseContent
                 : $"{exceptionInfo}";
-
-            // 同步节点名称为模板显示名
-            string templateName = template.GetChineseName();
-            if (AlgElementNode.Name != templateName)
-                AlgElementNode.Name = templateName;
 
             return logContent;
         }

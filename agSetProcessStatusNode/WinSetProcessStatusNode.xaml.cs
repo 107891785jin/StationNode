@@ -1,10 +1,12 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
+using HandyControl;
+using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -14,6 +16,15 @@ namespace Samsun.SGamma.StationNode.Views
     public partial class WinSetProcessStatusNode : Window, IElementPropertyPanel
     {
         private WinSetProcessStatusNodeVM VM { get; set; }
+
+        private bool IsConfirmed { get; set; }
+
+        private string OriginalNodeName { get; set; }
+
+        private string OriginalNodeLabel { get; set; }
+
+
+        private WinSetProcessStatusNodeVM OriginalSnapshot { get; set; }
 
         /// <summary>
         /// 当前关联的节点对象
@@ -46,6 +57,8 @@ namespace Samsun.SGamma.StationNode.Views
         /// </summary>
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RestoreNodeStateIfCancelled();
+
             Loaded -= OnLoaded;
             Unloaded -= OnUnloaded;
             DataContext = null;
@@ -59,10 +72,15 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is SetProcessStatusNode node)
             {
+                IsConfirmed = false;
+                OriginalNodeName = node.Name;
+                OriginalNodeLabel = node.Label;
+                OriginalSnapshot = node.Inputs != null ? new WinSetProcessStatusNodeVM(node.Inputs) : null;
+
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
-                VM.WindowTitle = $"[工位] 流程状态设置节点 {NodeVersionInfo.NodeVersion}";
+                VM.WindowTitle = $"[工位] 流程状态设置节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
                 VM.StatusDescription = "根据流程类型自动设置状态：开始流程=1，结束流程依次=2/0，其他流程=0";
             }
         }
@@ -82,11 +100,22 @@ namespace Samsun.SGamma.StationNode.Views
         {
             if (ElementNode is SetProcessStatusNode node)
             {
+                IsConfirmed = true;
                 node.Inputs = new WinSetProcessStatusNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
             }
             Close();
+        }
+
+        private void RestoreNodeStateIfCancelled()
+        {
+            if (IsConfirmed || ElementNode is not SetProcessStatusNode node)
+                return;
+
+            node.Name = OriginalNodeName;
+            node.Label = OriginalNodeLabel;
+            node.Inputs = OriginalSnapshot != null ? new WinSetProcessStatusNodeVM(OriginalSnapshot) : null;
         }
     }
 }
