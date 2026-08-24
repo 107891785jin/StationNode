@@ -40,7 +40,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             InitializeComponent();
 
-            Title = "[工位] 流程节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.ProcessLog} ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinProcessNodeVM;

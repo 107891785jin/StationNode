@@ -1,4 +1,4 @@
-﻿using OfficeOpenXml;
+using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using Samsun.SGamma.StationNode.BackgroundThread.Models;
 using System.Drawing;
@@ -18,6 +18,11 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         public ExcelWriteTask(TimeIntervalExcelWriteRequest request) => _request = request;
 
         public override string Description => $"Excel写入: {_request.FileNamePrefix}, 行数={_request.Rows?.Count ?? 0}";
+
+        /// <summary>
+        /// 文件键：输出目录+文件名前缀，保证同一 Excel 文件的任务串行执行
+        /// </summary>
+        public override string FileKey => $"{_request.OutputDirectory}|{_request.FileNamePrefix}";
 
         public override async Task ExecuteAsync()
         {

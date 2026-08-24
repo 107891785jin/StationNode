@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Language;
+using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.StationNode.ViewModels;
 
@@ -17,7 +17,7 @@ namespace Samsun.SGamma.StationNode.Models
 
         public ProcessLogNode()
         {
-            DefaultName = "流程节点".ToLanguage();
+            DefaultName = NodeNames.ProcessLog.ToLanguage();
             NodeType = StrNodeType;
             this.Name = DefaultName;
             Inputs = new WinProcessNodeVM();

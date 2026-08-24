@@ -1,4 +1,5 @@
-﻿using Samsun.SGamma.StationNode.BackgroundThread.Models;
+using Samsun.SGamma.StationNode.BackgroundThread.Models;
+using Samsun.SGamma.StationNode.Models;
 using System;
 using System.IO;
 using System.Linq;
@@ -18,6 +19,11 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         public int EntryCount => _request.Entries?.Count ?? 0;
 
         public override string Description => $"文本日志写入: {_request.StationName}/{_request.LogType}";
+
+        /// <summary>
+        /// 文件键：工位+日志类型组成写入分片键，保证同一工位同类型日志串行写入（流程日志共享时间日志缓存，必须同键）
+        /// </summary>
+        public override string FileKey => $"{_request.StationName}|{_request.LogType}";
 
         public override Task ExecuteAsync()
         {
@@ -64,12 +70,12 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
                 var sortedEntries = group.OrderBy(e => e.Time).ToList();
 
-                if (safeStation == "公共")
+                if (safeStation == LogTypeNames.CommonStation)
                 {
                     // 公共模式：写入所有工位的日志文件
                     LogFileHelper.WriteToAllStationLogs(hourDirectory, safeLogType, hourTime, sortedEntries);
                 }
-                else if (safeLogType == "耗时日志")
+                else if (safeLogType == LogTypeNames.TimingLog)
                 {
                     // 耗时日志：文件 {耗时} [流程名] 日志 HH时.txt，直接放在小时目录下
                     var safeFlowName = LogFileHelper.SanitizeFileNamePart((_request.DetectionName ?? "默认流程").Trim());
@@ -83,7 +89,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                         $"写入行数={sortedEntries.Count}, " +
                         $"时间范围={sortedEntries.First().Time:yyyy-MM-dd HH:mm:ss.fff} ~ {sortedEntries.Last().Time:yyyy-MM-dd HH:mm:ss.fff}");
                 }
-                else if (safeLogType == "调试日志")
+                else if (safeLogType == LogTypeNames.DebugLog)
                 {
                     // 调试日志：文件 {调试} [流程名] 日志 HH时.txt，直接放在小时目录下
                     var safeFlowName = LogFileHelper.SanitizeFileNamePart((_request.DetectionName ?? "默认流程").Trim());
@@ -121,7 +127,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             }
 
             // 流程日志：缓存条目，检测 -----End 时生成时间日志
-            if (safeLogType == "流程日志" && safeStation != "公共")
+            if (safeLogType == LogTypeNames.ProcessLog && safeStation != LogTypeNames.CommonStation)
             {
                 LogWriteManager.Instance.CacheProcessLogAndGenerateTimeLog(safeStation, _request.OutputRootDirectory, newEntries);
             }

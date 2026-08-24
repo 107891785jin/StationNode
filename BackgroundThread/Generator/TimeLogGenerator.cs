@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.StationNode.BackgroundThread.Models;
+using Samsun.SGamma.StationNode.BackgroundThread.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,6 +12,17 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
     /// </summary>
     public class TimeLogGenerator
     {
+        #region 正则缓存
+
+        private static readonly Regex TriggerStartPattern = new(@"<([^>]+)>触发开始", RegexOptions.Compiled);
+        private static readonly Regex TriggerEndPattern = new(@"<([^>]+)>触发结束", RegexOptions.Compiled);
+        private static readonly Regex AlgorithmEndPattern = new(@"<([^>]+)>算法阶段结束", RegexOptions.Compiled);
+        private static readonly Regex ResultEndPattern = new(@"<([^>]+)>结果阶段结束", RegexOptions.Compiled);
+        private static readonly Regex VirtualCodePattern = new(@"（虚拟码：[^）]*）", RegexOptions.Compiled);
+        private static readonly Regex CameraNumberPattern = new(@"\d+", RegexOptions.Compiled);
+
+        #endregion
+
         #region 生成入口
 
         /// <summary>
@@ -89,19 +100,19 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                 if (content.Contains("-----End"))
                     collection.End = entry.Time;
 
-                var match = Regex.Match(content, @"<([^>]+)>触发开始");
+                var match = TriggerStartPattern.Match(content);
                 if (match.Success)
                     collection.CameraTriggerStart[match.Groups[1].Value] = entry.Time;
 
-                match = Regex.Match(content, @"<([^>]+)>触发结束");
+                match = TriggerEndPattern.Match(content);
                 if (match.Success)
                     collection.CameraTriggerEnd[match.Groups[1].Value] = entry.Time;
 
-                match = Regex.Match(content, @"<([^>]+)>算法阶段结束");
+                match = AlgorithmEndPattern.Match(content);
                 if (match.Success)
                     collection.CameraAlgorithmEnd[match.Groups[1].Value] = entry.Time;
 
-                match = Regex.Match(content, @"<([^>]+)>结果阶段结束");
+                match = ResultEndPattern.Match(content);
                 if (match.Success)
                 {
                     var camera = match.Groups[1].Value;
@@ -140,7 +151,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             var virtualCodePart = string.Empty;
             if (resetEntry != null)
             {
-                var match = Regex.Match(resetEntry.Content ?? string.Empty, @"（虚拟码：[^）]*）");
+                var match = VirtualCodePattern.Match(resetEntry.Content ?? string.Empty);
                 if (match.Success)
                     virtualCodePart = match.Value;
             }
@@ -268,11 +279,16 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             foreach (var k in tp.CameraResultEnd.Keys) names.Add(k);
             foreach (var k in cameraCTs.Keys) names.Add(k);
 
-            return names.OrderBy(cam =>
-            {
-                var match = Regex.Match(cam, @"\d+");
-                return match.Success ? int.Parse(match.Value) : 0;
-            }).ToList();
+            // 仅计算一次序号，避免在 OrderBy 比较器中反复执行正则
+            return names
+                .Select(cam =>
+                {
+                    var match = CameraNumberPattern.Match(cam);
+                    return (cam, num: match.Success ? int.Parse(match.Value) : 0);
+                })
+                .OrderBy(x => x.num)
+                .Select(x => x.cam)
+                .ToList();
         }
 
         /// <summary>

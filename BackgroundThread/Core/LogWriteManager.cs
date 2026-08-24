@@ -1,6 +1,7 @@
 using Samsun.SGamma.StationNode.BackgroundThread.Models;
 using Samsun.SGamma.StationNode.Core;
 using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.SDK;
 using System;
 using System.Collections.Concurrent;
@@ -33,10 +34,14 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
         #region 字段
 
-        private readonly ConcurrentQueue<LogWriteTask> _taskQueue = new();
-        private readonly SemaphoreSlim _signal = new(0);
+        /// <summary>
+        /// 文件键分片数量：多个消费者并行写入不同的文件，同一文件键任务路由到同一分片保证顺序
+        /// </summary>
+        private const int ShardCount = 8;
+
+        private readonly LogWriteShard[] _shards = CreateShards();
         private CancellationTokenSource? _cts;
-        private Task? _processingTask;
+        private Task[] _processingTasks = Array.Empty<Task>();
         private long _completedTaskCount;
         private long _failedTaskCount;
         private readonly object _lock = new();
@@ -64,19 +69,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// 触发日志实时写入状态：(工位, 检测名) → (触发计数, 上一次触发时间)
         /// </summary>
         private readonly Dictionary<(string, string), (int Count, DateTime? LastTime)> _triggerLogState = new();
-
-        /// <summary>
-        /// 检测日志触发条目实时写入状态：(工位, 检测名) → (触发计数, 上一次节点时间)
-        /// 用于检测日志中触发条目的编号和间隔计算
-        /// </summary>
-        private readonly Dictionary<(string, string), (int Count, DateTime? LastTime)> _detectionLogTriggerState = new();
-
-        /// <summary>
-        /// 检测日志最后一个节点时间：(工位, 检测名) → 上一次节点时间
-        /// 用于检测日志中算法阶段/结果阶段行的间隔计算
-        /// 检测节点写触发条目时更新，写算法阶段行时读取并更新
-        /// </summary>
-        private readonly Dictionary<(string, string), DateTime?> _detectionLogLastNodeTime = new();
 
         /// <summary>
         /// 耗时节点缓存：缓存键 → (节点名, 执行时间) 列表
@@ -118,8 +110,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
         #region 属性
 
-        public bool IsRunning => _processingTask != null && !_processingTask.IsCompleted;
-        public int PendingTaskCount => _taskQueue.Count;
+        public bool IsRunning => _processingTasks.Any(t => t != null && !t.IsCompleted);
+        public int PendingTaskCount => _shards.Sum(s => s.Queue.Count);
         public long CompletedTaskCount => Interlocked.Read(ref _completedTaskCount);
         public long FailedTaskCount => Interlocked.Read(ref _failedTaskCount);
         public int PendingTextLogEntryCount => (int)Interlocked.Read(ref _pendingTextLogEntryCount);
@@ -155,11 +147,15 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                 _cts = new CancellationTokenSource();
                 _completedTaskCount = 0;
                 _failedTaskCount = 0;
-                _processingTask = Task.Run(() => ProcessQueueAsync(_cts.Token));
+
+                var token = _cts.Token;
+                _processingTasks = Enumerable.Range(0, ShardCount)
+                    .Select(i => Task.Run(() => ProcessShardAsync(_shards[i], token)))
+                    .ToArray();
 
                 AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
 
-                BackgroundThreadLog.Info("日志后台线程已启动，文本日志直接出队写入");
+                BackgroundThreadLog.Info($"日志后台线程已启动，共 {ShardCount} 个分片消费者并行写入（同文件键保序）");
             }
         }
 
@@ -172,7 +168,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             if (Interlocked.Exchange(ref _isStopping, 1) == 1)
                 return;
 
-            Task? processingTaskToWait = null;
+            Task[] processingTasksToWait = null;
             CancellationTokenSource? ctsToDispose = null;
 
             // 先设置关闭标志，阻止后续所有日志调用，避免阻塞
@@ -188,21 +184,23 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     return;
                 }
 
-                processingTaskToWait = _processingTask;
+                processingTasksToWait = _processingTasks;
                 ctsToDispose = _cts;
 
                 _cts?.Cancel();
-                _signal.Release();
+                foreach (var shard in _shards)
+                    shard.Signal.Release();
                 AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
 
                 _cts = null;
-                _processingTask = null;
+                _processingTasks = Array.Empty<Task>();
             }
 
             // 同步等待处理线程结束
             try
             {
-                processingTaskToWait?.Wait(GetStopWaitTimeout());
+                if (processingTasksToWait != null)
+                    Task.WaitAll(processingTasksToWait, GetStopWaitTimeout());
             }
             catch (AggregateException) { }
 
@@ -232,8 +230,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             }
 
             var task = new ExcelWriteTask(request);
-            _taskQueue.Enqueue(task);
-            _signal.Release();
+            EnqueueTask(task);
             BackgroundThreadLog.Info($"[ExcelWriter] 请求已入队，队列大小: {PendingTaskCount}");
         }
 
@@ -253,7 +250,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             }
 
             // 流程日志统一走缓冲区（生命周期条目除外），解决多源并发时序错乱
-            if (request.LogType == "流程日志" && request.StationName != "公共")
+            if (request.LogType == LogTypeNames.ProcessLog && request.StationName != LogTypeNames.CommonStation)
             {
                 bool isLifecycle = request.Entries.Any(e =>
                     e.Content?.Contains("-----打开") == true ||
@@ -267,8 +264,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             }
 
             var task = new TextLogWriteTask(request);
-            _taskQueue.Enqueue(task);
-            _signal.Release();
+            EnqueueTask(task);
             Interlocked.Add(ref _pendingTextLogEntryCount, task.EntryCount);
             BackgroundThreadLog.Info($"[TextLogWriter] 请求已入队，队列大小: {PendingTaskCount}, 待写入日志条目总数={TotalPendingLogEntryCount}");
 
@@ -318,7 +314,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     {
                         OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                         StationName = station,
-                        LogType = "流程日志",
+                        LogType = LogTypeNames.ProcessLog,
                         Entries = new List<LogEntry>
                         {
                             new LogEntry { TimeValue = now, Content = $"\n\n\n{content}" }
@@ -338,17 +334,17 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         #region 私有方法 - 队列处理
 
         /// <summary>
-        /// 后台消费队列处理循环
+        /// 单个分片的消费循环：串行处理该分片队列中的任务，保证同文件键任务有序执行
         /// </summary>
-        private async Task ProcessQueueAsync(CancellationToken cancellationToken)
+        private async Task ProcessShardAsync(LogWriteShard shard, CancellationToken cancellationToken)
         {
             try
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    await _signal.WaitAsync(cancellationToken);
+                    await shard.Signal.WaitAsync(cancellationToken);
 
-                    while (_taskQueue.TryDequeue(out var task))
+                    while (shard.Queue.TryDequeue(out var task))
                     {
                         if (cancellationToken.IsCancellationRequested) break;
 
@@ -378,13 +374,32 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             }
             catch (OperationCanceledException)
             {
-                BackgroundThreadLog.Info("日志后台线程处理已取消");
+                BackgroundThreadLog.Info("日志后台分片线程处理已取消");
             }
             catch (Exception ex)
             {
-                BackgroundThreadLog.Error("日志后台线程处理循环异常", ex);
+                BackgroundThreadLog.Error("日志后台分片线程处理循环异常", ex);
                 ProcessingError?.Invoke(ex);
             }
+        }
+
+        /// <summary>
+        /// 按文件键路由任务到对应分片队列并唤醒消费者
+        /// </summary>
+        private void EnqueueTask(LogWriteTask task)
+        {
+            var shard = _shards[GetShardIndex(task.FileKey)];
+            shard.Queue.Enqueue(task);
+            shard.Signal.Release();
+        }
+
+        /// <summary>
+        /// 计算文件键对应的分片索引
+        /// </summary>
+        private static int GetShardIndex(string fileKey)
+        {
+            var hash = fileKey?.GetHashCode() ?? 0;
+            return (int)(((uint)hash) % ShardCount);
         }
 
         /// <summary>
@@ -392,23 +407,26 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         private void DrainRemainingTasks()
         {
-            while (_taskQueue.TryDequeue(out var task))
+            foreach (var shard in _shards)
             {
-                try
+                while (shard.Queue.TryDequeue(out var task))
                 {
-                    task.ExecuteAsync().GetAwaiter().GetResult();
-                    Interlocked.Increment(ref _completedTaskCount);
-                    if (task is TextLogWriteTask textTask)
+                    try
                     {
-                        Interlocked.Add(ref _pendingTextLogEntryCount, -textTask.EntryCount);
+                        task.ExecuteAsync().GetAwaiter().GetResult();
+                        Interlocked.Increment(ref _completedTaskCount);
+                        if (task is TextLogWriteTask textTask)
+                        {
+                            Interlocked.Add(ref _pendingTextLogEntryCount, -textTask.EntryCount);
+                        }
                     }
-                }
-                catch (Exception)
-                {
-                    Interlocked.Increment(ref _failedTaskCount);
-                    if (task is TextLogWriteTask textTask)
+                    catch (Exception)
                     {
-                        Interlocked.Add(ref _pendingTextLogEntryCount, -textTask.EntryCount);
+                        Interlocked.Increment(ref _failedTaskCount);
+                        if (task is TextLogWriteTask textTask)
+                        {
+                            Interlocked.Add(ref _pendingTextLogEntryCount, -textTask.EntryCount);
+                        }
                     }
                 }
             }
@@ -425,10 +443,11 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
             BackgroundThreadLog.IsShuttingDown = true;
 
-            if (_processingTask != null && !_processingTask.IsCompleted)
+            if (_processingTasks.Any(t => t != null && !t.IsCompleted))
             {
                 _cts?.Cancel();
-                _signal.Release();
+                foreach (var shard in _shards)
+                    shard.Signal.Release();
             }
 
             // 先刷盘缓冲区，再排空队列
@@ -597,8 +616,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                             Entries = timeLogEntries
                         };
                         var task = new TextLogWriteTask(timeLogRequest);
-                        _taskQueue.Enqueue(task);
-                        _signal.Release();
+                        EnqueueTask(task);
                         BackgroundThreadLog.Info($"[TimeLogGenerator] 时间日志已生成并入队: 工位={stationName}, 缓存条目数={cache.Count}");
                     }
                     catch (Exception ex)
@@ -635,8 +653,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 _processLogCache.Clear();
                 _triggerLogState.Clear();
-                _detectionLogTriggerState.Clear();
-                _detectionLogLastNodeTime.Clear();
                 _timingNodeCache.Clear();
                 _timingStats.Clear();
                 _lastEndTimePerStation.Clear();
@@ -681,8 +697,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     foreach (var key in keysToRemove)
                     {
                         _triggerLogState.Remove(key);
-                        _detectionLogTriggerState.Remove(key);
-                        _detectionLogLastNodeTime.Remove(key);
                     }
                 }
             }
@@ -697,8 +711,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 var key = (station, detection);
                 _triggerLogState.Remove(key);
-                _detectionLogTriggerState.Remove(key);
-                _detectionLogLastNodeTime.Remove(key);
             }
         }
 
@@ -822,7 +834,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = stationName,
-                LogType = "流程日志",
+                LogType = LogTypeNames.ProcessLog,
                 Entries = new List<LogEntry>
                 {
                     new LogEntry { TimeValue = time, Content = content }
@@ -959,7 +971,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 OutputRootDirectory = outputRootDirectory,
                 StationName = stationName,
-                LogType = "流程日志",
+                LogType = LogTypeNames.ProcessLog,
                 Entries = entries.Select(e => new LogEntry
                 {
                     TimeValue = e.Time,
@@ -971,8 +983,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             // 直接入队 TextLogWriteTask，绕过 EnqueueTextLogWrite 的缓冲拦截
             // 注意：条目已在 BufferProcessLogEntries 中计入 _pendingTextLogEntryCount，此处不重复计数
             var task = new TextLogWriteTask(request);
-            _taskQueue.Enqueue(task);
-            _signal.Release();
+            EnqueueTask(task);
 
             BackgroundThreadLog.Info($"[ProcessLogBuffer] 缓冲区刷盘: 工位={stationName}, 条目数={entries.Count}");
         }
@@ -1069,7 +1080,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
-                LogType = "触发日志",
+                LogType = LogTypeNames.TriggerLog,
                 DetectionName = detection,
                 Entries = new List<LogEntry>
                 {
@@ -1097,12 +1108,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     ? state
                     : (0, (DateTime?)null);
 
-                // 检测日志触发条目状态
-                var (detCount, detLastTime) = _detectionLogTriggerState.TryGetValue(key, out var detState)
-                    ? detState
-                    : (0, (DateTime?)null);
-
                 // 首次触发：自动写入Start行 + 清除上一轮检测事件缓存 + 写"触发开始"流程日志
+                // 检测日志不再实时写触发条目，统一在结果阶段结束后由缓存事件批量生成
                 bool isFirstTrigger = count == 0;
                 if (isFirstTrigger)
                 {
@@ -1124,7 +1131,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     {
                         OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                         StationName = station,
-                        LogType = "触发日志",
+                        LogType = LogTypeNames.TriggerLog,
                         DetectionName = detection,
                         Entries = new List<LogEntry>
                         {
@@ -1132,20 +1139,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                         }
                     };
                     EnqueueTextLogWrite(startRequest);
-
-                    // 写入检测日志Start行
-                    var detStartRequest = new LogWriteRequest
-                    {
-                        OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
-                        StationName = station,
-                        LogType = "检测日志",
-                        DetectionName = detection,
-                        Entries = new List<LogEntry>
-                        {
-                            new LogEntry { TimeValue = firstTriggerTime, Content = startContent, SkipTimeStamp = true }
-                        }
-                    };
-                    EnqueueTextLogWrite(detStartRequest);
 
                     // 写"触发开始"流程日志（供时间日志生成器提取触发开始时间）
                     EnqueueDetectionProcessLog(station, detection,
@@ -1163,7 +1156,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     {
                         OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                         StationName = station,
-                        LogType = "触发日志",
+                        LogType = LogTypeNames.TriggerLog,
                         DetectionName = detection,
                         Entries = new List<LogEntry>
                         {
@@ -1171,36 +1164,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                         }
                     };
                     EnqueueTextLogWrite(request);
-                }
-
-                // 同步写入检测日志触发条目（每个触发时间写一条）
-                var detEntries = new List<LogEntry>();
-                foreach (var triggerTime in triggerTimes)
-                {
-                    detCount++;
-                    var detContent = DetectionLogGenerator.GenerateDetectionLogTriggerEntry(triggerTime, detCount, detLastTime);
-                    detEntries.Add(new LogEntry { TimeValue = triggerTime, Content = detContent, SkipTimeStamp = true });
-                    detLastTime = triggerTime;
-                }
-                _detectionLogTriggerState[key] = (detCount, detLastTime);
-
-                // 更新检测日志最后一个节点时间（供算法阶段/结果阶段行间隔计算）
-                if (detEntries.Count > 0)
-                {
-                    _detectionLogLastNodeTime[key] = detLastTime;
-                }
-
-                if (detEntries.Count > 0)
-                {
-                    var detRequest = new LogWriteRequest
-                    {
-                        OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
-                        StationName = station,
-                        LogType = "检测日志",
-                        DetectionName = detection,
-                        Entries = detEntries
-                    };
-                    EnqueueTextLogWrite(detRequest);
                 }
             }
         }
@@ -1229,8 +1192,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     foreach (var key in keysToRemove)
                     {
                         _triggerLogState.Remove(key);
-                        _detectionLogTriggerState.Remove(key);
-                        _detectionLogLastNodeTime.Remove(key);
                     }
                     BackgroundThreadLog.Info($"[TriggerLog] 收到开始信号，重置工位触发计数: 工位={station}, 重置检测数={keysToRemove.Count}");
                 }
@@ -1256,7 +1217,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
-                LogType = "阶段日志",
+                LogType = LogTypeNames.StageLog,
                 DetectionName = detection,
                 Entries = new List<LogEntry>
                 {
@@ -1264,38 +1225,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                 }
             };
             EnqueueTextLogWrite(request);
-        }
-
-        /// <summary>
-        /// 实时入队检测日志算法阶段/结果阶段行（检测节点每个阶段执行完毕后调用）
-        /// 间隔基于检测日志中上一个节点时间（触发条目或上一阶段）计算
-        /// </summary>
-        internal void EnqueueDetectionLogStageEntry(string station, string detection, DateTime stageEndTime, string stageName, bool isResultStage)
-        {
-            lock (_cacheLock)
-            {
-                var key = (station, detection);
-                var lastNodeTime = _detectionLogLastNodeTime.TryGetValue(key, out var t) ? t : (DateTime?)null;
-
-                var content = isResultStage
-                    ? DetectionLogGenerator.GenerateDetectionLogResultEntry(stageEndTime, lastNodeTime)
-                    : DetectionLogGenerator.GenerateDetectionLogStageEntry(stageEndTime, stageName, lastNodeTime);
-
-                _detectionLogLastNodeTime[key] = stageEndTime;
-
-                var request = new LogWriteRequest
-                {
-                    OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
-                    StationName = station,
-                    LogType = "检测日志",
-                    DetectionName = detection,
-                    Entries = new List<LogEntry>
-                    {
-                        new LogEntry { TimeValue = stageEndTime, Content = content, SkipTimeStamp = true }
-                    }
-                };
-                EnqueueTextLogWrite(request);
-            }
         }
 
         /// <summary>
@@ -1308,7 +1237,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
-                LogType = "阶段日志",
+                LogType = LogTypeNames.StageLog,
                 DetectionName = detection,
                 Entries = new List<LogEntry>
                 {
@@ -1333,7 +1262,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
-                LogType = "触发日志",
+                LogType = LogTypeNames.TriggerLog,
                 DetectionName = detection,
                 Entries = new List<LogEntry>
                 {
@@ -1354,7 +1283,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
-                LogType = "触发日志",
+                LogType = LogTypeNames.TriggerLog,
                 DetectionName = detection,
                 Entries = new List<LogEntry>
                 {
@@ -1374,7 +1303,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                 StationName = station,
-                LogType = "阶段日志",
+                LogType = LogTypeNames.StageLog,
                 DetectionName = detection,
                 Entries = new List<LogEntry>
                 {
@@ -1438,8 +1367,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         }
 
         /// <summary>
-        /// 生成并入队检测日志的阶段汇总部分（结果节点执行后调用）
-        /// Start行和触发条目已由检测节点第一个算法阶段开始时实时写入，此处只写CT+End
+        /// 生成并入队完整的检测日志（结果节点执行后调用）
+        /// 基于缓存事件统一排序生成，确保触发条目与算法阶段/结果阶段按时间正确交错，避免实时写入导致的乱序
         /// </summary>
         internal void GenerateAndEnqueueDetectionLog(string station, string detection, DateTime startTime, DateTime endTime)
         {
@@ -1452,14 +1381,14 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
             try
             {
-                var content = DetectionLogGenerator.GenerateDetectionLogStagesAndCT(events, startTime, endTime);
+                var content = DetectionLogGenerator.GenerateDetectionLog(events, station, detection, startTime, endTime);
                 if (!string.IsNullOrWhiteSpace(content))
                 {
                     var request = new LogWriteRequest
                     {
                         OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                         StationName = station,
-                        LogType = "检测日志",
+                        LogType = LogTypeNames.DetectionLog,
                         DetectionName = detection,
                         Entries = new List<LogEntry>
                         {
@@ -1543,5 +1472,25 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         }
 
         #endregion
+
+        /// <summary>
+        /// 创建分片队列数组
+        /// </summary>
+        private static LogWriteShard[] CreateShards()
+        {
+            var shards = new LogWriteShard[ShardCount];
+            for (int i = 0; i < shards.Length; i++)
+                shards[i] = new LogWriteShard();
+            return shards;
+        }
+
+        /// <summary>
+        /// 文件键分片：独立队列与信号量，供单个消费者串行消费，保证同文件键写入顺序
+        /// </summary>
+        private sealed class LogWriteShard
+        {
+            public readonly ConcurrentQueue<LogWriteTask> Queue = new();
+            public readonly SemaphoreSlim Signal = new(0);
+        }
     }
 }

@@ -69,9 +69,9 @@ namespace Samsun.SGamma.StationNode.Core
         public ProcessLogNodeStatement(ProcessLogNode elementNode) : base(elementNode)
         {
             AlgElementNode = elementNode;
-            _variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
-            _workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-            _config = ContainerBuilderHelper.Resolve<IConfig>();
+            _variableScope = SdkServices.VariableScope;
+            _workflowDesigner = SdkServices.WorkflowDesigner;
+            _config = SdkServices.Config;
             ResolveCachedContext();
         }
 
@@ -527,7 +527,7 @@ namespace Samsun.SGamma.StationNode.Core
                     {
                         OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                         StationName = station,
-                        LogType = "流程日志",
+                        LogType = LogTypeNames.ProcessLog,
                         Entries = entries
                     };
                     LogWriteManager.Instance.EnqueueTextLogWrite(logRequest);
@@ -539,7 +539,7 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
                     StationName = context.StationName ?? "默认工位",
-                    LogType = "流程日志",
+                    LogType = LogTypeNames.ProcessLog,
                     Entries = entries
                 };
                 LogWriteManager.Instance.EnqueueTextLogWrite(logRequest);

@@ -1,3 +1,5 @@
+using Samsun.SGamma.SDK;
+
 namespace Samsun.SGamma.StationNode.Models
 {
     /// <summary>
@@ -25,13 +27,53 @@ namespace Samsun.SGamma.StationNode.Models
         public bool DetectionLogEnabled { get; set; } = true;
         /// <summary>耗时日志打印开关</summary>
         public bool TimingLogEnabled { get; set; } = true;
-        /// <summary>耗时日志打印阈值（毫秒），大于此值才打印单次记录，-1代表全打印</summary>
-        public int TimingThresholdMs { get; set; } = -1;
-        /// <summary>耗时统计打印间隔（每隔多少次执行打印一次最小/最大/平均值）</summary>
-        public int TimingStatisticsInterval { get; set; } = 100;
         /// <summary>调试日志打印开关</summary>
         public bool DebugLogEnabled { get; set; } = true;
         /// <summary>调试日志异步写入开关（默认开启，关闭后同步写入以防崩溃丢日志）</summary>
         public bool DebugAsyncWrite { get; set; } = true;
+
+        /// <summary>
+        /// 从项目配置读取并覆盖当前参数（缺失的键保留现有默认值）
+        /// </summary>
+        public void ReadFrom(IConfig config)
+        {
+            if (config == null)
+                return;
+
+            SummaryTimeout = config.ReadConfig(LogParamKeys.Section, LogParamKeys.SummaryTimeout, SummaryTimeout);
+            MesTimeout = config.ReadConfig(LogParamKeys.Section, LogParamKeys.MesTimeout, MesTimeout);
+            GradeTimeout = config.ReadConfig(LogParamKeys.Section, LogParamKeys.GradeTimeout, GradeTimeout);
+            OutputTimeout = config.ReadConfig(LogParamKeys.Section, LogParamKeys.OutputTimeout, OutputTimeout);
+            TriggerMonitorEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorEnabled, TriggerMonitorEnabled);
+            TriggerMonitorTotalRounds = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorTotalRounds, TriggerMonitorTotalRounds);
+            TriggerMonitorExceptionThreshold = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorExceptionThreshold, TriggerMonitorExceptionThreshold);
+            ProcessLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.ProcessLogEnabled, ProcessLogEnabled);
+            DetectionLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.DetectionLogEnabled, DetectionLogEnabled);
+            TimingLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TimingLogEnabled, TimingLogEnabled);
+            DebugLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.DebugLogEnabled, DebugLogEnabled);
+            DebugAsyncWrite = config.ReadConfig(LogParamKeys.Section, LogParamKeys.DebugAsyncWrite, DebugAsyncWrite);
+        }
+
+        /// <summary>
+        /// 将当前参数写入项目配置
+        /// </summary>
+        public void WriteTo(IConfig config)
+        {
+            if (config == null)
+                return;
+
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.SummaryTimeout, SummaryTimeout);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.MesTimeout, MesTimeout);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.GradeTimeout, GradeTimeout);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.OutputTimeout, OutputTimeout);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorEnabled, TriggerMonitorEnabled);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorTotalRounds, TriggerMonitorTotalRounds);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorExceptionThreshold, TriggerMonitorExceptionThreshold);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.ProcessLogEnabled, ProcessLogEnabled);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.DetectionLogEnabled, DetectionLogEnabled);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.TimingLogEnabled, TimingLogEnabled);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.DebugLogEnabled, DebugLogEnabled);
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.DebugAsyncWrite, DebugAsyncWrite);
+        }
     }
 }

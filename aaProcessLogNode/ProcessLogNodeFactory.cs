@@ -56,7 +56,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// <returns></returns>
         public string GetDisplayName()
         {
-            return "[工位] 流程节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            return $"{NodeNames.DisplayStationPrefix}{NodeNames.ProcessLog} ".ToLanguage() + NodeVersionInfo.NodeVersion;
         }
         /// <summary>
         /// 需修改，改成需要的节点图标
@@ -81,7 +81,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// <returns></returns>
         public object GetGroupIcon()
         {
-            return null;
+            return ResourceHelper.GetResource<DrawingImage>("Image_ApplicationTool");
         }
 
 

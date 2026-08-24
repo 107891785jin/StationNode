@@ -18,7 +18,7 @@ namespace Samsun.SGamma.StationNode.Helpers
 
         /// <summary>缓存的设备驱动管理器（首次访问时 Resolve，之后复用）</summary>
         private static IDeviceDriverManager DeviceDriverManager =>
-            _deviceDriverManager ??= ContainerBuilderHelper.Resolve<IDeviceDriverManager>();
+            _deviceDriverManager ??= SdkServices.DeviceDriverManager;
 
         #endregion
 

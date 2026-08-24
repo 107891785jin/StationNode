@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Language;
+using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.StationNode.ViewModels;
 
@@ -19,7 +19,7 @@ namespace Samsun.SGamma.StationNode.Models
 
         public DetectionLogNode()
         {
-            DefaultName = "算法阶段".ToLanguage();
+            DefaultName = NodeNames.AlgorithmStage.ToLanguage();
             NodeType = StrNodeType;
             this.Name = DefaultName;
             CanHasChildren = true;

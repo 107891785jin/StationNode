@@ -29,6 +29,9 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>缓存的执行上下文</summary>
         private DetectionScopeContext _cachedContext;
 
+        /// <summary>缓存最近启用图像节点"采集时间"变量的refid（初始化时解析，运行时直接读取，替代InputDefines）</summary>
+        private string _collectionRefId;
+
         public DetectionLogNodeScope()
             : base()
         {
@@ -37,8 +40,8 @@ namespace Samsun.SGamma.StationNode.Core
         public DetectionLogNodeScope(AElementNode elementNode) : base(elementNode)
         {
             AlgElementNode = (DetectionLogNode)elementNode;
-            _workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
-            _variableScope = ContainerBuilderHelper.Resolve<IVariableScope>();
+            _workflowDesigner = SdkServices.WorkflowDesigner;
+            _variableScope = SdkServices.VariableScope;
             ResolveCachedContext();
         }
 
@@ -121,10 +124,6 @@ namespace Samsun.SGamma.StationNode.Core
 
                 // 4. 写入阶段日志
                 WriteStageLog(ctx, stageStartEvent, stageEndEvent);
-
-                // 4.5 实时写入检测日志算法阶段/结果阶段行（带间隔）
-                LogWriteManager.Instance.EnqueueDetectionLogStageEntry(
-                    ctx.StationName, ctx.DetectionName, stageEndEvent.Time, ctx.StageName, ctx.IsResultStage);
 
                 // 5. 最后一个非结果阶段结束：写入算法阶段CT + 算法阶段结束
                 if (IsLastNonResultScope(ctx))
@@ -261,6 +260,9 @@ namespace Samsun.SGamma.StationNode.Core
                     ScopeIndex = scopeIndex,
                     TotalScopes = totalScopes
                 };
+
+                // 初始化时检索并缓存采集时间变量的refid（替代运行时遍历任务树）
+                ResolveCollectionVariables(dynamicTree);
             }
             catch (Exception ex)
             {
@@ -295,8 +297,8 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private void CollectAndLogTrigger(DetectionScopeContext ctx)
         {
-            // 1. 采集触发时间
-            var triggerTime = CollectNearestImageReceiveTime(_variableScope, _workflowDesigner?.GetTaskTree(ElementNode));
+            // 1. 采集触发时间（直接读取初始化时缓存的refid指向的变量，不再遍历任务树）
+            var triggerTime = CollectNearestImageReceiveTime();
             if (triggerTime == DateTime.MaxValue)
             {
                 LogHelper.Warning($"检测节点未采集到触发时间: 工位={ctx.StationName}, 检测={ctx.DetectionName}");
@@ -328,41 +330,105 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 遍历任务树，收集最近的已启用的图像接收节点的输出时间作为触发时间
+        /// 初始化时遍历任务树，用临时变量记录遍历过程中最近遇到的已启用图像节点（相机/图像接收）的"采集时间"，
+        /// 当遍历到检测节点自身时，将该最近节点的refid记录到节点的InputDefines并缓存。
+        /// 运行时根据refid直接读取变量，避免每次执行遍历任务树。
         /// </summary>
-        private DateTime CollectNearestImageReceiveTime(IVariableScope variableScope, BoTree<AElementNode> taskTree)
+        private void ResolveCollectionVariables(BoTree<AElementNode> taskTree)
         {
-            if (taskTree == null)
-                return DateTime.MaxValue;
-
-            var times = new List<DateTime>();
-            taskTree.Preorder(new Func<AElementNode, bool>(node =>
+            try
             {
-                if (node == null)
-                    return true;
-                if (ReferenceEquals(node, AlgElementNode))
-                    return false;
+                if (taskTree == null)
+                    return;
 
-                if ((node.NodeType == "ReceiveImageElementNode" || node.NodeType == "CameraElementNode") && node.IsEnable)
+                VariableDefine nearestDefine = null;
+                taskTree.Preorder(new Func<AElementNode, bool>(node =>
                 {
-                    var outputs = node.GetOutputs();
-                    foreach (var item in outputs)
+                    if (node == null)
+                        return true;
+
+                    // 遍历到检测节点自身：记录最近采集到的启用图像节点的"采集时间"refid到缓存字段，停止继续遍历
+                    if (ReferenceEquals(node, AlgElementNode))
                     {
-                        if (item.Name == "采集时间")
+                        if (nearestDefine != null)
+                            _collectionRefId = nearestDefine.RefId;
+                        return false;
+                    }
+
+                    if ((node.NodeType == "ReceiveImageElementNode" || node.NodeType == "CameraElementNode") && node.IsEnable)
+                    {
+                        var outputs = node.GetOutputs();
+                        if (outputs != null)
                         {
-                            var value = item == null ? null : variableScope.WaitVariable(Cancellation, item, 1);
-                            if (value is SwDatetimeValue datetimeValue)
-                                times.Add(datetimeValue.Result);
-                            else
-                                LogHelper.Warning($"检测节点未能从图像节点读取触发时间: 节点={node.Name}, 类型={node.NodeType}");
-                            break;
+                            foreach (var item in outputs)
+                            {
+                                if (item.Name == "采集时间")
+                                {
+                                    nearestDefine = item;
+                                    break;
+                                }
+                            }
                         }
                     }
-                }
-                return true;
-            }));
+                    return true;
+                }));
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Warning($"检测日志节点解析采集时间变量失败: {ex.Message}");
+            }
+        }
 
-            return times.Count > 0 ? times.Max() : DateTime.MaxValue;
+        /// <summary>
+        /// 读取初始化时缓存的采集时间变量refid，直接获取变量返回其值。
+        /// 不再遍历任务树，也不依赖InputDefines。
+        /// </summary>
+        private DateTime CollectNearestImageReceiveTime()
+        {
+            if (string.IsNullOrEmpty(_collectionRefId))
+                return DateTime.MaxValue;
+
+            var datetimeValue = ReadCollectionTime(_collectionRefId);
+            if (datetimeValue != null)
+                return datetimeValue.Result;
+
+            LogHelper.Warning($"检测节点未能从图像节点读取触发时间: 变量refId={_collectionRefId}");
+            return DateTime.MaxValue;
+        }
+
+        /// <summary>
+        /// 按refid解析读取采集时间变量，查找顺序：全局变量 → 系统变量 → 节点输出变量
+        /// </summary>
+        private SwDatetimeValue ReadCollectionTime(string refId)
+        {
+            if (string.IsNullOrEmpty(refId))
+                return null;
+
+            try
+            {
+                var globalVb = SdkServices.GlobalVariableManager.Get(refId);
+                if (globalVb != null)
+                    return SdkServices.VariableScope.WaitVariable(globalVb) as SwDatetimeValue;
+
+                var systemVb = SdkServices.SystemVariableManager.GetVariableDefineById(refId);
+                if (systemVb != null)
+                    return SdkServices.VariableScope.WaitVariable(systemVb) as SwDatetimeValue;
+
+                var elementNode = _workflowDesigner?.GetVariableElementNode(refId);
+                if (elementNode != null)
+                {
+                    var outputs = elementNode.GetOutputs();
+                    var targetOutput = outputs?.FirstOrDefault(o => o.Id == refId);
+                    if (targetOutput != null)
+                        return _variableScope.WaitVariable(Cancellation, targetOutput, 1) as SwDatetimeValue;
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Warning($"检测节点读取采集时间变量异常: refId={refId}, {ex.Message}");
+            }
+
+            return null;
         }
 
         #endregion
@@ -427,7 +493,7 @@ namespace Samsun.SGamma.StationNode.Core
             // 写阶段日志End行
             LogWriteManager.Instance.EnqueueStageEndLine(ctx.StationName, ctx.DetectionName, endEvent.Time);
 
-            // 生成检测日志CT+End（Start、触发条目、算法阶段、结果阶段行已实时写入）
+            // 统一生成完整的检测日志（Start、触发条目、算法阶段、结果阶段、CT、End 均由缓存事件批量生成）
             LogWriteManager.Instance.GenerateAndEnqueueDetectionLog(ctx.StationName, ctx.DetectionName, firstTriggerTime, endEvent.Time);
 
             // 写"结果阶段结束"流程日志（供时间日志生成器提取结果阶段结束时间）

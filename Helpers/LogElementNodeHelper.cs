@@ -19,28 +19,11 @@ namespace Samsun.SGamma.StationNode.Helpers
     /// </summary>
     public static class LogElementNodeHelper
     {
-        #region 服务缓存（只 Resolve 一次）
+        #region 正则缓存
 
-        private static IVariableScope _variableScope;
-        private static IGlobalVariableManager _globalVariableManager;
-        private static ISystemVariableManager _systemVariableManager;
-        private static IWorkflowDesigner _workflowDesigner;
-
-        /// <summary>缓存的变量作用域（首次访问时 Resolve，之后复用）</summary>
-        private static IVariableScope VariableScope =>
-            _variableScope ??= ContainerBuilderHelper.Resolve<IVariableScope>();
-
-        /// <summary>缓存的全局变量管理器（首次访问时 Resolve，之后复用）</summary>
-        private static IGlobalVariableManager GlobalVariableManager =>
-            _globalVariableManager ??= ContainerBuilderHelper.Resolve<IGlobalVariableManager>();
-
-        /// <summary>缓存的系统变量管理器（首次访问时 Resolve，之后复用）</summary>
-        private static ISystemVariableManager SystemVariableManager =>
-            _systemVariableManager ??= ContainerBuilderHelper.Resolve<ISystemVariableManager>();
-
-        /// <summary>缓存的工作流设计器（首次访问时 Resolve，之后复用）</summary>
-        private static IWorkflowDesigner WorkflowDesigner =>
-            _workflowDesigner ??= ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+        private static readonly Regex BracketSegmentPattern = new(@"\[([^\]]+)\]", RegexOptions.Compiled);
+        private static readonly Regex AngleBracketPattern = new(@"<([^>]+)>", RegexOptions.Compiled);
+        private static readonly Regex NonWordSplitPattern = new(@"[^\u4e00-\u9fa5a-zA-Z0-9]", RegexOptions.Compiled);
 
         #endregion
 
@@ -57,7 +40,7 @@ namespace Samsun.SGamma.StationNode.Helpers
             if (string.IsNullOrWhiteSpace(source))
                 return new List<string>();
 
-            var matches = Regex.Matches(source, @"\[([^\]]+)\]");
+            var matches = BracketSegmentPattern.Matches(source);
             if (matches.Count == 0)
                 return new List<string>();
 
@@ -98,7 +81,7 @@ namespace Samsun.SGamma.StationNode.Helpers
             if (string.IsNullOrWhiteSpace(source))
                 return null;
 
-            var match = Regex.Match(source, @"<([^>]+)>");
+            var match = AngleBracketPattern.Match(source);
 
             return match.Success ? match.Groups[1].Value.Trim().Replace("采集", "检测") : null;
         }
@@ -122,7 +105,7 @@ namespace Samsun.SGamma.StationNode.Helpers
             if (string.IsNullOrWhiteSpace(source))
                 return new List<string>();
 
-            string[] parts = Regex.Split(source, @"[^\u4e00-\u9fa5a-zA-Z0-9]");
+            string[] parts = NonWordSplitPattern.Split(source);
             return parts.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
         }
 
@@ -394,7 +377,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 if (virtualCodeVars.Length == 0)
                     return new List<string>();
 
-                IVariableScope variableScope = VariableScope;
+                IVariableScope variableScope = SdkServices.VariableScope;
                 var tempList = new List<(int Num, string Value)>();
 
                 foreach (var varDef in virtualCodeVars)
@@ -429,7 +412,7 @@ namespace Samsun.SGamma.StationNode.Helpers
 
             try
             {
-                IGlobalVariableManager globalVariableManager = GlobalVariableManager;
+                IGlobalVariableManager globalVariableManager = SdkServices.GlobalVariableManager;
                 var allGlobalVars = globalVariableManager.GlobalVariableDefines;
 
                 foreach (var item in allGlobalVars)
@@ -496,7 +479,7 @@ namespace Samsun.SGamma.StationNode.Helpers
             {
                 if (!string.IsNullOrEmpty(refId))
                 {
-                    var globalVbManager = GlobalVariableManager;
+                    var globalVbManager = SdkServices.GlobalVariableManager;
                     var globalVb = globalVbManager.Get(refId);
                     if (globalVb != null)
                     {
@@ -504,7 +487,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                     }
                     else
                     {
-                        var systemVbManager = SystemVariableManager;
+                        var systemVbManager = SdkServices.SystemVariableManager;
                         var systemVb = systemVbManager.GetVariableDefineById(refId);
                         if (systemVb != null)
                         {
@@ -512,7 +495,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                         }
                         else
                         {
-                            var designer = WorkflowDesigner;
+                            var designer = SdkServices.WorkflowDesigner;
                             var vd = designer.GetVariableDefine(refId);
                             if (vd != null)
                             {
@@ -520,7 +503,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                             }
                             else
                             {
-                                var queneManager = VariableScope;
+                                var queneManager = SdkServices.VariableScope;
                                 if (queneManager != null)
                                 {
                                     var qu = queneManager.Variables?.Where(r => r.KeyId == refId).FirstOrDefault();
@@ -552,12 +535,12 @@ namespace Samsun.SGamma.StationNode.Helpers
             displayName = string.Empty;
             refKey = string.Empty;
 
-            var designer = WorkflowDesigner;
+            var designer = SdkServices.WorkflowDesigner;
             designer.VariableSelector(vb, elementNode);
             if (vb.RefId == null)
                 return false;
 
-            var globalVbManager = GlobalVariableManager;
+            var globalVbManager = SdkServices.GlobalVariableManager;
             var globalVb = globalVbManager.Get(vb.RefId);
             if (globalVb != null)
             {
@@ -566,7 +549,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 return true;
             }
 
-            var systemVbManager = SystemVariableManager;
+            var systemVbManager = SdkServices.SystemVariableManager;
             var systemVb = systemVbManager.GetVariableDefineById(vb.RefId);
             if (systemVb != null)
             {
@@ -581,7 +564,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 var vd = element.GetOutputs()?.FirstOrDefault(r => r.Id == vb.RefId);
                 if (vd != null)
                 {
-                    var taskName = WorkflowDesigner.GetTask(element).Name;
+                    var taskName = SdkServices.WorkflowDesigner.GetTask(element).Name;
                     displayName = $"{taskName}.{element.Name}.{vd.Name}";
                     refKey = vb.RefId;
                     return true;
@@ -598,7 +581,7 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <returns>最近分档结果，格式：分档结果：1、2、3</returns>
         public static string GetRecentBinResult(AElementNode elementNode)
         {
-            var workflowDesigner = WorkflowDesigner;
+            var workflowDesigner = SdkServices.WorkflowDesigner;
             var taskTree = workflowDesigner.GetTaskTree(elementNode);
             if (taskTree == null)
                 return null;
@@ -634,7 +617,7 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <returns>分档结果数值列表（double），无结果返回空列表</returns>
         public static List<double> GetRecentBinValues(AElementNode elementNode)
         {
-            var workflowDesigner = WorkflowDesigner;
+            var workflowDesigner = SdkServices.WorkflowDesigner;
             var taskTree = workflowDesigner?.GetTaskTree(elementNode);
             if (taskTree == null)
                 return new List<double>();

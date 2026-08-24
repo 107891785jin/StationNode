@@ -1,4 +1,5 @@
-﻿using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Models;
 using System.Collections.Generic;
 
 namespace Samsun.SGamma.StationNode.BackgroundThread.Models
@@ -21,7 +22,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread.Models
         /// <summary>
         /// 日志类型
         /// </summary>
-        public string LogType { get; set; } = "流程日志";
+        public string LogType { get; set; } = LogTypeNames.ProcessLog;
 
         /// <summary>
         /// 检测名称（仅检测类日志有值，用于构建子目录 [工位]《检测名》）

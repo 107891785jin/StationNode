@@ -17,6 +17,12 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
         public ObservableCollection<StationInfo> Stations { get; set; } = new ObservableCollection<StationInfo>();
 
+        /// <summary>可选设备列表（由窗体加载时填充，供"参数"界面工位设备配置使用）</summary>
+        public System.Collections.Generic.List<string> DeviceList { get; set; } = new System.Collections.Generic.List<string>();
+
+        /// <summary>"参数"界面的工位设备配置列表（打开时按当前工位填充）</summary>
+        public ObservableCollection<StationDeviceInfo> StationDevices { get; set; } = new ObservableCollection<StationDeviceInfo>();
+
         private StationInfo _SelectedStation;
         public StationInfo SelectedStation
         {
@@ -126,24 +132,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
         #endregion
 
-        #region 日志参数 - 耗时日志
-
-        private int _TimingThresholdMs = -1;
-        public int TimingThresholdMs
-        {
-            get => _TimingThresholdMs;
-            set => Set(ref _TimingThresholdMs, value);
-        }
-
-        private int _TimingStatisticsInterval = 100;
-        public int TimingStatisticsInterval
-        {
-            get => _TimingStatisticsInterval;
-            set => Set(ref _TimingStatisticsInterval, value);
-        }
-
-        #endregion
-
         public WinStationSettingVM()
         {
             AddStationCommand = new RelayCommand(AddStation);
@@ -199,6 +187,89 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
         #endregion
 
+        #region 工位设备配置方法
+
+        /// <summary>
+        /// 打开窗口时加载"参数"界面的工位设备配置：先读取当前工位（由全局变量解析），再读取已保存的设备配置与信号监控延时
+        /// </summary>
+        public void LoadStationDevices()
+        {
+            var map = StationDeviceHelper.GetAllDevices();
+            var monitorMap = StationDeviceHelper.GetAllMonitorTimes();
+
+            // 读取当前工位：以全局变量解析出的工位名为准，同时合并设备配置中仍存在的工位，避免丢失配置
+            var names = new System.Collections.Generic.List<string>();
+            var seen = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var n in LogElementNodeHelper.GetAllStationNamesFromGlobalVariables())
+            {
+                if (string.IsNullOrWhiteSpace(n) || !seen.Add(n))
+                    continue;
+                names.Add(n);
+            }
+            foreach (var n in map.Keys)
+            {
+                if (string.IsNullOrWhiteSpace(n) || !seen.Add(n))
+                    continue;
+                names.Add(n);
+            }
+            foreach (var n in monitorMap.Keys)
+            {
+                if (string.IsNullOrWhiteSpace(n) || !seen.Add(n))
+                    continue;
+                names.Add(n);
+            }
+            names.Sort(System.StringComparer.CurrentCulture);
+
+            StationDevices.Clear();
+            for (int i = 0; i < names.Count; i++)
+            {
+                var name = names[i];
+                StationDevices.Add(new StationDeviceInfo
+                {
+                    Index = i + 1,
+                    Name = name,
+                    Device = map.TryGetValue(name, out var device) ? device : string.Empty,
+                    MonitorTimeMs = monitorMap.TryGetValue(name, out var ms) ? Math.Max(1, ms) : 1,
+                    DeviceList = DeviceList
+                });
+            }
+        }
+
+        /// <summary>
+        /// 收集界面中的工位设备选择（忽略未配置设备的空条目）
+        /// </summary>
+        public System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, string>> CollectStationDevices()
+        {
+            var result = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, string>>();
+            foreach (var sd in StationDevices)
+            {
+                var name = sd.Name?.Trim();
+                var device = sd.Device?.Trim();
+                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(device))
+                    continue;
+                result.Add(new System.Collections.Generic.KeyValuePair<string, string>(name, device));
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// 收集界面中的工位信号监控延时（忽略无效条目）
+        /// </summary>
+        public System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, int>> CollectStationMonitorTimes()
+        {
+            var result = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, int>>();
+            foreach (var sd in StationDevices)
+            {
+                var name = sd.Name?.Trim();
+                if (string.IsNullOrWhiteSpace(name) || sd.MonitorTimeMs < 1)
+                    continue;
+                result.Add(new System.Collections.Generic.KeyValuePair<string, int>(name, sd.MonitorTimeMs));
+            }
+            return result;
+        }
+
+        #endregion
+
         #region 日志参数加载/保存
 
         /// <summary>
@@ -221,8 +292,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
             TriggerMonitorEnabled = model.TriggerMonitorEnabled;
             TriggerMonitorTotalRounds = model.TriggerMonitorTotalRounds;
             TriggerMonitorExceptionThreshold = model.TriggerMonitorExceptionThreshold;
-            TimingThresholdMs = model.TimingThresholdMs;
-            TimingStatisticsInterval = model.TimingStatisticsInterval;
         }
 
         /// <summary>
@@ -245,8 +314,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
             model.TriggerMonitorEnabled = TriggerMonitorEnabled;
             model.TriggerMonitorTotalRounds = TriggerMonitorTotalRounds;
             model.TriggerMonitorExceptionThreshold = TriggerMonitorExceptionThreshold;
-            model.TimingThresholdMs = TimingThresholdMs;
-            model.TimingStatisticsInterval = TimingStatisticsInterval;
         }
 
         #endregion

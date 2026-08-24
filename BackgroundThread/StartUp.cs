@@ -1,3 +1,4 @@
+using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.Views;
 using Samsun.SGamma.SDK;
@@ -20,26 +21,13 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             if (ParamModel == null)
                 ParamModel = new LogParamModel();
 
-            IConfig config = ContainerBuilderHelper.Resolve<IConfig>();
+            IConfig config = SdkServices.Config;
             if (config != null)
             {
-                ParamModel.SummaryTimeout = config.ReadConfig("日志参数", "汇总超时(毫秒)", 1000);
-                ParamModel.MesTimeout = config.ReadConfig("日志参数", "Mes超时(毫秒)", 1000);
-                ParamModel.GradeTimeout = config.ReadConfig("日志参数", "分档超时(毫秒)", 1000);
-                ParamModel.OutputTimeout = config.ReadConfig("日志参数", "输出超时(毫秒)", 1000);
-                ParamModel.TriggerMonitorEnabled = config.ReadConfig("日志参数", "触发监控启用", true);
-                ParamModel.TriggerMonitorTotalRounds = config.ReadConfig("日志参数", "触发监控轮次", 5);
-                ParamModel.TriggerMonitorExceptionThreshold = config.ReadConfig("日志参数", "触发监控阈值", 3);
-                ParamModel.ProcessLogEnabled = config.ReadConfig("日志参数", "流程日志启用", true);
-                ParamModel.DetectionLogEnabled = config.ReadConfig("日志参数", "检测日志启用", true);
-                ParamModel.TimingLogEnabled = config.ReadConfig("日志参数", "耗时日志启用", true);
-                ParamModel.TimingThresholdMs = config.ReadConfig("日志参数", "耗时打印阈值(ms)", -1);
-                ParamModel.TimingStatisticsInterval = config.ReadConfig("日志参数", "耗时统计间隔(次)", 100);
-                ParamModel.DebugLogEnabled = config.ReadConfig("日志参数", "调试日志启用", true);
-                ParamModel.DebugAsyncWrite = config.ReadConfig("日志参数", "调试异步写入", true);
+                ParamModel.ReadFrom(config);
             }
 
-            IWorkflowDesigner workflowDesigner = ContainerBuilderHelper.Resolve<IWorkflowDesigner>();
+            IWorkflowDesigner workflowDesigner = SdkServices.WorkflowDesigner;
             if (workflowDesigner != null)
             {
                 workflowDesigner.ProjectSaving += WorkflowDesigner_ProjectSaving;
@@ -47,7 +35,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             }
 
             // 注册工位设置按钮到主窗口状态栏
-            ISGammaMainWin mainWin = ContainerBuilderHelper.Resolve<ISGammaMainWin>();
+            ISGammaMainWin mainWin = SdkServices.SGammaMainWin;
             if (mainWin != null && mainWin.StateBar != null)
             {
                 mainWin.StateBar.AddButton(new ButtonMenu() { Index = 0, Button = new StationSettingButton() });
@@ -64,24 +52,11 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             if (ParamModel == null)
                 return;
 
-            IConfig config = ContainerBuilderHelper.Resolve<IConfig>();
+            IConfig config = SdkServices.Config;
             if (config == null)
                 return;
 
-            config.WriteConfig("日志参数", "汇总超时(毫秒)", ParamModel.SummaryTimeout);
-            config.WriteConfig("日志参数", "Mes超时(毫秒)", ParamModel.MesTimeout);
-            config.WriteConfig("日志参数", "分档超时(毫秒)", ParamModel.GradeTimeout);
-            config.WriteConfig("日志参数", "输出超时(毫秒)", ParamModel.OutputTimeout);
-            config.WriteConfig("日志参数", "触发监控启用", ParamModel.TriggerMonitorEnabled);
-            config.WriteConfig("日志参数", "触发监控轮次", ParamModel.TriggerMonitorTotalRounds);
-            config.WriteConfig("日志参数", "触发监控阈值", ParamModel.TriggerMonitorExceptionThreshold);
-            config.WriteConfig("日志参数", "流程日志启用", ParamModel.ProcessLogEnabled);
-            config.WriteConfig("日志参数", "检测日志启用", ParamModel.DetectionLogEnabled);
-            config.WriteConfig("日志参数", "耗时日志启用", ParamModel.TimingLogEnabled);
-            config.WriteConfig("日志参数", "耗时打印阈值(ms)", ParamModel.TimingThresholdMs);
-            config.WriteConfig("日志参数", "耗时统计间隔(次)", ParamModel.TimingStatisticsInterval);
-            config.WriteConfig("日志参数", "调试日志启用", ParamModel.DebugLogEnabled);
-            config.WriteConfig("日志参数", "调试异步写入", ParamModel.DebugAsyncWrite);
+            ParamModel.WriteTo(config);
         }
 
         public void Start()

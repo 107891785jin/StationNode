@@ -43,6 +43,12 @@ namespace Samsun.SGamma.StationNode.Views
             // 加载日志参数
             VM.LoadLogParamsFromModel(StartUp.ParamModel);
 
+            // 设备列表由窗体加载时统一填充
+            VM.DeviceList = DeviceDriverHelper.GetDeviceNames();
+
+            // 加载"参数"界面工位设备配置：先读取当前工位（全局变量解析），再读取已保存的设备映射
+            VM.LoadStationDevices();
+
             // 加载工位配置（从 IConfig 读取 JSON）
             LoadStationConfigs();
         }
@@ -54,7 +60,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             try
             {
-                var config = ContainerBuilderHelper.Resolve<IConfig>();
+                var config = SdkServices.Config;
                 if (config == null)
                     return;
 
@@ -102,6 +108,9 @@ namespace Samsun.SGamma.StationNode.Views
                 // 3. 持久化工位配置到 IConfig（不执行变量增删/流程补全）
                 SaveStationConfigs();
 
+                // 4. 持久化工位设备映射到 IConfig（供信号交互节点运行时读取）
+                SaveDeviceConfigs();
+
                 TipExtension.Success("保存成功！");
                 Close();
             }
@@ -116,22 +125,25 @@ namespace Samsun.SGamma.StationNode.Views
         {
             try
             {
-                // 1. 保存日志参数到全局模型
-                VM.SaveLogParamsToModel(StartUp.ParamModel);
+                //// 1. 保存日志参数到全局模型
+                //VM.SaveLogParamsToModel(StartUp.ParamModel);
 
-                // 2. 持久化日志参数到 IConfig
-                SaveLogParamsToConfig();
+                //// 2. 持久化日志参数到 IConfig
+                //SaveLogParamsToConfig();
 
-                // 3. 持久化工位配置到 IConfig
-                SaveStationConfigs();
-
-                // 4. 执行工位参数更新（增删全局变量、队列组、流程补全）
+                // 3. 执行工位参数更新（新增逻辑：不删除已有变量/队列，仅对新增工位添加参数与流程）
                 var stations = VM.ParseStationConfigs();
                 if (stations.Count > 0)
                 {
+                    // 更新前先持久化工位设备映射（更新完成后工位配置会被清理，设备需保留供运行时读取）
+                    SaveDeviceConfigs();
+
                     string result = StationParameterService.ApplyStationParameters(stations);
                     LogHelper.Info($"工位参数更新: {result}");
                     TipExtension.Success($"更新成功！{result}");
+
+                    // 更新完成后不再保留工位参数配置
+                    ClearStationConfigs();
                 }
                 else
                 {
@@ -147,6 +159,34 @@ namespace Samsun.SGamma.StationNode.Views
             }
         }
 
+        /// <summary>
+        /// 持久化工位设备与信号监控延时映射到 IConfig（独立于工位配置，更新清理工位配置后仍保留）
+        /// 数据来源："参数"界面工位设备配置（StationDevices）
+        /// </summary>
+        private void SaveDeviceConfigs()
+        {
+            var devices = VM.CollectStationDevices();
+            if (devices.Count > 0)
+                StationDeviceHelper.SaveDevices(devices);
+
+            var monitorTimes = VM.CollectStationMonitorTimes();
+            if (monitorTimes.Count > 0)
+                StationDeviceHelper.SaveMonitorTimes(monitorTimes);
+        }
+
+        /// <summary>
+        /// 清理工位参数配置：更新完成后不再保留
+        /// </summary>
+        private void ClearStationConfigs()
+        {
+            var config = SdkServices.Config;
+            if (config != null)
+                config.WriteConfig("工位参数", "工位配置", "");
+
+            VM.Stations.Clear();
+            VM.RefreshIndices();
+        }
+
         private void BtnOpenLogDir_Click(object sender, RoutedEventArgs e)
         {
             LogElementNodeHelper.OpenLogDirectory();
@@ -157,7 +197,7 @@ namespace Samsun.SGamma.StationNode.Views
         /// </summary>
         private void SaveLogParamsToConfig()
         {
-            var config = ContainerBuilderHelper.Resolve<IConfig>();
+            var config = SdkServices.Config;
             if (config == null)
                 return;
 
@@ -174,8 +214,6 @@ namespace Samsun.SGamma.StationNode.Views
             config.WriteConfig("日志参数", "触发监控启用", model.TriggerMonitorEnabled);
             config.WriteConfig("日志参数", "触发监控轮次", model.TriggerMonitorTotalRounds);
             config.WriteConfig("日志参数", "触发监控阈值", model.TriggerMonitorExceptionThreshold);
-            config.WriteConfig("日志参数", "耗时打印阈值(ms)", model.TimingThresholdMs);
-            config.WriteConfig("日志参数", "耗时统计间隔(次)", model.TimingStatisticsInterval);
         }
 
         /// <summary>
@@ -183,7 +221,7 @@ namespace Samsun.SGamma.StationNode.Views
         /// </summary>
         private void SaveStationConfigs()
         {
-            var config = ContainerBuilderHelper.Resolve<IConfig>();
+            var config = SdkServices.Config;
             if (config == null)
                 return;
 

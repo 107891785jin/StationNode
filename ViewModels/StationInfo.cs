@@ -5,7 +5,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
 {
     /// <summary>
     /// 工位信息项，支持双向绑定与编辑
-    /// 每个工位独立配置产品数与检测数
+    /// 每个工位独立配置产品数与检测数（设备在"参数"界面单独配置）
     /// </summary>
     public class StationInfo : INotifyPropertyChanged
     {

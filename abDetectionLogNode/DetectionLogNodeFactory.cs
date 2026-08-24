@@ -51,7 +51,7 @@ namespace Samsun.SGamma.StationNode.Core
 
         public string GetDisplayName()
         {
-            return "[工位] 算法阶段节点 ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            return $"{NodeNames.DisplayStationPrefix}{NodeNames.AlgorithmStage} ".ToLanguage() + NodeVersionInfo.NodeVersion;
         }
 
         public object GetIcon()

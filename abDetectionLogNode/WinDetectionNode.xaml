@@ -6,7 +6,8 @@
         xmlns:local="clr-namespace:Samsun.SGamma.StationNode.ViewModels"
         xmlns:hc="https://handyorg.github.io/handycontrol"
         xmlns:controls="clr-namespace:Samsun.SGamma.StationNode.Controls"
-        mc:Ignorable="d" Title="[工位] 算法阶段节点"
+        xmlns:models="clr-namespace:Samsun.SGamma.StationNode.Models"
+        mc:Ignorable="d" Title="{x:Static models:NodeNames.AlgorithmStage}"
         WindowStartupLocation="CenterScreen"
         Width="520"
         MinHeight="350"
@@ -21,122 +22,7 @@
                 <ResourceDictionary Source="pack://application:,,,/Samsun.SGamma.Common.UI;component/Styles/SamStyle.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Samsun.SGamma.FlowTools.Base;component/Resource/Style.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style x:Key="LabelStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="12" />
-                <Setter Property="Foreground" Value="{DynamicResource TextBrushSecondary}" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-            </Style>
-            <Style x:Key="CustomTabItemStyle" TargetType="TabItem">
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="TabItem">
-                            <Border x:Name="Border" Background="Transparent" Padding="0" Height="36">
-                                <Grid>
-                                    <TextBlock x:Name="Header" Text="{TemplateBinding Header}" 
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               FontSize="13" Foreground="{DynamicResource TextBrushSecondary}" />
-                                    <Border x:Name="Underline" Height="2" Background="{DynamicResource PrimaryBrush}" 
-                                            VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Opacity="0" />
-                                </Grid>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="Header" Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
-                                    <Setter TargetName="Header" Property="FontWeight" Value="Bold" />
-                                    <Setter TargetName="Underline" Property="Opacity" Value="1" />
-                                </Trigger>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Header" Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-            <Style x:Key="CustomTabControlStyle" TargetType="TabControl">
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Padding" Value="0" />
-                <Setter Property="Margin" Value="0" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="TabControl">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="auto" />
-                                    <RowDefinition />
-                                </Grid.RowDefinitions>
-                                <Border Grid.Row="0" Background="Transparent" Padding="0">
-                                    <ItemsPresenter HorizontalAlignment="Stretch" />
-                                </Border>
-                                <Border Grid.Row="1" Background="Transparent" Padding="0">
-                                    <ContentPresenter ContentSource="SelectedContent" />
-                                </Border>
-                            </Grid>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-            <Style x:Key="SectionExpander" TargetType="Expander">
-                <Setter Property="IsExpanded" Value="False" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Padding" Value="0" />
-                <Setter Property="Margin" Value="0,0,0,8" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Expander">
-                            <Border x:Name="CardBorder" Background="{DynamicResource BrushLight}" CornerRadius="6"
-                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <ToggleButton x:Name="HeaderSite" Grid.Row="0"
-                                                  Content="{TemplateBinding Header}"
-                                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                                                  Background="Transparent" BorderThickness="0" Padding="12,8"
-                                                  HorizontalContentAlignment="Stretch" Focusable="False">
-                                        <ToggleButton.Template>
-                                            <ControlTemplate TargetType="ToggleButton">
-                                                <Border x:Name="HeaderBorder" Background="Transparent">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <ContentPresenter Grid.Column="0" ContentSource="Content" VerticalAlignment="Center" />
-                                                        <TextBlock x:Name="Arrow" Grid.Column="1" Text="▸" FontSize="12"
-                                                                   Foreground="{DynamicResource PrimaryBrush}"
-                                                                   VerticalAlignment="Center" Margin="8,0,0,0" />
-                                                    </Grid>
-                                                </Border>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsChecked" Value="True">
-                                                        <Setter TargetName="Arrow" Property="Text" Value="▾" />
-                                                    </Trigger>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="HeaderBorder" Property="Background" Value="#0A000000" />
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </ToggleButton.Template>
-                                    </ToggleButton>
-                                    <Border x:Name="ContentSite" Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
-                                            Background="White" Padding="12,8" Visibility="Collapsed">
-                                        <ContentPresenter />
-                                    </Border>
-                                </Grid>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsExpanded" Value="True">
-                                    <Setter TargetName="ContentSite" Property="Visibility" Value="Visible" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
+            
         </ResourceDictionary>
     </Window.Resources>
     <Window.DataContext>
@@ -156,7 +42,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="WindowTitleText" Grid.Column="0" Text="[工位] 算法阶段节点" VerticalAlignment="Center"
+                <TextBlock x:Name="WindowTitleText" Grid.Column="0" Text="{x:Static models:NodeNames.AlgorithmStage}" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"
@@ -167,117 +53,20 @@
             </Grid>
 
             <ScrollViewer Grid.Row="1" Margin="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <TabControl Style="{StaticResource CustomTabControlStyle}">
-                    <TabControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Rows="1" />
-                        </ItemsPanelTemplate>
-                    </TabControl.ItemsPanel>
-                    <TabItem Header="通用" Style="{StaticResource CustomTabItemStyle}">
-                        <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <hc:Divider Margin="0" Content="基本信息" FontSize="14" />
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
-                                <StackPanel Orientation="Vertical">
-                                    <hc:TextBox Text="{Binding ToolName}"
-                                                Height="32"
-                                                hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="名称"
-                                                hc:InfoElement.TitlePlacement="Left"
-                                                hc:InfoElement.TitleWidth="80"
-                                                hc:InfoElement.Placeholder="请输入名称"
-                                                Margin="0,0,0,8" />
-                                    <hc:TextBox Text="{Binding Label}"
-                                                Height="32"
-                                                hc:BorderElement.CornerRadius="4"
-                                                hc:InfoElement.Title="标签"
-                                                hc:InfoElement.TitlePlacement="Left"
-                                                hc:InfoElement.TitleWidth="80"
-                                                hc:InfoElement.Placeholder="请输入标签" />
-                                </StackPanel>
-                            </Border>
+                <StackPanel Orientation="Vertical" Margin="10,5,10,5">
+                    <hc:Divider Margin="0" Content="基本信息" FontSize="14" />
+                    <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
+                        <StackPanel Orientation="Vertical">
+                            <hc:TextBox Text="{Binding ToolName, UpdateSourceTrigger=PropertyChanged}"
+                                        Height="32"
+                                        hc:BorderElement.CornerRadius="4"
+                                        hc:InfoElement.Title="名称"
+                                        hc:InfoElement.TitlePlacement="Left"
+                                        hc:InfoElement.TitleWidth="80"
+                                        hc:InfoElement.Placeholder="请输入名称" />
                         </StackPanel>
-                    </TabItem>
-                   
-                    <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
-                        <StackPanel Margin="12,8,12,12" Orientation="Vertical">
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="功能介绍" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <TextBlock Text="记录检测流程的算法阶段耗时。节点开始执行时记录阶段开始时间，执行完毕后记录阶段结束时间。第一个算法阶段开始时自动采集触发时间，流程结束后生成触发日志、阶段日志和检测日志。"
-                                           FontSize="12" Foreground="{DynamicResource TextBrush}"
-                                           TextWrapping="Wrap" Margin="0" />
-                            </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="使用方法" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="• 在流程中添加算法阶段，将算法步骤作为子节点" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 节点开始执行时记录阶段开始，执行完毕后记录阶段结束" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 最后一个算法阶段作为结果阶段，负责生成最终的三类日志" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 第一个算法阶段开始时自动采集触发时间（替代原采集节点）" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="日志输出" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="• 触发日志：触发间隔列表 + 异常位置标注" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 阶段日志：阶段耗时列表 + 卡顿位置标注" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 检测日志：算法空闲/耽误时间分布" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="• 检测到流程 -----End 时自动生成三类日志" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="日志保存位置" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="根目录：D:\SAMSUN-Log\SGamma标准日志" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="子目录：{日期}\{日期时}\" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="文件格式：[工位]《检测名》 日志类型 HH时.txt（直接放在小时目录下）" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="示例：[工位A]《检测1》 触发日志 10时.txt" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
-
-                            <Expander Style="{StaticResource SectionExpander}">
-                                <Expander.Header>
-                                    <TextBlock Text="使用步骤" FontSize="13" FontWeight="Bold"
-                                               Foreground="{DynamicResource PrimaryBrush}" />
-                                </Expander.Header>
-                                <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="1. 添加算法阶段，将算法步骤作为子节点" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="2. 第一个算法阶段开始时自动采集触发时间" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="3. 流程结束时自动生成三类日志文件" FontSize="12"
-                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Expander>
-                        </StackPanel>
-                    </TabItem>
-                </TabControl>
+                    </Border>
+                </StackPanel>
             </ScrollViewer>
 
             <Rectangle Grid.Row="2" Height="1" Fill="{DynamicResource BorderBrush}" Margin="10,0" />
