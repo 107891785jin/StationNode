@@ -11,8 +11,8 @@
         mc:Ignorable="d" Title="{x:Static models:NodeNames.Exception}"
         WindowStartupLocation="CenterScreen"
         Width="520"
-        MinHeight="350"
-        MaxHeight="650"
+        MinHeight="250"
+        MaxHeight="400"
         SizeToContent="Height"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>

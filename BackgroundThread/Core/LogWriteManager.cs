@@ -92,7 +92,14 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, (double AlgoCT, double ResultCT)>> _perCameraCTCache = new();
 
-        private readonly object _cacheLock = new();
+        /// <summary>流程日志缓存锁：保护 _processLogCache 与 _lastEndTimePerStation</summary>
+        private readonly object _processLogCacheLock = new();
+        /// <summary>触发日志状态锁：保护 _triggerLogState</summary>
+        private readonly object _triggerLogStateLock = new();
+        /// <summary>耗时节点缓存锁：保护 _timingNodeCache</summary>
+        private readonly object _timingNodeCacheLock = new();
+        /// <summary>耗时统计锁：保护 _timingStats</summary>
+        private readonly object _timingStatsLock = new();
 
         /// <summary>
         /// 流程日志缓冲区（仅缓冲检测相关条目）：按工位分组，写入前排序，解决多相机并发导致的时序错乱
@@ -292,7 +299,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                 task.ExecuteAsync().Wait();
                 BackgroundThreadLog.Info($"[TextLogWriter] 同步写入完成: 工位={request.StationName}, 类型={request.LogType}, 条目数={task.EntryCount}");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 BackgroundThreadLog.Error($"[TextLogWriter] 同步写入失败: {ex.Message}", ex);
             }
@@ -495,7 +502,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         internal void CacheProcessLogAndGenerateTimeLog(string stationName, string outputRootDirectory, List<LogEntryWithTime> entries)
         {
-            lock (_cacheLock)
+            lock (_processLogCacheLock)
             {
                 // 按轮次分割批次：以 -----Start 为分界点，将一次批次拆分为多个独立轮次的条目组
                 var segments = SplitEntriesByRound(entries);
@@ -649,13 +656,22 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public void ClearLogCache()
         {
-            lock (_cacheLock)
+            lock (_processLogCacheLock)
             {
                 _processLogCache.Clear();
-                _triggerLogState.Clear();
-                _timingNodeCache.Clear();
-                _timingStats.Clear();
                 _lastEndTimePerStation.Clear();
+            }
+            lock (_triggerLogStateLock)
+            {
+                _triggerLogState.Clear();
+            }
+            lock (_timingNodeCacheLock)
+            {
+                _timingNodeCache.Clear();
+            }
+            lock (_timingStatsLock)
+            {
+                _timingStats.Clear();
             }
 
             // 并发字典无需锁，直接清除
@@ -679,7 +695,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public void ClearTriggerTracking(string station)
         {
-            lock (_cacheLock)
+            lock (_triggerLogStateLock)
             {
                 // 收集待删除键后再移除，避免在枚举字典 Keys 时修改；使用显式循环减少锁内 LINQ 分配
                 List<(string, string)> keysToRemove = null;
@@ -707,7 +723,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public void ClearTriggerTracking(string station, string detection)
         {
-            lock (_cacheLock)
+            lock (_triggerLogStateLock)
             {
                 var key = (station, detection);
                 _triggerLogState.Remove(key);
@@ -721,7 +737,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public void CacheTimingNode(string cacheKey, string nodeName, DateTime time)
         {
-            lock (_cacheLock)
+            lock (_timingNodeCacheLock)
             {
                 if (!_timingNodeCache.ContainsKey(cacheKey))
                     _timingNodeCache[cacheKey] = new List<(string, DateTime)>();
@@ -735,7 +751,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public (string NodeName, DateTime Time)? GetPreviousTimingNode(string cacheKey)
         {
-            lock (_cacheLock)
+            lock (_timingNodeCacheLock)
             {
                 if (!_timingNodeCache.TryGetValue(cacheKey, out var list) || list.Count < 2)
                     return null;
@@ -749,7 +765,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public void ClearTimingNodes(string cacheKey)
         {
-            lock (_cacheLock)
+            lock (_timingNodeCacheLock)
             {
                 _timingNodeCache.Remove(cacheKey);
             }
@@ -764,7 +780,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public void RecordTimingSegment(string flowKey, int segmentIndex, string fromNode, string toNode, double ms)
         {
-            lock (_cacheLock)
+            lock (_timingStatsLock)
             {
                 if (!_timingStats.TryGetValue(flowKey, out var stats))
                 {
@@ -790,7 +806,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public int IncrementTimingExecutionCount(string flowKey)
         {
-            lock (_cacheLock)
+            lock (_timingStatsLock)
             {
                 if (!_timingStats.TryGetValue(flowKey, out var stats))
                 {
@@ -807,7 +823,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public TimingFlowStats GetTimingStats(string flowKey)
         {
-            lock (_cacheLock)
+            lock (_timingStatsLock)
             {
                 if (!_timingStats.TryGetValue(flowKey, out var stats))
                     return null;
@@ -820,7 +836,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         public void ResetTimingStats(string flowKey)
         {
-            lock (_cacheLock)
+            lock (_timingStatsLock)
             {
                 _timingStats.Remove(flowKey);
             }
@@ -1053,7 +1069,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         internal void EnqueueTriggerLogStart(string station, string detection, DateTime startTime)
         {
             // 1. 清除触发日志状态（触发计数、上一次触发时间）—— 需要锁保护
-            lock (_cacheLock)
+            lock (_triggerLogStateLock)
             {
                 var triggerKey = (station, detection);
                 if (_triggerLogState.ContainsKey(triggerKey))
@@ -1096,24 +1112,26 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// 同时同步写入触发条目到检测日志
         /// 注意：GetCameraInfo 已将"采集"替换为"检测"，确保检测名一致
         /// </summary>
-        internal void EnqueueTriggerLogEntries(string station, string detection, List<DateTime> triggerTimes)
+        /// <returns>首次触发时返回首个触发时间，供节点层按开关决定是否写"触发开始"流程日志；否则返回 null</returns>
+        internal DateTime? EnqueueTriggerLogEntries(string station, string detection, List<DateTime> triggerTimes)
         {
             if (triggerTimes == null || triggerTimes.Count == 0)
-                return;
+                return null;
 
-            lock (_cacheLock)
+            lock (_triggerLogStateLock)
             {
                 var key = (station, detection);
                 var (count, lastTime) = _triggerLogState.TryGetValue(key, out var state)
                     ? state
                     : (0, (DateTime?)null);
 
-                // 首次触发：自动写入Start行 + 清除上一轮检测事件缓存 + 写"触发开始"流程日志
+                // 首次触发：自动写入Start行 + 清除上一轮检测事件缓存
                 // 检测日志不再实时写触发条目，统一在结果阶段结束后由缓存事件批量生成
+                DateTime? firstTriggerTime = null;
                 bool isFirstTrigger = count == 0;
                 if (isFirstTrigger)
                 {
-                    var firstTriggerTime = triggerTimes[0];
+                    firstTriggerTime = triggerTimes[0];
 
                     // 清除上一轮检测事件缓存，避免算法阶段CT累加两轮数据
                     if (_detectionLogCache.TryGetValue(station, out var byDetection))
@@ -1126,7 +1144,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     }
 
                     // 写入触发日志Start行
-                    var startContent = DetectionLogGenerator.GenerateStartLine(station, firstTriggerTime);
+                    var startContent = DetectionLogGenerator.GenerateStartLine(station, firstTriggerTime.Value);
                     var startRequest = new LogWriteRequest
                     {
                         OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
@@ -1135,14 +1153,10 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                         DetectionName = detection,
                         Entries = new List<LogEntry>
                         {
-                            new LogEntry { TimeValue = firstTriggerTime, Content = startContent, SkipTimeStamp = true }
+                            new LogEntry { TimeValue = firstTriggerTime.Value, Content = startContent, SkipTimeStamp = true }
                         }
                     };
                     EnqueueTextLogWrite(startRequest);
-
-                    // 写"触发开始"流程日志（供时间日志生成器提取触发开始时间）
-                    EnqueueDetectionProcessLog(station, detection,
-                        $"\t<{detection}>触发开始", firstTriggerTime);
                 }
 
                 var content = DetectionLogGenerator.GenerateTriggerLogEntries(
@@ -1165,6 +1179,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     };
                     EnqueueTextLogWrite(request);
                 }
+
+                return firstTriggerTime;
             }
         }
 
@@ -1175,7 +1191,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         internal void ResetTriggerState(string station)
         {
-            lock (_cacheLock)
+            lock (_triggerLogStateLock)
             {
                 List<(string, string)> keysToRemove = null;
                 foreach (var key in _triggerLogState.Keys)

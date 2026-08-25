@@ -52,7 +52,7 @@ namespace Samsun.SGamma.StationNode.Core
                 else
                     SetResultNG();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SetResultNG($"执行异常: " + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
@@ -83,7 +83,7 @@ namespace Samsun.SGamma.StationNode.Core
                 }
 
                 var ctx = _cachedContext ?? new DebugContext { FlowName = "默认流程", CacheKey = "默认流程", Index = 0, Total = 1 };
-                var now = System.DateTime.Now;
+                var now = DateTime.Now;
 
                 // 读取引用的文本变量内容
                 string textContent = ResolveTextContent();
@@ -100,7 +100,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 return ExecutionResult.Success;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SetResultNG($"执行异常: " + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
@@ -135,7 +135,7 @@ namespace Samsun.SGamma.StationNode.Core
                     Total = indexResult.Total
                 };
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"调试日志节点解析上下文失败: {ex.Message}");
             }
@@ -188,7 +188,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>
         /// 构建调试日志条目：首节点输出Start，每个节点输出名称+引用内容，末节点输出End
         /// </summary>
-        private List<LogEntry> BuildLogEntries(DebugContext ctx, string textContent, System.DateTime now)
+        private List<LogEntry> BuildLogEntries(DebugContext ctx, string textContent, DateTime now)
         {
             var entries = new List<LogEntry>();
 

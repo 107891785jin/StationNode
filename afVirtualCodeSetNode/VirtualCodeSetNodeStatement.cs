@@ -60,7 +60,7 @@ namespace Samsun.SGamma.StationNode.Core
                     SetResultNG();
                 }
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 SetResultNG("执行异常:".ToLanguage() + ex.Message);
@@ -169,7 +169,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 return ExecutionResult.Success;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行异常", ex);
                 Assign(1, new SwBooleanVariableValue(false));

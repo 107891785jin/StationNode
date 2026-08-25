@@ -29,8 +29,6 @@ namespace Samsun.SGamma.StationNode.Models
         public bool TimingLogEnabled { get; set; } = true;
         /// <summary>调试日志打印开关</summary>
         public bool DebugLogEnabled { get; set; } = true;
-        /// <summary>调试日志异步写入开关（默认开启，关闭后同步写入以防崩溃丢日志）</summary>
-        public bool DebugAsyncWrite { get; set; } = true;
 
         /// <summary>
         /// 从项目配置读取并覆盖当前参数（缺失的键保留现有默认值）
@@ -51,7 +49,6 @@ namespace Samsun.SGamma.StationNode.Models
             DetectionLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.DetectionLogEnabled, DetectionLogEnabled);
             TimingLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TimingLogEnabled, TimingLogEnabled);
             DebugLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.DebugLogEnabled, DebugLogEnabled);
-            DebugAsyncWrite = config.ReadConfig(LogParamKeys.Section, LogParamKeys.DebugAsyncWrite, DebugAsyncWrite);
         }
 
         /// <summary>
@@ -73,7 +70,6 @@ namespace Samsun.SGamma.StationNode.Models
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.DetectionLogEnabled, DetectionLogEnabled);
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.TimingLogEnabled, TimingLogEnabled);
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.DebugLogEnabled, DebugLogEnabled);
-            config.WriteConfig(LogParamKeys.Section, LogParamKeys.DebugAsyncWrite, DebugAsyncWrite);
         }
     }
 }

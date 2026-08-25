@@ -153,7 +153,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private int CalculateCurrentIndex(BoTree<AElementNode> taskTree)
         {
-            var sameTypeNodes = new System.Collections.Generic.List<AElementNode>();
+            var sameTypeNodes = new List<AElementNode>();
             taskTree.Preorder(new Func<AElementNode, bool>(r =>
             {
                 if (r == null)

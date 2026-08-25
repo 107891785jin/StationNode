@@ -143,13 +143,12 @@ namespace Samsun.SGamma.StationNode.Core
                 }
 
                 // 2. 读取参数
-                int timeoutMs = AlgElementNode.Inputs?.TimeoutMs ?? -1;
                 int pollIntervalMs = AlgElementNode.Inputs?.PollIntervalMs ?? 10;
                 if (pollIntervalMs <= 0)
                     pollIntervalMs = 10;
 
                 // 3. 阻塞等待所有列有数据
-                var waitResult = WaitForAllColumnsHaveData(timeoutMs, pollIntervalMs);
+                var waitResult = WaitForAllColumnsHaveData(pollIntervalMs);
 
                 if (Cancellation?.IsCancellationRequested == true)
                 {
@@ -201,10 +200,8 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>
         /// 阻塞等待所有列都有数据
         /// </summary>
-        private (bool Success, string Message) WaitForAllColumnsHaveData(int timeoutMs, int pollIntervalMs)
+        private (bool Success, string Message) WaitForAllColumnsHaveData(int pollIntervalMs)
         {
-            var startTime = DateTime.Now;
-
             while (Cancellation?.IsCancellationRequested != true)
             {
                 // 检查所有列是否都有数据
@@ -223,16 +220,6 @@ namespace Samsun.SGamma.StationNode.Core
 
                 if (allHaveData)
                     return (true, "所有检测列均有数据");
-
-                // 检查超时
-                if (timeoutMs > 0)
-                {
-                    var elapsed = (DateTime.Now - startTime).TotalMilliseconds;
-                    if (elapsed >= timeoutMs)
-                    {
-                        return (false, $"等待超时({timeoutMs}ms)，未就绪的检测列: {string.Join(", ", emptyColumns)}");
-                    }
-                }
 
                 // 等待下次轮询
                 Thread.Sleep(pollIntervalMs);

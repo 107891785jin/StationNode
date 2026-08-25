@@ -21,14 +21,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _Label, value);
         }
 
-        /// <summary>等待超时时间（毫秒），-1表示无限等待</summary>
-        private int _TimeoutMs = -1;
-        public int TimeoutMs
-        {
-            get => _TimeoutMs;
-            set => Set(ref _TimeoutMs, value);
-        }
-
         /// <summary>轮询间隔（毫秒），检查队列是否有数据的间隔</summary>
         private int _PollIntervalMs = 10;
         public int PollIntervalMs
@@ -50,7 +42,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;
-            TimeoutMs = vm.TimeoutMs;
             PollIntervalMs = vm.PollIntervalMs;
         }
     }

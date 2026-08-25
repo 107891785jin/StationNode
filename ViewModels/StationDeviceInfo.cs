@@ -26,7 +26,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
         }
 
         private string _Name;
-        /// <summary>工位名称（只读展示）</summary>
+        /// <summary>工位名称（主键，来源于任务名中括号[]内的内容，同一工位共用一份设备/延时配置）</summary>
         public string Name
         {
             get => _Name;

@@ -52,7 +52,7 @@ namespace Samsun.SGamma.StationNode.Core
                 else
                     SetResultNG();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
@@ -95,7 +95,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 return ExecutionResult.Success;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
@@ -116,7 +116,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 return (stationName, taskTreeName);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"警告日志解析工位失败: {ex.Message}");
                 return ("默认工位", string.Empty);
@@ -168,7 +168,7 @@ namespace Samsun.SGamma.StationNode.Core
         {
             LogHelper.Debug($"写入警告日志内容: {logContent}");
 
-            var logTime = System.DateTime.Now;
+            var logTime = DateTime.Now;
             var entries = new List<LogEntry>
             {
                 new LogEntry { TimeValue = logTime, Content = $"{logContent}" }

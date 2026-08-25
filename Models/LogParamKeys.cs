@@ -19,6 +19,5 @@ namespace Samsun.SGamma.StationNode.Models
         public const string DetectionLogEnabled = "检测日志启用";
         public const string TimingLogEnabled = "耗时日志启用";
         public const string DebugLogEnabled = "调试日志启用";
-        public const string DebugAsyncWrite = "调试异步写入";
     }
 }

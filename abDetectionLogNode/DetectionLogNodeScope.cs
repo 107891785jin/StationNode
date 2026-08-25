@@ -305,9 +305,13 @@ namespace Samsun.SGamma.StationNode.Core
                 triggerTime = DateTime.Now;
             }
 
-            // 2. 写入触发日志条目（首次触发时内部自动写Start行 + 清缓存 + 写"触发开始"流程日志 + 同步写检测日志触发条目）
-            LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName,
+            // 2. 写入触发日志条目（首次触发时内部自动写Start行 + 清缓存），并返回首次触发时间
+            var firstTriggerTime = LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName,
                 new List<DateTime> { triggerTime });
+
+            // 3. 首次触发时写"触发开始"流程日志（供时间日志生成器提取触发开始时间），受流程日志开关控制
+            if (firstTriggerTime != null)
+                EnqueueDetectionProcessLog(ctx, $"\t<{ctx.DetectionName}>触发开始", firstTriggerTime.Value);
 
             // 3. 缓存触发事件（供检测日志生成使用）
             var triggerEvent = new DetectionEvent
@@ -456,6 +460,18 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
+        /// 向流程日志写入一条检测相关内容，受"流程日志"开关控制。
+        /// 流程日志关闭时检测节点不再向流程日志写入触发/阶段内容。
+        /// </summary>
+        private void EnqueueDetectionProcessLog(DetectionScopeContext ctx, string content, DateTime time)
+        {
+            if (StartUp.ParamModel != null && !StartUp.ParamModel.ProcessLogEnabled)
+                return;
+
+            LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName, content, time);
+        }
+
+        /// <summary>
         /// 写入算法阶段CT + 算法阶段结束
         /// </summary>
         private void WriteAlgorithmStageEnd(DetectionScopeContext ctx, DetectionEvent endEvent)
@@ -469,7 +485,7 @@ namespace Samsun.SGamma.StationNode.Core
             }
 
             LogWriteManager.Instance.EnqueueStageCTLog(ctx.StationName, ctx.DetectionName, algoCTMs, endEvent.Time);
-            LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
+            EnqueueDetectionProcessLog(ctx,
                 $"\t\t\t\t\t<{ctx.DetectionName}>算法阶段结束", endEvent.Time);
         }
 
@@ -484,7 +500,7 @@ namespace Samsun.SGamma.StationNode.Core
             var triggerEndTime = allTriggers.Count > 0 ? allTriggers.Max() : endEvent.Time;
 
             // 写"触发结束"流程日志（供时间日志生成器提取触发结束时间）
-            LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
+            EnqueueDetectionProcessLog(ctx,
                 $"\t\t\t<{ctx.DetectionName}>触发结束", triggerEndTime);
 
             // 写触发日志End行（Start和触发条目已由检测节点第一个算法阶段开始时写入，End由结果阶段补上）
@@ -497,7 +513,7 @@ namespace Samsun.SGamma.StationNode.Core
             LogWriteManager.Instance.GenerateAndEnqueueDetectionLog(ctx.StationName, ctx.DetectionName, firstTriggerTime, endEvent.Time);
 
             // 写"结果阶段结束"流程日志（供时间日志生成器提取结果阶段结束时间）
-            LogWriteManager.Instance.EnqueueDetectionProcessLog(ctx.StationName, ctx.DetectionName,
+            EnqueueDetectionProcessLog(ctx,
                 $"\t\t\t\t\t\t\t<{ctx.DetectionName}>结果阶段结束", endEvent.Time);
         }
 

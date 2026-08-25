@@ -9,8 +9,8 @@
         mc:Ignorable="d" Title="{x:Static models:NodeNames.Timing}"
         WindowStartupLocation="CenterScreen"
         Width="520"
-        MinHeight="350"
-        MaxHeight="650"
+        MinHeight="300"
+        MaxHeight="450"
         SizeToContent="Height"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>

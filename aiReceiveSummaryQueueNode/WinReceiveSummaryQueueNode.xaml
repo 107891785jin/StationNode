@@ -9,8 +9,8 @@
         mc:Ignorable="d" Title="{x:Static models:NodeNames.ReceiveSummaryQueue}"
         WindowStartupLocation="CenterScreen"
         Width="520"
-        MinHeight="350"
-        MaxHeight="650"
+        MinHeight="250"
+        MaxHeight="400"
         SizeToContent="Height"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>
@@ -68,19 +68,13 @@
                             <Grid Margin="0,0,0,8">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="auto" />
-                                    <RowDefinition Height="auto" />
                                 </Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="80" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="超时(ms)" Grid.Row="0" Grid.Column="0" Style="{StaticResource LabelStyle}" />
-                                <hc:NumericUpDown Value="{Binding TimeoutMs}" Grid.Row="0" Grid.Column="1" Height="32" Minimum="-1" Maximum="600000"
-                                       hc:BorderElement.CornerRadius="4"
-                                       hc:InfoElement.Title="超时(ms)" hc:InfoElement.TitlePlacement="Left"
-                                       hc:InfoElement.TitleWidth="80" hc:InfoElement.Placeholder="-1表示无限等待" Margin="0,0,0,8" />
-                                <TextBlock Text="轮询间隔(ms)" Grid.Row="1" Grid.Column="0" Style="{StaticResource LabelStyle}" />
-                                <hc:NumericUpDown Value="{Binding PollIntervalMs}" Grid.Row="1" Grid.Column="1" Height="32" Minimum="10" Maximum="5000"
+                                <TextBlock Text="轮询间隔(ms)" Grid.Row="0" Grid.Column="0" Style="{StaticResource LabelStyle}" />
+                                <hc:NumericUpDown Value="{Binding PollIntervalMs}" Grid.Row="0" Grid.Column="1" Height="32" Minimum="10" Maximum="5000"
                                        hc:BorderElement.CornerRadius="4"
                                        hc:InfoElement.Title="轮询间隔(ms)" hc:InfoElement.TitlePlacement="Left"
                                        hc:InfoElement.TitleWidth="80" hc:InfoElement.Placeholder="默认10" />

@@ -62,7 +62,6 @@ namespace Samsun.SGamma.StationNode.Views
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
-                VM.TimeoutMs = node.Inputs?.TimeoutMs ?? -1;
                 VM.PollIntervalMs = node.Inputs?.PollIntervalMs ?? 100;
             }
         }

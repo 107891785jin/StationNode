@@ -7,6 +7,7 @@ using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 
@@ -46,7 +47,7 @@ namespace Samsun.SGamma.StationNode.Views
             // 设备列表由窗体加载时统一填充
             VM.DeviceList = DeviceDriverHelper.GetDeviceNames();
 
-            // 加载"参数"界面工位设备配置：先读取当前工位（全局变量解析），再读取已保存的设备映射
+            // 加载"参数"界面工位设备配置：任务名(taskname)为工位来源，再读取已保存的设备映射
             VM.LoadStationDevices();
 
             // 加载工位配置（从 IConfig 读取 JSON）
@@ -68,7 +69,7 @@ namespace Samsun.SGamma.StationNode.Views
                 if (string.IsNullOrWhiteSpace(json))
                     return;
 
-                var stations = System.Text.Json.JsonSerializer.Deserialize<System.Collections.Generic.List<StationConfigDto>>(json);
+                var stations = JsonSerializer.Deserialize<List<StationConfigDto>>(json);
                 if (stations == null)
                     return;
 
@@ -133,12 +134,16 @@ namespace Samsun.SGamma.StationNode.Views
 
                 // 3. 执行工位参数更新（新增逻辑：不删除已有变量/队列，仅对新增工位添加参数与流程）
                 var stations = VM.ParseStationConfigs();
+
+                bool hasChanges = false;
+                string result = string.Empty;
+
                 if (stations.Count > 0)
                 {
                     // 更新前先持久化工位设备映射（更新完成后工位配置会被清理，设备需保留供运行时读取）
                     SaveDeviceConfigs();
 
-                    string result = StationParameterService.ApplyStationParameters(stations);
+                    (hasChanges, result) = StationParameterService.ApplyStationParameters(stations);
                     LogHelper.Info($"工位参数更新: {result}");
                     TipExtension.Success($"更新成功！{result}");
 
@@ -150,7 +155,15 @@ namespace Samsun.SGamma.StationNode.Views
                     TipExtension.Warning("未配置工位，无需更新");
                 }
 
+                // 仅在确有变更时启动一次流程刷新，避免无变化（仅保存）时也触发运行副作用
+                if (hasChanges)
+                {
+                    // 刷新主流程设计器流程列表：模拟“切换到其他界面再切回”，让新增/复制的流程立刻显示
+                    RefreshWorkflowDesignerList();
+                }
+
                 Close();
+
             }
             catch (Exception ex)
             {
@@ -160,18 +173,40 @@ namespace Samsun.SGamma.StationNode.Views
         }
 
         /// <summary>
-        /// 持久化工位设备与信号监控延时映射到 IConfig（独立于工位配置，更新清理工位配置后仍保留）
+        /// 刷新主界面流程设计器的流程列表。
+        /// 主程序只有在从其他界面切换回流程设计面板时才重新加载流程树，
+        /// 这里模拟“切到运行面板再切回流程设计面板”的动作来触发刷新，
+        /// 使新增/复制的流程能立即出现在流程列表中。
+        /// </summary>
+        private void RefreshWorkflowDesignerList()
+        {
+            try
+            {
+                var mainWin = SdkServices.SGammaMainWin;
+                if (mainWin == null)
+                    return;
+
+                // 先切到运行面板，再从流程设计面板切回，强制触发流程列表重新加载
+                mainWin.ShowRunPanel();
+
+                mainWin.ShowWorkflowDesignPanel();
+
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error("刷新流程列表失败", ex);
+            }
+        }
+
+        /// <summary>
+        /// 持久化工位设备与信号监控延时到 IConfig（以任务 id 为 key）
         /// 数据来源："参数"界面工位设备配置（StationDevices）
         /// </summary>
         private void SaveDeviceConfigs()
         {
-            var devices = VM.CollectStationDevices();
-            if (devices.Count > 0)
-                StationDeviceHelper.SaveDevices(devices);
-
-            var monitorTimes = VM.CollectStationMonitorTimes();
-            if (monitorTimes.Count > 0)
-                StationDeviceHelper.SaveMonitorTimes(monitorTimes);
+            var records = VM.CollectStationDevices();
+            if (records.Count > 0)
+                StationDeviceHelper.SaveRecords(records);
         }
 
         /// <summary>
@@ -193,7 +228,7 @@ namespace Samsun.SGamma.StationNode.Views
         }
 
         /// <summary>
-        /// 持久化日志参数到 IConfig
+        /// 持久化日志参数到 IConfig（委托给 LogParamModel.WriteTo，键名集中在 LogParamKeys）
         /// </summary>
         private void SaveLogParamsToConfig()
         {
@@ -201,19 +236,7 @@ namespace Samsun.SGamma.StationNode.Views
             if (config == null)
                 return;
 
-            var model = StartUp.ParamModel;
-            config.WriteConfig("日志参数", "流程日志启用", model.ProcessLogEnabled);
-            config.WriteConfig("日志参数", "检测日志启用", model.DetectionLogEnabled);
-            config.WriteConfig("日志参数", "耗时日志启用", model.TimingLogEnabled);
-            config.WriteConfig("日志参数", "调试日志启用", model.DebugLogEnabled);
-            config.WriteConfig("日志参数", "调试异步写入", model.DebugAsyncWrite);
-            config.WriteConfig("日志参数", "汇总超时(毫秒)", model.SummaryTimeout);
-            config.WriteConfig("日志参数", "Mes超时(毫秒)", model.MesTimeout);
-            config.WriteConfig("日志参数", "分档超时(毫秒)", model.GradeTimeout);
-            config.WriteConfig("日志参数", "输出超时(毫秒)", model.OutputTimeout);
-            config.WriteConfig("日志参数", "触发监控启用", model.TriggerMonitorEnabled);
-            config.WriteConfig("日志参数", "触发监控轮次", model.TriggerMonitorTotalRounds);
-            config.WriteConfig("日志参数", "触发监控阈值", model.TriggerMonitorExceptionThreshold);
+            StartUp.ParamModel?.WriteTo(config);
         }
 
         /// <summary>
@@ -226,13 +249,13 @@ namespace Samsun.SGamma.StationNode.Views
                 return;
 
             var stations = VM.ParseStationConfigs();
-            var dtoList = new System.Collections.Generic.List<StationConfigDto>();
+            var dtoList = new List<StationConfigDto>();
             foreach (var s in stations)
             {
                 dtoList.Add(new StationConfigDto { Name = s.Name, ProductCount = s.ProductCount, DetectionCount = s.DetectionCount });
             }
 
-            string json = System.Text.Json.JsonSerializer.Serialize(dtoList);
+            string json = JsonSerializer.Serialize(dtoList);
             config.WriteConfig("工位参数", "工位配置", json);
         }
 

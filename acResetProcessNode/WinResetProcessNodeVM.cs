@@ -162,7 +162,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
                 }
                 SyncProcessNameFromItems();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"复位流程节点加载流程列表失败: {ex.Message}");
             }

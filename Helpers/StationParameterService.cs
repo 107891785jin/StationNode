@@ -32,14 +32,14 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <param name="stations">去重后的工位配置列表</param>
         /// <param name="templateStationName">新增工位复制流程的模板工位名；为空时自动搜索首个有流程的工位</param>
         /// <returns>执行结果描述</returns>
-        public static string ApplyStationParameters(List<StationConfig> stations, string templateStationName = null)
+        public static (bool HasChanges, string Message) ApplyStationParameters(List<StationConfig> stations, string templateStationName = null)
         {
             if (stations == null || stations.Count == 0)
-                return "工位名称为空，未执行变量增删";
+                return (false, "工位名称为空，未执行变量增删");
 
             var globalVariableManager = SdkServices.GlobalVariableManager;
             if (globalVariableManager == null)
-                return "无法获取全局变量管理器";
+                return (false, "无法获取全局变量管理器");
 
             var outputMessage = new StringBuilder();
             var existing = globalVariableManager.GlobalVariableDefines?.ToList() ?? new List<VariableDefine>();
@@ -118,12 +118,16 @@ namespace Samsun.SGamma.StationNode.Helpers
                 }
             }
 
-            // 仅在确有变更时启动一次流程刷新，避免无变化（仅保存）时也触发运行副作用
-            bool hasChanges = added > 0 || groupsAdded > 0 || addedProcesses.Count > 0;
-            if (hasChanges && workflowDesigner != null)
-                workflowDesigner.RunOnce();
 
-            return outputMessage.ToString();
+            // 仅在确有变更时启动一次流程刷新，避免无变化（仅保存）时也触发运行副作用
+            bool hasChanges = addedProcesses.Count > 0;
+
+            if (hasChanges)
+            {
+                outputMessage.Append("\n流程刷新，请切回流程界面。");
+            }
+
+            return (hasChanges, outputMessage.ToString());
         }
 
         /// <summary>

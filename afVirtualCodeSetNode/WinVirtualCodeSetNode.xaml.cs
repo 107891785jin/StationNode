@@ -298,7 +298,7 @@ namespace Samsun.SGamma.StationNode.Views
                     }
                 }
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error(ex.Message);
             }
@@ -322,7 +322,7 @@ namespace Samsun.SGamma.StationNode.Views
                     item.NodeOutputId = key;
                 }
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error(ex.Message);
             }
@@ -563,7 +563,7 @@ namespace Samsun.SGamma.StationNode.Views
                     .Select(r => r.Variable)
                     .ToList();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error("自动匹配全局变量失败", ex);
                 return Enumerable.Empty<VariableDefine>();
@@ -635,7 +635,7 @@ namespace Samsun.SGamma.StationNode.Views
 
                 return mappings;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error($"收集[{nodeType}]节点输出失败", ex);
                 return Enumerable.Empty<VirtualCodeMappingData>();
@@ -811,7 +811,7 @@ namespace Samsun.SGamma.StationNode.Views
                 var result = statement?.Run() ?? ExecutionResult.Error;
                 return result.IsSuccess();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error("测试节点执行失败", ex);
                 return false;

@@ -9,9 +9,9 @@
         xmlns:models="clr-namespace:Samsun.SGamma.StationNode.Models"
         mc:Ignorable="d" Title="{x:Static models:NodeNames.AlgorithmStage}"
         WindowStartupLocation="CenterScreen"
-        Width="520"
-        MinHeight="350"
-        MaxHeight="650"
+        Width="400"
+        MinHeight="220"
+        MaxHeight="380"
         SizeToContent="Height"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>

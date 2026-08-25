@@ -116,7 +116,7 @@ namespace Samsun.SGamma.StationNode.Core
         {
             LogHelper.Debug($"写入警告日志内容: {logContent}");
 
-            var logTime = System.DateTime.Now;
+            var logTime = DateTime.Now;
             var entries = new List<LogEntry>
             {
                 new LogEntry { TimeValue = logTime, Content = $"{logContent}" }

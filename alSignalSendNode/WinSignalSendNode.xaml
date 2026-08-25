@@ -8,9 +8,9 @@
         xmlns:models="clr-namespace:Samsun.SGamma.StationNode.Models"
         mc:Ignorable="d" Title="{x:Static models:NodeNames.SignalSend}"
         WindowStartupLocation="CenterScreen"
-        Width="600"
-        MinHeight="400"
-        MaxHeight="600"
+        Width="400"
+        MinHeight="220"
+        MaxHeight="380"
         SizeToContent="Height"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>
@@ -68,10 +68,6 @@
                                         hc:InfoElement.TitleWidth="80"
                                         hc:InfoElement.Placeholder="请输入名称" />
                         </StackPanel>
-                    </Border>
-                    <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
-                        <TextBlock Text="发送值按节点次序自动确定（第1个=3，第2个=4，第3个=2）；设备从工位参数配置中读取。"
-                                   FontSize="12" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
                     </Border>
                 </StackPanel>
             </ScrollViewer>

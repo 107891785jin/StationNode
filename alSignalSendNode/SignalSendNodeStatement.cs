@@ -186,11 +186,13 @@ namespace Samsun.SGamma.StationNode.Core
 
                 if (success)
                 {
+                    Assign(1, new SwTextVariableValue($"写入{address}:{_sendValue:F6}成功!"));
                     SetResultOK();
                     return ExecutionResult.Success;
                 }
                 else
                 {
+                    Assign(1, new SwTextVariableValue($"写入{address}:{_sendValue:F6}失败!"));
                     SetResultNG($"写入信号失败: 设备={deviceName}, 地址={address}, 值={_sendValue}".ToLanguage());
                     return ExecutionResult.Error;
                 }

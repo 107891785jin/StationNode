@@ -32,7 +32,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 return DeviceDriverManager?.GetDeviceDriveInfos()?.Select(e => e.DeviceName).ToList()
                     ?? new List<string>();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"获取设备列表失败: {ex.Message}");
                 return new List<string>();
@@ -60,7 +60,7 @@ namespace Samsun.SGamma.StationNode.Helpers
 
                 return result?.Select(r => (double)r.ToDecimal()).ToList() ?? new List<double>();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error($"读取PLC寄存器失败: 设备={deviceName}, 地址={address}, {ex.Message}", ex);
                 return new List<double>();
@@ -102,7 +102,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 DeviceDriverManager?.Write(deviceName, address, dataType, value.ToString(), 1);
                 return true;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error($"写入PLC寄存器失败: 设备={deviceName}, 地址={address}, 值={value}, {ex.Message}", ex);
                 return false;
@@ -123,7 +123,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 DeviceDriverManager?.Write(writeItem, address, values);
                 return true;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Error($"写入PLC寄存器失败: 设备={writeItem.DeviceDriveName}, 地址={address}, 值={values}, {ex.Message}", ex);
                 return false;

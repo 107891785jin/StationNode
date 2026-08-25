@@ -65,7 +65,7 @@ namespace Samsun.SGamma.StationNode.Core
                         AlgElementNode.Name = templateName;
                 }
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"异常日志节点解析上下文失败: {ex.Message}");
             }
@@ -90,7 +90,7 @@ namespace Samsun.SGamma.StationNode.Core
                 else
                     SetResultNG();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
@@ -152,7 +152,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 return ExecutionResult.Success;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SetResultNG("执行异常:".ToLanguage() + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
@@ -171,7 +171,7 @@ namespace Samsun.SGamma.StationNode.Core
             {
                 return _workflowDesigner.GetTaskTree(ElementNode);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"异常日志解析任务树失败: {ex.Message}");
                 return null;
@@ -189,7 +189,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 return LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"异常日志解析工位失败: {ex.Message}");
                 return "默认工位";
@@ -209,7 +209,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (processType.HasValue)
                     return processType.Value;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"异常日志解析流程类型失败: {ex.Message}");
             }
@@ -260,7 +260,7 @@ namespace Samsun.SGamma.StationNode.Core
                 LogHelper.Debug($"异常节点 流程类型={processType}, 同类型数量={sameTypeNodes.Count}, 当前索引={index}, 已含警告节点={warningNodeAdded}");
                 return index;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"异常日志计算节点索引失败: {ex.Message}");
                 return 0;
@@ -313,7 +313,7 @@ namespace Samsun.SGamma.StationNode.Core
         {
             LogHelper.Debug($"写入异常日志内容: {logContent}");
 
-            var logTime = System.DateTime.Now;
+            var logTime = DateTime.Now;
             var entries = new List<LogEntry>
             {
                 new LogEntry { TimeValue = logTime, Content = $"{logContent}" }

@@ -107,7 +107,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 if (int.TryParse(numberPart, out int result))
                     return result;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Debug($"提取数字后缀失败: 变量名={variableName}, 前缀={prefix}, {ex.Message}");
             }
@@ -157,7 +157,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                     }
                 }
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"{logContext}: Key={key}, {ex.Message}");
             }

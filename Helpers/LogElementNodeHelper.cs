@@ -394,7 +394,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 // 按虚拟码编号升序并提取值
                 return tempList.OrderBy(x => x.Num).Select(x => x.Value).ToList();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"提取虚拟码失败: 工位={stationName}, {ex.Message}");
             }
@@ -431,7 +431,7 @@ namespace Samsun.SGamma.StationNode.Helpers
 
                 return stationSet.ToList();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"提取工位名称列表失败: {ex.Message}");
             }

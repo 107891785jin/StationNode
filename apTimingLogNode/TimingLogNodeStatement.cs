@@ -21,6 +21,11 @@ namespace Samsun.SGamma.StationNode.Core
         private IWorkflowDesigner _workflowDesigner;
         private TimingContext _cachedContext;
 
+        /// <summary>与上一个耗时节点的时间差（毫秒）；首节点或没有上一节点时为 null</summary>
+        private double? _prevNodeDiffMs;
+        /// <summary>上一个耗时节点名称</summary>
+        private string _prevNodeName;
+
         /// <summary>该流程共享的耗时参数（构造时一次性解析），避免每次写入重复读取</summary>
         private FlowTimingParam _sharedParam;
 
@@ -62,7 +67,7 @@ namespace Samsun.SGamma.StationNode.Core
                 // 一次性读取该流程共享的耗时参数（按稳定TaskId区分，流程改名不影响）
                 _sharedParam = TimingParamStore.Get(TimingParamStore.ResolveKey(ElementNode));
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 LogHelper.Warning($"耗时日志节点解析上下文失败: {ex.Message}");
             }
@@ -87,7 +92,7 @@ namespace Samsun.SGamma.StationNode.Core
                 else
                     SetResultNG();
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SetResultNG($"执行异常: " + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
@@ -120,6 +125,8 @@ namespace Samsun.SGamma.StationNode.Core
 
                 // 清空输出缓存
                 outputMessage.Clear();
+                _prevNodeDiffMs = null;
+                _prevNodeName = null;
 
                 // 2. 使用构造时缓存的耗时上下文
                 var ctx = _cachedContext;
@@ -127,7 +134,7 @@ namespace Samsun.SGamma.StationNode.Core
                     return ExecutionResult.Error;
 
                 // 4. 记录当前节点执行时间
-                var now = System.DateTime.Now;
+                var now = DateTime.Now;
                 LogWriteManager.Instance.CacheTimingNode(ctx.CacheKey, AlgElementNode.Name, now);
 
                 // 5. 写入耗时日志
@@ -138,7 +145,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 return ExecutionResult.Success;
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SetResultNG($"执行异常: " + ex.Message);
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
@@ -151,7 +158,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>
         /// 写入耗时日志：按流程名分组，首节点输出Start，末节点输出End和统计信息
         /// </summary>
-        private void WriteTimingLogEntries(TimingContext ctx, System.DateTime now)
+        private void WriteTimingLogEntries(TimingContext ctx, DateTime now)
         {
             var entries = new List<LogEntry>();
             var sharedParam = _sharedParam ?? TimingParamStore.Get(ctx.CacheKey);
@@ -187,6 +194,10 @@ namespace Samsun.SGamma.StationNode.Core
                 if (prevNode.HasValue)
                 {
                     var diff = (now - prevNode.Value.Time).TotalMilliseconds;
+
+                    // 缓存与上一耗时节点的间隔，供输出文本使用
+                    _prevNodeDiffMs = diff;
+                    _prevNodeName = prevNode.Value.NodeName;
 
                     // 记录统计
                     LogWriteManager.Instance.RecordTimingSegment(ctx.CacheKey, ctx.Index - 1,
@@ -256,7 +267,7 @@ namespace Samsun.SGamma.StationNode.Core
 
             entries.Add(new LogEntry
             {
-                TimeValue = System.DateTime.Now,
+                TimeValue = DateTime.Now,
                 Content = "\n-----统计Start",
                 SkipTimeStamp = false
             });
@@ -264,7 +275,7 @@ namespace Samsun.SGamma.StationNode.Core
             // 最小值
             entries.Add(new LogEntry
             {
-                TimeValue = System.DateTime.Now,
+                TimeValue = DateTime.Now,
                 Content = $"执行{execCount}次后的最小值",
                 SkipTimeStamp = false
             });
@@ -272,7 +283,7 @@ namespace Samsun.SGamma.StationNode.Core
             {
                 entries.Add(new LogEntry
                 {
-                    TimeValue = System.DateTime.Now,
+                    TimeValue = DateTime.Now,
                     Content = $"\t\t{{{seg.Value.FromNode}}} → {{{seg.Value.ToNode}}}：{seg.Value.Min:F1} 毫秒",
                     SkipTimeStamp = true
                 });
@@ -281,7 +292,7 @@ namespace Samsun.SGamma.StationNode.Core
             // 最大值
             entries.Add(new LogEntry
             {
-                TimeValue = System.DateTime.Now,
+                TimeValue = DateTime.Now,
                 Content = $"执行{execCount}次后的最大值",
                 SkipTimeStamp = false
             });
@@ -289,7 +300,7 @@ namespace Samsun.SGamma.StationNode.Core
             {
                 entries.Add(new LogEntry
                 {
-                    TimeValue = System.DateTime.Now,
+                    TimeValue = DateTime.Now,
                     Content = $"\t\t{{{seg.Value.FromNode}}} → {{{seg.Value.ToNode}}}：{seg.Value.Max:F1} 毫秒",
                     SkipTimeStamp = true
                 });
@@ -298,7 +309,7 @@ namespace Samsun.SGamma.StationNode.Core
             // 平均值
             entries.Add(new LogEntry
             {
-                TimeValue = System.DateTime.Now,
+                TimeValue = DateTime.Now,
                 Content = $"执行{execCount}次后的平均值",
                 SkipTimeStamp = false
             });
@@ -307,7 +318,7 @@ namespace Samsun.SGamma.StationNode.Core
                 double avg = seg.Value.Count > 0 ? seg.Value.Sum / seg.Value.Count : 0;
                 entries.Add(new LogEntry
                 {
-                    TimeValue = System.DateTime.Now,
+                    TimeValue = DateTime.Now,
                     Content = $"\t\t{{{seg.Value.FromNode}}} → {{{seg.Value.ToNode}}}：{avg:F1} 毫秒",
                     SkipTimeStamp = true
                 });
@@ -315,7 +326,7 @@ namespace Samsun.SGamma.StationNode.Core
 
             entries.Add(new LogEntry
             {
-                TimeValue = System.DateTime.Now,
+                TimeValue = DateTime.Now,
                 Content = "-----统计End",
                 SkipTimeStamp = false
             });
@@ -371,6 +382,10 @@ namespace Samsun.SGamma.StationNode.Core
                 desc += "（首节点）";
             else if (ctx.Index == ctx.Total - 1)
                 desc += "（末节点）";
+
+            // 追加与上一个耗时节点的耗时
+            if (_prevNodeDiffMs.HasValue && !string.IsNullOrWhiteSpace(_prevNodeName))
+                desc += $"，与 {_prevNodeName} 间隔 {_prevNodeDiffMs:F1} 毫秒";
 
             outputMessage.Append(desc);
             Assign(1, new SwTextVariableValue(outputMessage.ToString()));

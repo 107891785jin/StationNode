@@ -179,6 +179,7 @@ namespace Samsun.SGamma.StationNode.Core
                         {
                             LogHelper.Debug($"信号判断节点: 匹配成功，执行子节点");
                             Assign(1, new SwBooleanVariableValue(true));
+                            Assign(2, new SwTextVariableValue($"读取{address}:{currentValue:F6}成功!"));
                             return ExecuteChildren();
                         }
                     }

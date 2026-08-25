@@ -206,7 +206,6 @@
                                         <CheckBox Grid.Row="1" Grid.Column="0" Content="耗时日志" IsChecked="{Binding TimingLogEnabled}" Margin="0,0,0,6" />
                                         <CheckBox Grid.Row="1" Grid.Column="1" Content="调试日志" IsChecked="{Binding DebugLogEnabled}" Margin="0,0,0,6" />
                                     </Grid>
-                                    <CheckBox Content="调试日志异步写入（关闭后同步写入防丢日志）" IsChecked="{Binding DebugAsyncWrite}" Margin="0,0,0,6" />
                                     <TextBlock Text="注：禁用流程日志或检测日志时，时间日志也不会打印"
                                                FontSize="11" Foreground="{DynamicResource TextBrushSecondary}"
                                                TextWrapping="Wrap" Margin="0,0,0,8" />

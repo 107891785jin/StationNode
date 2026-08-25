@@ -8,9 +8,9 @@
         xmlns:models="clr-namespace:Samsun.SGamma.StationNode.Models"
         mc:Ignorable="d" Title="{x:Static models:NodeNames.SignalJudge}"
         WindowStartupLocation="CenterScreen"
-        Width="600"
-        MinHeight="400"
-        MaxHeight="600"
+        Width="420"
+        MinHeight="280"
+        MaxHeight="400"
         SizeToContent="Height"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>
@@ -71,7 +71,7 @@
                     </Border>
                     <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
                         <StackPanel>
-                            <TextBlock Text="提示：信号监控延时与设备均在&quot;工位设置&quot;的工位参数中配置，本节点无需单独设置。"
+                            <TextBlock Text="提示：信号监控延时与设备均在&quot;工位设置&quot;的工位参数中配置。"
                                        Style="{StaticResource LabelStyle}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>

@@ -9,7 +9,7 @@
         mc:Ignorable="d" Title="{x:Static models:NodeNames.ResetProcess}"
         WindowStartupLocation="CenterScreen"
         Width="520"
-        MinHeight="350"
+        MinHeight="320"
         MaxHeight="650"
         SizeToContent="Height"
         Style="{StaticResource WindowSmallStyle}">

@@ -102,21 +102,37 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
                 var match = TriggerStartPattern.Match(content);
                 if (match.Success)
-                    collection.CameraTriggerStart[match.Groups[1].Value] = entry.Time;
+                {
+                    var camera = match.Groups[1].Value;
+                    // 触发开始取最早（同一相机本轮多次触发时取首触发）
+                    if (!collection.CameraTriggerStart.TryGetValue(camera, out var ts) || entry.Time < ts)
+                        collection.CameraTriggerStart[camera] = entry.Time;
+                }
 
                 match = TriggerEndPattern.Match(content);
                 if (match.Success)
-                    collection.CameraTriggerEnd[match.Groups[1].Value] = entry.Time;
+                {
+                    var camera = match.Groups[1].Value;
+                    // 触发结束取最晚（同一相机本轮多次触发时取末触发）
+                    if (!collection.CameraTriggerEnd.TryGetValue(camera, out var te) || entry.Time > te)
+                        collection.CameraTriggerEnd[camera] = entry.Time;
+                }
 
                 match = AlgorithmEndPattern.Match(content);
                 if (match.Success)
-                    collection.CameraAlgorithmEnd[match.Groups[1].Value] = entry.Time;
+                {
+                    var camera = match.Groups[1].Value;
+                    // 算法阶段结束取最晚（仅代表最后一个算法阶段）
+                    if (!collection.CameraAlgorithmEnd.TryGetValue(camera, out var ae) || entry.Time > ae)
+                        collection.CameraAlgorithmEnd[camera] = entry.Time;
+                }
 
                 match = ResultEndPattern.Match(content);
                 if (match.Success)
                 {
                     var camera = match.Groups[1].Value;
-                    if (!collection.CameraResultEnd.ContainsKey(camera))
+                    // 结果阶段结束取最晚（同一相机多触发时取最后完成时刻，代表本轮检测真正结束）
+                    if (!collection.CameraResultEnd.TryGetValue(camera, out var re) || entry.Time > re)
                         collection.CameraResultEnd[camera] = entry.Time;
                 }
             }
@@ -201,7 +217,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             logs.Add(BlankLine());
 
             // 4 检测CT（按检测分组）
-            logs.Add(Skip("4 检测CT"));
+            logs.Add(Skip($"4 检测CT（触发开始 → 结果阶段）：{FormatInterval(tp.TriggerStartTime, tp.ResultEndTime)}"));
             logs.Add(BlankLine());
 
             var allCameras = GetAllCameraNames(tp, cameraCTs);
