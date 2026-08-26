@@ -27,7 +27,7 @@ namespace Samsun.SGamma.StationNode.Models
             OutputDefines = new VariableDefine[]
             {
                 new VariableDefine("执行状态".ToLanguage(), EnumVariableType.Boolean),
-                new VariableDefine("虚拟码重复状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("虚拟码状态".ToLanguage(), EnumVariableType.Boolean),
                 new VariableDefine("输出文本".ToLanguage(), EnumVariableType.Text)
             };
         }

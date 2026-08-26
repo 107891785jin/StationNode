@@ -29,6 +29,14 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _PollIntervalMs, value);
         }
 
+        /// <summary>等待超时（毫秒），小于等于0表示无限阻塞</summary>
+        private int _TimeoutMs = -1;
+        public int TimeoutMs
+        {
+            get => _TimeoutMs;
+            set => Set(ref _TimeoutMs, value);
+        }
+
         public WinReceiveSummaryQueueNodeVM()
         {
         }
@@ -43,6 +51,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
             Order = vm.Order;
             IsShows = vm.IsShows;
             PollIntervalMs = vm.PollIntervalMs;
+            TimeoutMs = vm.TimeoutMs;
         }
     }
 }

@@ -146,9 +146,10 @@ namespace Samsun.SGamma.StationNode.Core
                 int pollIntervalMs = AlgElementNode.Inputs?.PollIntervalMs ?? 10;
                 if (pollIntervalMs <= 0)
                     pollIntervalMs = 10;
+                int timeoutMs = AlgElementNode.Inputs?.TimeoutMs ?? -1;
 
                 // 3. 阻塞等待所有列有数据
-                var waitResult = WaitForAllColumnsHaveData(pollIntervalMs);
+                var waitResult = WaitForAllColumnsHaveData(pollIntervalMs, timeoutMs);
 
                 if (Cancellation?.IsCancellationRequested == true)
                 {
@@ -200,10 +201,17 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>
         /// 阻塞等待所有列都有数据
         /// </summary>
-        private (bool Success, string Message) WaitForAllColumnsHaveData(int pollIntervalMs)
+        private (bool Success, string Message) WaitForAllColumnsHaveData(int pollIntervalMs, int timeoutMs)
         {
+            // 超时时间小于等于0表示无限阻塞，直到等待到所有列有数据或被取消
+            DateTime? timeoutEnd = timeoutMs > 0 ? DateTime.UtcNow.AddMilliseconds(timeoutMs) : null;
+
             while (Cancellation?.IsCancellationRequested != true)
             {
+                // 超时判断（仅在设置了有效超时时间时生效）
+                if (timeoutEnd != null && DateTime.UtcNow >= timeoutEnd)
+                    return (false, $"等待超时({timeoutMs}ms)");
+
                 // 检查所有列是否都有数据
                 bool allHaveData = true;
                 var emptyColumns = new List<int>();

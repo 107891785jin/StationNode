@@ -79,6 +79,22 @@
                                        hc:InfoElement.Title="轮询间隔(ms)" hc:InfoElement.TitlePlacement="Left"
                                        hc:InfoElement.TitleWidth="80" hc:InfoElement.Placeholder="默认10" />
                             </Grid>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="超时时间(ms)" Grid.Row="0" Grid.Column="0" Style="{StaticResource LabelStyle}" />
+                                <hc:NumericUpDown Value="{Binding TimeoutMs}" Grid.Row="0" Grid.Column="1" Height="32" Minimum="-1" Maximum="3600000"
+                                       hc:BorderElement.CornerRadius="4"
+                                       hc:InfoElement.Title="超时时间(ms)" hc:InfoElement.TitlePlacement="Left"
+                                       hc:InfoElement.TitleWidth="80" hc:InfoElement.Placeholder="-1表示无限阻塞" />
+                            </Grid>
+                            <TextBlock Text="超时时间小于等于0时无限阻塞，等待所有检测列有数据"
+                                       FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

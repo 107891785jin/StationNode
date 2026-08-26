@@ -171,7 +171,7 @@ namespace Samsun.SGamma.StationNode.Core
             var logTime = DateTime.Now;
             var entries = new List<LogEntry>
             {
-                new LogEntry { TimeValue = logTime, Content = $"{logContent}" }
+                new LogEntry { TimeValue = logTime, Content = $"\n{logContent}" }
             };
 
             var logRequest = new LogWriteRequest

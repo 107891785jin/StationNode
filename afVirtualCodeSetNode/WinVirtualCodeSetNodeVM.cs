@@ -233,51 +233,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
         }
 
         /// <summary>
-        /// 处理行点击事件（Ctrl切换选中，Shift范围选中）
-        /// </summary>
-        /// <param name="item"> 被点击的映射项 </param>
-        /// <param name="ctrlPressed"> 是否按住Ctrl </param>
-        /// <param name="shiftPressed"> 是否按住Shift </param>
-        public void HandleRowClick(VirtualCodeMappingData item, bool ctrlPressed, bool shiftPressed)
-        {
-            if (item == null)
-            {
-                return;
-            }
-
-            if (shiftPressed && SelectedMapping != null)
-            {
-                var startIndex = Mappings.IndexOf(SelectedMapping);
-                var endIndex = Mappings.IndexOf(item);
-                if (startIndex < 0 || endIndex < 0)
-                {
-                    return;
-                }
-
-                var min = Math.Min(startIndex, endIndex);
-                var max = Math.Max(startIndex, endIndex);
-                for (var i = min; i <= max; i++)
-                {
-                    Mappings[i].IsSelected = true;
-                }
-            }
-            else if (ctrlPressed)
-            {
-                item.IsSelected = !item.IsSelected;
-            }
-            else
-            {
-                foreach (var m in Mappings)
-                {
-                    m.IsSelected = false;
-                }
-                item.IsSelected = true;
-            }
-
-            SelectedMapping = item;
-        }
-
-        /// <summary>
         /// 按索引刷新映射标签
         /// </summary>
         public void UpdateItemLabels()

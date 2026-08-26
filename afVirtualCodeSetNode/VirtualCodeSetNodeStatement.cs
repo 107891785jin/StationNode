@@ -120,7 +120,7 @@ namespace Samsun.SGamma.StationNode.Core
                     if (variableValues.ContainsValue(valueStr))
                     {
                         var duplicateKey = variableValues.FirstOrDefault(x => x.Value == valueStr).Key;
-                        duplicateMessages.Add($"虚拟码{duplicateKey}与虚拟码{mapping.VariableName}重复");
+                        duplicateMessages.Add($"{duplicateKey}与{mapping.VariableName}重复");
                     }
                     else
                     {
@@ -156,7 +156,7 @@ namespace Samsun.SGamma.StationNode.Core
                 // 设置输出
                 if (duplicateMessages.Count > 0)
                 {
-                    var errorMsg = string.Join("; ", duplicateMessages);
+                    var errorMsg = string.Join("\n", duplicateMessages);
                     LogHelper.Warning($"检测到重复值: {errorMsg}");
                     Assign(1, new SwBooleanVariableValue(false));
                     Assign(2, new SwTextVariableValue(errorMsg));

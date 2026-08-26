@@ -122,44 +122,26 @@ namespace Samsun.SGamma.StationNode.Views
         }
 
         /// <summary>
-        /// 鼠标在映射列表区域滚动时，滚动父级内容
+        /// DataGrid 选择变化：同步各行 IsSelected（高亮与批量删除依据）
         /// </summary>
-        private void OnMappingListPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        private void MappingGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            var scrollViewer = FindVisualChild<ScrollViewer>(sender as DependencyObject);
-            if (scrollViewer == null)
+            if (VM == null)
             {
                 return;
             }
 
-            if ((e.Delta > 0 && scrollViewer.VerticalOffset <= 0)
-                || (e.Delta < 0 && scrollViewer.VerticalOffset >= scrollViewer.ScrollableHeight))
+            foreach (var item in e.RemovedItems.OfType<VirtualCodeMappingData>())
             {
-                e.Handled = true;
-                var parentScrollViewer = FindVisualParent<ScrollViewer>(scrollViewer);
-                parentScrollViewer?.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
-                {
-                    RoutedEvent = UIElement.MouseWheelEvent,
-                    Source = sender,
-                });
-            }
-        }
-
-        /// <summary>
-        /// 行点击事件处理（支持 Ctrl/Shift 多选）
-        /// </summary>
-        private void OnRowMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            if (VM == null || sender is not Grid grid || grid.Tag is not VirtualCodeMappingData clickedItem)
-            {
-                return;
+                item.IsSelected = false;
             }
 
-            var isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
-            var isShiftPressed = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+            foreach (var item in e.AddedItems.OfType<VirtualCodeMappingData>())
+            {
+                item.IsSelected = true;
+            }
 
-            VM.HandleRowClick(clickedItem, isCtrlPressed, isShiftPressed);
-            e.Handled = true;
+            VM.SelectedMapping = MappingGrid.SelectedItem as VirtualCodeMappingData;
         }
 
         #region 按钮事件处理
@@ -225,7 +207,7 @@ namespace Samsun.SGamma.StationNode.Views
                     break;
 
                 VM.Mappings[idx].VariableId = newVariables[filledCount].Id;
-                VM.Mappings[idx].VariableName = $"全局变量.{newVariables[filledCount].Name}";
+                VM.Mappings[idx].VariableName = newVariables[filledCount].GetDisplayName();
                 VM.Mappings[idx].VariableType = newVariables[filledCount].VariableType;
                 filledCount++;
             }
@@ -236,7 +218,7 @@ namespace Samsun.SGamma.StationNode.Views
                 var newItem = new VirtualCodeMappingData
                 {
                     VariableId = newVariables[filledCount].Id,
-                    VariableName = $"全局变量.{newVariables[filledCount].Name}",
+                    VariableName = newVariables[filledCount].GetDisplayName(),
                     VariableType = newVariables[filledCount].VariableType,
                 };
                 VM.Mappings.Add(newItem);
@@ -250,6 +232,7 @@ namespace Samsun.SGamma.StationNode.Views
             }
 
             VM.UpdateItemLabels();
+            MappingGrid?.Items.Refresh();
         }
 
         /// <summary>
@@ -747,6 +730,7 @@ namespace Samsun.SGamma.StationNode.Views
             }
 
             VM.UpdateItemLabels();
+            MappingGrid?.Items.Refresh();
         }
 
         #endregion
@@ -853,60 +837,5 @@ namespace Samsun.SGamma.StationNode.Views
 
         #endregion
 
-        #region 可视树辅助
-
-        /// <summary>
-        /// 向上查找指定类型的父级可视元素
-        /// </summary>
-        /// <typeparam name="T"> 父级元素类型 </typeparam>
-        /// <param name="dependencyObject"> 起始可视元素 </param>
-        /// <returns> 匹配到的父级元素 </returns>
-        private static T FindVisualParent<T>(DependencyObject dependencyObject) where T : DependencyObject
-        {
-            while (dependencyObject != null)
-            {
-                if (dependencyObject is T parent)
-                {
-                    return parent;
-                }
-
-                dependencyObject = VisualTreeHelper.GetParent(dependencyObject);
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// 向下查找指定类型的子级可视元素
-        /// </summary>
-        /// <typeparam name="T"> 子级元素类型 </typeparam>
-        /// <param name="dependencyObject"> 起始可视元素 </param>
-        /// <returns> 匹配到的子级元素 </returns>
-        private static T FindVisualChild<T>(DependencyObject dependencyObject) where T : DependencyObject
-        {
-            if (dependencyObject == null)
-            {
-                return null;
-            }
-
-            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(dependencyObject); i++)
-            {
-                var child = VisualTreeHelper.GetChild(dependencyObject, i);
-                if (child is T result)
-                {
-                    return result;
-                }
-
-                var sub = FindVisualChild<T>(child);
-                if (sub != null)
-                {
-                    return sub;
-                }
-            }
-
-            return null;
-        }
-
-        #endregion
     }
 }
