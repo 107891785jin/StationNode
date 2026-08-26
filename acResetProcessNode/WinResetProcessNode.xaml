@@ -9,9 +9,12 @@
         mc:Ignorable="d" Title="{x:Static models:NodeNames.ResetProcess}"
         WindowStartupLocation="CenterScreen"
         Width="520"
+        Height="320"
         MinHeight="320"
-        MaxHeight="650"
-        SizeToContent="Height"
+        MaxHeight="900"
+        MinWidth="520"
+        MaxWidth="900"
+        ResizeMode="CanResize"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>
         <ResourceDictionary>

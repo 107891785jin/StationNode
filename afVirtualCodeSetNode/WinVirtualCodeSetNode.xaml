@@ -13,9 +13,7 @@
         Width="780"
         Height="600"
         MinWidth="700"
-        MinHeight="400"
-        MaxWidth="1400"
-        MaxHeight="900"
+        MinHeight="500"
         ResizeMode="CanResize"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>

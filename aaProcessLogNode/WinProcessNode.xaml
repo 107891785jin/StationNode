@@ -10,9 +10,12 @@
         mc:Ignorable="d" Title="{x:Static models:NodeNames.ProcessLog}"
         WindowStartupLocation="CenterScreen"
         Width="400"
+        Height="220"
         MinHeight="220"
         MaxHeight="380"
-        SizeToContent="Height"
+        MinWidth="300"
+        MaxWidth="500"
+        ResizeMode="CanResize"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>
         <ResourceDictionary>

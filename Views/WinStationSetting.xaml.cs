@@ -9,6 +9,7 @@ using Samsun.SGamma.SDK;
 using System;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace Samsun.SGamma.StationNode.Views
@@ -100,6 +101,9 @@ namespace Samsun.SGamma.StationNode.Views
         {
             try
             {
+                // 0. 强制提交工位设备配置 DataGrid 中未完成的单元格编辑，确保编辑值已写入绑定源
+                CommitDeviceGridEdits();
+
                 // 1. 保存日志参数到全局模型
                 VM.SaveLogParamsToModel(StartUp.ParamModel);
 
@@ -140,7 +144,8 @@ namespace Samsun.SGamma.StationNode.Views
 
                 if (stations.Count > 0)
                 {
-                    // 更新前先持久化工位设备映射（更新完成后工位配置会被清理，设备需保留供运行时读取）
+                    // 更新前先提交工位设备配置 DataGrid 未完成的编辑，再持久化设备映射（更新完成后工位配置会被清理，设备需保留供运行时读取）
+                    CommitDeviceGridEdits();
                     SaveDeviceConfigs();
 
                     (hasChanges, result) = StationParameterService.ApplyStationParameters(stations);
@@ -195,6 +200,26 @@ namespace Samsun.SGamma.StationNode.Views
             catch (Exception ex)
             {
                 LogHelper.Error("刷新流程列表失败", ex);
+            }
+        }
+
+        /// <summary>
+        /// 强制提交工位设备配置 DataGrid 中尚未提交的单元格/行编辑，
+        /// 确保设备与延时改动在读取绑定源之前已写入 DataContext 对象
+        /// </summary>
+        private void CommitDeviceGridEdits()
+        {
+            try
+            {
+                if (DeviceConfigGrid == null)
+                    return;
+
+                DeviceConfigGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                DeviceConfigGrid.CommitEdit(DataGridEditingUnit.Row, true);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error("提交工位设备编辑失败", ex);
             }
         }
 

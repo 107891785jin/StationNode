@@ -10,10 +10,13 @@
         xmlns:models="clr-namespace:Samsun.SGamma.StationNode.Models"
         mc:Ignorable="d" Title="{x:Static models:NodeNames.Debug}"
         WindowStartupLocation="CenterScreen"
-        Width="520"
-        MinHeight="250"
-        MaxHeight="400"
-        SizeToContent="Height"
+         Width="450"
+         Height="300"
+         MinHeight="220"
+         MaxHeight="600"
+         MinWidth="450"
+         MaxWidth="600"
+         ResizeMode="CanResize"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>
         <ResourceDictionary>

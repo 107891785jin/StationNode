@@ -11,9 +11,11 @@
         Title="工位设置"
         WindowStartupLocation="CenterScreen"
         Width="560"
-        MinHeight="400"
-        MaxHeight="750"
+        Height="600"
+        MinHeight="560"
+        MinWidth="560"
         SizeToContent="Height"
+        ResizeMode="CanResize"
         Style="{StaticResource WindowSmallStyle}">
     <Window.Resources>
         <ResourceDictionary>
@@ -282,9 +284,10 @@
                             <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,0,0,10">
                                 <StackPanel>
                                     <TextBlock Text="工位设备配置" Style="{StaticResource SectionTitleStyle}" />
-                                    <DataGrid ItemsSource="{Binding StationDevices}"
+                                    <DataGrid x:Name="DeviceConfigGrid"
+                                              ItemsSource="{Binding StationDevices}"
                                               AutoGenerateColumns="False"
-                                              IsReadOnly="True"
+                                              IsReadOnly="False"
                                               CanUserAddRows="False"
                                               CanUserDeleteRows="False"
                                               CanUserReorderColumns="False"
@@ -384,7 +387,7 @@
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:ComboBox ItemsSource="{Binding DeviceList}"
-                                                                     SelectedItem="{Binding Device, Mode=TwoWay}"
+                                                                     SelectedItem="{Binding Device, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                                      hc:BorderElement.CornerRadius="3"
                                                                      Height="28"
                                                                      Margin="4,0"
@@ -396,7 +399,7 @@
                                             <DataGridTemplateColumn Header="延时(ms)" Width="100">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <hc:NumericUpDown Value="{Binding MonitorTimeMs, Mode=TwoWay}"
+                                                        <hc:NumericUpDown Value="{Binding MonitorTimeMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                                           Minimum="1" Maximum="3000"
                                                                           hc:BorderElement.CornerRadius="3"
                                                                           Height="28"
