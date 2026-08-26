@@ -1,58 +1,52 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <AssemblyName>Samsun.SGamma.StationNode</AssemblyName>
-    <TargetFramework>net10.0-windows7.0</TargetFramework>
-    <Nullable>disable</Nullable>
-    <UseWPF>true</UseWPF>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
+	<PropertyGroup>
+		<AssemblyName>Samsun.SGamma.StationNode</AssemblyName>
+		<TargetFramework>net10.0-windows7.0</TargetFramework>
+		<Nullable>disable</Nullable>
+		<UseWPF>true</UseWPF>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <Reference Include="CommunityToolkit.Mvvm">
-      <HintPath>SGamma3.0_sdk\CommunityToolkit.Mvvm.dll</HintPath>
-    </Reference>
-    <Reference Include="EPPlus">
-      <HintPath>SGamma3.0_sdk\EPPlus.dll</HintPath>
-    </Reference>
-    <Reference Include="HandyControl">
-      <HintPath>SGamma3.0_sdk\HandyControl.dll</HintPath>
-    </Reference>
-    <Reference Include="Samsun.SGamma.Common">
-      <HintPath>SGamma3.0_sdk\Samsun.SGamma.Common.dll</HintPath>
-    </Reference>
-    <Reference Include="Samsun.SGamma.Correspondence">
-      <HintPath>SGamma3.0_sdk\Samsun.SGamma.Correspondence.dll</HintPath>
-    </Reference>
-    <Reference Include="Samsun.SGamma.Common.UI">
-      <HintPath>SGamma3.0_sdk\Samsun.SGamma.Common.UI.dll</HintPath>
-    </Reference>
-    <Reference Include="Samsun.SGamma.FlowTools.Base">
-      <HintPath>SGamma3.0_sdk\Samsun.SGamma.FlowTools.Base.dll</HintPath>
-    </Reference>
-    <Reference Include="Samsun.SGamma.Log">
-      <HintPath>SGamma3.0_sdk\Samsun.SGamma.Log.dll</HintPath>
-    </Reference>
-    <Reference Include="Samsun.SGamma.SDK">
-      <HintPath>SGamma3.0_sdk\Samsun.SGamma.SDK.dll</HintPath>
-    </Reference>
-    <Reference Include="Samsun.SGamma.Utils">
-      <HintPath>SGamma3.0_sdk\Samsun.SGamma.Utils.dll</HintPath>
-    </Reference>
-    <Reference Include="SamsunAlgs">
-      <HintPath>SGamma3.0_sdk\SamsunAlgs.dll</HintPath>
-    </Reference>
-  </ItemGroup>
+	<ItemGroup>
+		<Reference Include="CommunityToolkit.Mvvm">
+			<HintPath>SGamma3.0_sdk\CommunityToolkit.Mvvm.dll</HintPath>
+		</Reference>
+		<Reference Include="EPPlus">
+			<HintPath>SGamma3.0_sdk\EPPlus.dll</HintPath>
+		</Reference>
+		<Reference Include="HandyControl">
+			<HintPath>SGamma3.0_sdk\HandyControl.dll</HintPath>
+		</Reference>
+		<Reference Include="Samsun.SGamma.Common">
+			<HintPath>SGamma3.0_sdk\Samsun.SGamma.Common.dll</HintPath>
+		</Reference>
+		<Reference Include="Samsun.SGamma.Correspondence">
+			<HintPath>SGamma3.0_sdk\Samsun.SGamma.Correspondence.dll</HintPath>
+		</Reference>
+		<Reference Include="Samsun.SGamma.Common.UI">
+			<HintPath>SGamma3.0_sdk\Samsun.SGamma.Common.UI.dll</HintPath>
+		</Reference>
+		<Reference Include="Samsun.SGamma.FlowTools.Base">
+			<HintPath>SGamma3.0_sdk\Samsun.SGamma.FlowTools.Base.dll</HintPath>
+		</Reference>
+		<Reference Include="Samsun.SGamma.Log">
+			<HintPath>SGamma3.0_sdk\Samsun.SGamma.Log.dll</HintPath>
+		</Reference>
+		<Reference Include="Samsun.SGamma.SDK">
+			<HintPath>SGamma3.0_sdk\Samsun.SGamma.SDK.dll</HintPath>
+		</Reference>
+		<Reference Include="Samsun.SGamma.Utils">
+			<HintPath>SGamma3.0_sdk\Samsun.SGamma.Utils.dll</HintPath>
+		</Reference>
+		<Reference Include="SamsunAlgs">
+			<HintPath>SGamma3.0_sdk\SamsunAlgs.dll</HintPath>
+		</Reference>
+	</ItemGroup>
 
-  <ItemGroup>
-    <Resource Include="Resources\Icons.xaml" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- 反射辅助工程，仅用于本地探查 SDK 接口，不参与主程序编译 -->
-    <Compile Remove="_refl\**\*.cs" />
-    <None Remove="_refl\**" />
-  </ItemGroup>
+	<ItemGroup>
+		<Resource Include="Resources\Icons.xaml" />
+	</ItemGroup>
 	<Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipXCopyPostBuild)' != 'true'">
 		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\泰达\SGamma_V3.2.0_20260808080341\bin\&quot; /Y" />
 	</Target>
