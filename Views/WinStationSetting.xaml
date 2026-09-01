@@ -449,7 +449,8 @@
                                                 FontSize="11" hc:BorderElement.CornerRadius="4" />
                                     </Grid>
                                     <Rectangle Fill="{DynamicResource BorderBrush}" Height="1" Margin="0,0,0,10" />
-                                    <DataGrid ItemsSource="{Binding Stations}"
+                                    <DataGrid x:Name="StationParamGrid"
+                                             ItemsSource="{Binding Stations}"
                                              SelectedItem="{Binding SelectedStation}"
                                              AutoGenerateColumns="False"
                                              CanUserAddRows="False"
@@ -556,7 +557,7 @@
                                             <DataGridTemplateColumn Header="产品数" Width="100">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <hc:NumericUpDown Value="{Binding ProductCount, Mode=TwoWay}" Minimum="1" Maximum="99"
+                                                        <hc:NumericUpDown Value="{Binding ProductCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="1" Maximum="99"
                                                                           hc:BorderElement.CornerRadius="3" Height="28" Margin="4,0"
                                                                           HorizontalAlignment="Stretch" />
                                                     </DataTemplate>
@@ -565,7 +566,7 @@
                                             <DataGridTemplateColumn Header="检测数" Width="100">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <hc:NumericUpDown Value="{Binding DetectionCount, Mode=TwoWay}" Minimum="1" Maximum="99"
+                                                        <hc:NumericUpDown Value="{Binding DetectionCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="1" Maximum="99"
                                                                           hc:BorderElement.CornerRadius="3" Height="28" Margin="4,0"
                                                                           HorizontalAlignment="Stretch" />
                                                     </DataTemplate>

@@ -408,7 +408,7 @@ namespace Samsun.SGamma.StationNode.Core
             if (StartUp.ParamModel == null || !StartUp.ParamModel.TriggerMonitorEnabled)
                 return;
 
-            var stationName = AlgElementNode.Inputs?.ToolName ?? "未知工位";
+            var stationName = _cachedContext.StationName ?? "未知工位";
             int totalRounds = StartUp.ParamModel.TriggerMonitorTotalRounds > 0 ? StartUp.ParamModel.TriggerMonitorTotalRounds : 5;
             int threshold = StartUp.ParamModel.TriggerMonitorExceptionThreshold > 0 ? StartUp.ParamModel.TriggerMonitorExceptionThreshold : 3;
 
@@ -438,7 +438,13 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     // 触发连续异常报警
                     _continuousExceptionAlarm = true;
-                    _triggerExceptionWindows[stationName].Clear(); // 清空窗口，避免重复报警
+                    _triggerExceptionWindows.Remove(stationName); // 报警后移除该工位窗口，避免残留空Queue
+                }
+                else
+                {
+                    // 加固：窗口已满且全部为正常时移除该工位键，避免长期正常工位残留缓存
+                    if (window.Count >= totalRounds && windowExceptionCount == 0 && !isException)
+                        _triggerExceptionWindows.Remove(stationName);
                 }
             }
 
@@ -603,6 +609,15 @@ namespace Samsun.SGamma.StationNode.Core
             lock (_phaseLock)
             {
                 _phaseStartTimes[(station, phaseKey)] = startTime;
+
+                // 加固：阶段开始记录总量超过上限时裁剪最旧条目，避免流程中断导致的残留键无限累积
+                const int maxEntries = 256;
+                if (_phaseStartTimes.Count > maxEntries)
+                {
+                    var oldest = _phaseStartTimes.MinBy(kv => kv.Value);
+                    if (oldest.Key != default)
+                        _phaseStartTimes.Remove(oldest.Key);
+                }
             }
             LogHelper.Debug($"记录阶段开始时间: 工位={station}, 阶段={phaseKey}, 时间={startTime:HH:mm:ss.fff}");
         }

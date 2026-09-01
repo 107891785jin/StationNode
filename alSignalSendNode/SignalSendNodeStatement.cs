@@ -163,7 +163,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 // 4. 通过 WaitVariable 读取地址值（文本类型，适配 DM1000 等格式）
                 var value = _variableScope.WaitVariable(Cancellation, targetVariable, 0);
-                string address = value?.ToString() ?? string.Empty;
+                string address = VariableHelper.NormalizeAddressText(targetVariable, value);
 
                 if (string.IsNullOrWhiteSpace(address))
                 {

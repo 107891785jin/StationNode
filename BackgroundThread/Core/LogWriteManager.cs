@@ -1421,6 +1421,10 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
             // 清除该检测的事件缓存（原子移除）
             byDetection.TryRemove(detection, out _);
+
+            // 加固：外层工位键为空时移除，避免该工位被删除后残留空外层键造成缓存累积
+            if (byDetection.IsEmpty)
+                _detectionLogCache.TryRemove(station, out _);
         }
 
         /// <summary>

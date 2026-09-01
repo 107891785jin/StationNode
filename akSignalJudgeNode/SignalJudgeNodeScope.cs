@@ -148,7 +148,7 @@ namespace Samsun.SGamma.StationNode.Core
                 }
 
                 var addressValue = _variableScope.WaitVariable(this.Cancellation, _cachedSignalVariable, 0);
-                string address = addressValue?.ToString() ?? string.Empty;
+                string address = VariableHelper.NormalizeAddressText(_cachedSignalVariable, addressValue);
                 if (string.IsNullOrWhiteSpace(address))
                 {
                     this.SetResultNG("信号地址无效".ToLanguage() + ":" + address);

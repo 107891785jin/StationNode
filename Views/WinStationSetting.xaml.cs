@@ -137,6 +137,9 @@ namespace Samsun.SGamma.StationNode.Views
                 //SaveLogParamsToConfig();
 
                 // 3. 执行工位参数更新（新增逻辑：不删除已有变量/队列，仅对新增工位添加参数与流程）
+                // 先提交工位管理表未完成的单元格编辑，确保产品数/检测数已写入绑定源后再解析
+                CommitDeviceGridEdits();
+
                 var stations = VM.ParseStationConfigs();
 
                 bool hasChanges = false;
@@ -144,8 +147,7 @@ namespace Samsun.SGamma.StationNode.Views
 
                 if (stations.Count > 0)
                 {
-                    // 更新前先提交工位设备配置 DataGrid 未完成的编辑，再持久化设备映射（更新完成后工位配置会被清理，设备需保留供运行时读取）
-                    CommitDeviceGridEdits();
+                    // 持久化设备映射（更新完成后工位配置会被清理，设备需保留供运行时读取）
                     SaveDeviceConfigs();
 
                     (hasChanges, result) = StationParameterService.ApplyStationParameters(stations);
@@ -204,22 +206,28 @@ namespace Samsun.SGamma.StationNode.Views
         }
 
         /// <summary>
-        /// 强制提交工位设备配置 DataGrid 中尚未提交的单元格/行编辑，
-        /// 确保设备与延时改动在读取绑定源之前已写入 DataContext 对象
+        /// 强制提交工位设置窗体中各 DataGrid 中尚未提交的单元格/行编辑，
+        /// 确保产品数/检测数/设备/延时在读取绑定源之前已写入 DataContext 对象
         /// </summary>
         private void CommitDeviceGridEdits()
         {
             try
             {
-                if (DeviceConfigGrid == null)
-                    return;
+                if (DeviceConfigGrid != null)
+                {
+                    DeviceConfigGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    DeviceConfigGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                }
 
-                DeviceConfigGrid.CommitEdit(DataGridEditingUnit.Cell, true);
-                DeviceConfigGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                if (StationParamGrid != null)
+                {
+                    StationParamGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    StationParamGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                }
             }
             catch (Exception ex)
             {
-                LogHelper.Error("提交工位设备编辑失败", ex);
+                LogHelper.Error("提交工位编辑失败", ex);
             }
         }
 

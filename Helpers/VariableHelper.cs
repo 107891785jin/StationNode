@@ -2,6 +2,7 @@ using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.Common;
 using Samsun.SGamma.SDK;
 using System;
+using System.Globalization;
 using System.Linq;
 
 namespace Samsun.SGamma.StationNode.Helpers
@@ -163,6 +164,29 @@ namespace Samsun.SGamma.StationNode.Helpers
             }
 
             return string.Empty;
+        }
+
+        /// <summary>
+        /// 规范化信号地址文本。
+        /// 当地址变量为数字类型(SwNumber)时，自动将其转换为文本并去除多余尾零（如 1.000000 → 1），
+        /// 以适配 DM1000 等需要文本地址的读写场景。
+        /// </summary>
+        /// <param name="variable">地址变量定义（用于判断类型）</param>
+        /// <param name="rawValue">WaitVariable 读取到的原始值</param>
+        /// <returns>规范化后的文本地址</returns>
+        public static string NormalizeAddressText(VariableDefine variable, object rawValue)
+        {
+            if (rawValue == null)
+                return string.Empty;
+
+            var text = rawValue?.ToString() ?? string.Empty;
+            if (variable != null && variable.VariableType == EnumVariableType.Number)
+            {
+                if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
+                    return number.ToString("0.############", CultureInfo.InvariantCulture);
+            }
+
+            return text;
         }
     }
 }
