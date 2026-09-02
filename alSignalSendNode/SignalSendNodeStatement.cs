@@ -171,11 +171,11 @@ namespace Samsun.SGamma.StationNode.Core
                     return ExecutionResult.Error;
                 }
 
-                // 5. 从工位设备配置读取设备名（不再在节点本身选择设备）
-                string deviceName = StationDeviceHelper.GetDeviceName(stationName);
+                // 5. 从工位设备配置读取设备名（未配置时回退到设备列表第一个，避免新增工位未配置设备时报错）
+                string deviceName = StationDeviceHelper.GetEffectiveDeviceName(stationName);
                 if (string.IsNullOrWhiteSpace(deviceName))
                 {
-                    SetResultNG($"工位[{stationName}]未配置设备".ToLanguage());
+                    SetResultNG($"工位[{stationName}]未配置设备且设备列表为空".ToLanguage());
                     return ExecutionResult.Error;
                 }
 

@@ -27,6 +27,10 @@ namespace Samsun.SGamma.StationNode.Core
         private ProcessType? _cachedProcessType;
         /// <summary>缓存的信号地址变量定义</summary>
         private VariableDefine _cachedSignalVariable;
+        /// <summary>缓存的工位信号监控延时（毫秒），构造时从工位配置解析一次</summary>
+        private int _cachedWaitTimeMs = 1;
+        /// <summary>缓存的工位设备名，构造时从工位配置解析一次（未配置时回退设备列表第一个）</summary>
+        private string _cachedDeviceName;
 
         public SignalJudgeNodeScope()
             : base()
@@ -56,6 +60,12 @@ namespace Samsun.SGamma.StationNode.Core
 
                 _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
                 _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
+
+                // 初始化时缓存工位设备与监控延时（从工位配置解析一次，避免每次执行重复读取）
+                _cachedWaitTimeMs = StationDeviceHelper.GetMonitorTimeMs(_cachedStationName);
+                if (_cachedWaitTimeMs <= 0)
+                    _cachedWaitTimeMs = 1;
+                _cachedDeviceName = StationDeviceHelper.GetEffectiveDeviceName(_cachedStationName);
 
                 // 根据流程类型获取信号地址关键字并预查找信号变量
                 string keyword = GetSignalKeyword(_cachedProcessType);
@@ -156,15 +166,13 @@ namespace Samsun.SGamma.StationNode.Core
                     return ExecutionResult.Error;
                 }
 
-                // 4. 延时与设备均从工位配置读取（不再在节点上单独配置）
-                int waitTimeMs = StationDeviceHelper.GetMonitorTimeMs(stationName);
-                if (waitTimeMs <= 0)
-                    waitTimeMs = 1;
+                // 4. 延时与设备均从工位配置读取（已由构造函数缓存，避免每次执行重复解析）
+                int waitTimeMs = _cachedWaitTimeMs;
 
-                string deviceName = StationDeviceHelper.GetDeviceName(stationName);
+                string deviceName = _cachedDeviceName;
                 if (string.IsNullOrWhiteSpace(deviceName))
                 {
-                    this.SetResultNG($"工位[{stationName}]未配置设备".ToLanguage());
+                    this.SetResultNG($"工位[{stationName}]未配置设备且设备列表为空".ToLanguage());
                     Assign(1, new SwBooleanVariableValue(false));
                     return ExecutionResult.Error;
                 }

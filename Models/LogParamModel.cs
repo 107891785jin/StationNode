@@ -46,7 +46,8 @@ namespace Samsun.SGamma.StationNode.Models
             TriggerMonitorTotalRounds = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorTotalRounds, TriggerMonitorTotalRounds);
             TriggerMonitorExceptionThreshold = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorExceptionThreshold, TriggerMonitorExceptionThreshold);
             ProcessLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.ProcessLogEnabled, ProcessLogEnabled);
-            DetectionLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.DetectionLogEnabled, DetectionLogEnabled);
+            // 检测日志跟随流程日志总开关；耗时/调试日志保留独立开关（时间日志由流程+检测日志生成，无需独立开关）
+            DetectionLogEnabled = ProcessLogEnabled;
             TimingLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TimingLogEnabled, TimingLogEnabled);
             DebugLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.DebugLogEnabled, DebugLogEnabled);
         }
@@ -67,7 +68,8 @@ namespace Samsun.SGamma.StationNode.Models
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorTotalRounds, TriggerMonitorTotalRounds);
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorExceptionThreshold, TriggerMonitorExceptionThreshold);
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.ProcessLogEnabled, ProcessLogEnabled);
-            config.WriteConfig(LogParamKeys.Section, LogParamKeys.DetectionLogEnabled, DetectionLogEnabled);
+            // 检测日志跟随流程日志总开关
+            config.WriteConfig(LogParamKeys.Section, LogParamKeys.DetectionLogEnabled, ProcessLogEnabled);
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.TimingLogEnabled, TimingLogEnabled);
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.DebugLogEnabled, DebugLogEnabled);
         }

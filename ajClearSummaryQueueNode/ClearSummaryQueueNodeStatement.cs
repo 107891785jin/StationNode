@@ -111,8 +111,7 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     outputMessage.Append("未找到汇总队列组");
                     SetResultNG(outputMessage.ToString());
-                    Assign(1, new SwBooleanVariableValue(false));
-                    Assign(2, new SwTextVariableValue(outputMessage.ToString()));
+                    Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                     return ExecutionResult.Error;
                 }
 
@@ -121,8 +120,7 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     outputMessage.Append("清空汇总队列被取消");
                     SetResultNG(outputMessage.ToString());
-                    Assign(1, new SwBooleanVariableValue(false));
-                    Assign(2, new SwTextVariableValue(outputMessage.ToString()));
+                    Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                     return ExecutionResult.Error;
                 }
 
@@ -132,8 +130,7 @@ namespace Samsun.SGamma.StationNode.Core
                 outputMessage.Append($"已清空汇总队列: 工位={_cachedStationName}, 队列=[{_cachedStationName}]汇总队列");
                 LogHelper.Debug(outputMessage.ToString());
 
-                Assign(1, new SwBooleanVariableValue(true));
-                Assign(2, new SwTextVariableValue(outputMessage.ToString()));
+                Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                 SetResultOK();
                 return ExecutionResult.Success;
             }
@@ -142,8 +139,7 @@ namespace Samsun.SGamma.StationNode.Core
                 LogHelper.Error($"清空汇总队列节点执行异常", ex);
                 outputMessage.Append($"执行异常: {ex.Message}");
                 SetResultNG(outputMessage.ToString());
-                Assign(1, new SwBooleanVariableValue(false));
-                Assign(2, new SwTextVariableValue(outputMessage.ToString()));
+                Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                 return ExecutionResult.Error;
             }
         }

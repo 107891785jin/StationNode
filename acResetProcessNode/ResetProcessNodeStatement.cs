@@ -47,8 +47,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (_workflowDesigner == null || _runner == null)
                 {
                     SetResultNG("无法获取工作流引擎".ToLanguage());
-                    Assign(1, new SwBooleanVariableValue(false));
-                    Assign(2, new SwTextVariableValue("无法获取工作流引擎".ToLanguage()));
+                    Assign(1, new SwTextVariableValue("无法获取工作流引擎".ToLanguage()));
                     return ExecutionResult.Error;
                 }
 
@@ -56,8 +55,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (vm == null || string.IsNullOrWhiteSpace(vm.ProcessName))
                 {
                     SetResultNG("未填写要复位的流程".ToLanguage());
-                    Assign(1, new SwBooleanVariableValue(false));
-                    Assign(2, new SwTextVariableValue("未填写要复位的流程".ToLanguage()));
+                    Assign(1, new SwTextVariableValue("未填写要复位的流程".ToLanguage()));
                     return ExecutionResult.Error;
                 }
 
@@ -94,8 +92,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 LogHelper.Debug($"复位流程节点已复位流程: {resetList}");
 
-                Assign(1, new SwBooleanVariableValue(true));
-                Assign(2, new SwTextVariableValue(resetList.ToString()));
+                Assign(1, new SwTextVariableValue(resetList.ToString()));
                 SetResultOK();
                 return ExecutionResult.Success;
             }
@@ -103,8 +100,7 @@ namespace Samsun.SGamma.StationNode.Core
             {
                 LogHelper.Error("复位流程节点执行异常", ex);
                 SetResultNG($"执行异常: ".ToLanguage()+ ex.Message);
-                Assign(1, new SwBooleanVariableValue(false));
-                Assign(2, new SwTextVariableValue($"执行异常: {ex.Message}"));
+                Assign(1, new SwTextVariableValue($"执行异常: {ex.Message}"));
                 return ExecutionResult.Error;
             }
         }

@@ -36,7 +36,7 @@ namespace Samsun.SGamma.StationNode.Helpers
         private static readonly object _lock = new object();
 
         /// <summary>
-        /// 加载 任务id->工位设备记录 映射（带缓存）
+        /// 加载工位名->工位设备记录 映射（带缓存）
         /// </summary>
         private static Dictionary<string, StationDeviceRecord> LoadRecords()
         {
@@ -147,6 +147,21 @@ namespace Samsun.SGamma.StationNode.Helpers
         public static string GetDeviceName(string stationName)
         {
             return Lookup(stationName)?.Device ?? string.Empty;
+        }
+
+        /// <summary>
+        /// 获取生效的工位设备名：
+        /// 优先返回工位配置的设备；若工位未配置（或未找到工位），则回退到设备列表的第一个。
+        /// 设备列表也为空时返回空字符串，由调用方决定是否报错。
+        /// </summary>
+        public static string GetEffectiveDeviceName(string stationName)
+        {
+            var configured = Lookup(stationName)?.Device;
+            if (!string.IsNullOrWhiteSpace(configured))
+                return configured;
+
+            var devices = DeviceDriverHelper.GetDeviceNames();
+            return devices.Count > 0 ? devices[0] : string.Empty;
         }
 
         /// <summary>

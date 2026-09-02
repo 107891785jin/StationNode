@@ -36,6 +36,20 @@
                 <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                 <Setter Property="Margin" Value="0,0,0,6" />
             </Style>
+            <!-- 模块卡片样式：白底 + 圆角 + 边框 + 阴影，图2 卡片式布局 -->
+            <Style x:Key="ModuleCardStyle" TargetType="Border">
+                <Setter Property="Background" Value="White" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="14" />
+                <Setter Property="Margin" Value="0,0,0,12" />
+                <Setter Property="Effect">
+                    <Setter.Value>
+                        <DropShadowEffect BlurRadius="8" ShadowDepth="1" Direction="270" Opacity="0.12" />
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <Style x:Key="CustomTabItemStyle" TargetType="TabItem">
                 <Setter Property="Template">
                     <Setter.Value>
@@ -147,6 +161,52 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+            <!-- 共享表格样式：表头浅灰无竖线 + 斑马纹浅灰行 + BrushPrimary 选中蓝底白字 -->
+            <Style x:Key="DataGridSharedHeaderStyle" TargetType="DataGridColumnHeader">
+                <Setter Property="Background" Value="{DynamicResource BrushRegion}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Padding" Value="8,0" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                <Setter Property="BorderThickness" Value="0,0,0,1" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="DataGridSharedCellStyle" TargetType="DataGridCell">
+                <Setter Property="Margin" Value="0,2" />
+                <Setter Property="Background" Value="{DynamicResource BrushRegion}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="DataGridCell">
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}">
+                                <ContentPresenter />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource BrushPrimary}" />
+                        <Setter Property="Foreground" Value="White" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="DataGridSharedRowStyle" TargetType="DataGridRow">
+                <Setter Property="Background" Value="{DynamicResource BrushBackground}" />
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource BrushSecondaryRegion}" />
+                    </Trigger>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource BrushPrimary}" />
+                        <Setter Property="Foreground" Value="White" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Window.DataContext>
@@ -191,34 +251,23 @@
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
 
                             <!-- 日志开关 -->
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+                            <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="日志开关" Style="{StaticResource SectionTitleStyle}" />
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                        <CheckBox Grid.Row="0" Grid.Column="0" Content="流程日志" IsChecked="{Binding ProcessLogEnabled}" Margin="0,0,0,6" />
-                                        <CheckBox Grid.Row="0" Grid.Column="1" Content="检测日志" IsChecked="{Binding DetectionLogEnabled}" Margin="0,0,0,6" />
-                                        <CheckBox Grid.Row="1" Grid.Column="0" Content="耗时日志" IsChecked="{Binding TimingLogEnabled}" Margin="0,0,0,6" />
-                                        <CheckBox Grid.Row="1" Grid.Column="1" Content="调试日志" IsChecked="{Binding DebugLogEnabled}" Margin="0,0,0,6" />
-                                    </Grid>
-                                    <TextBlock Text="注：禁用流程日志或检测日志时，时间日志也不会打印"
-                                               FontSize="11" Foreground="{DynamicResource TextBrushSecondary}"
-                                               TextWrapping="Wrap" Margin="0,0,0,8" />
-                                    <Button Content="日志目录" Width="85" Height="32" HorizontalAlignment="Left"
+                                    <StackPanel Orientation="Horizontal">
+                                        <CheckBox Content="流程日志" IsChecked="{Binding ProcessLogEnabled}" Margin="0,0,32,0" />
+                                        <CheckBox Content="耗时日志" IsChecked="{Binding TimingLogEnabled}" Margin="0,0,32,0" />
+                                        <CheckBox Content="调试日志" IsChecked="{Binding DebugLogEnabled}" />
+                                    </StackPanel>
+
+                                    <Button Content="日志目录" Width="85" Height="32" HorizontalAlignment="Left" Margin="0,20,32,0"
                                             FontSize="12" hc:BorderElement.CornerRadius="4"
                                             Click="BtnOpenLogDir_Click" />
                                 </StackPanel>
                             </Border>
 
                             <!-- 阶段超时设置 -->
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+                            <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="阶段超时设置（毫秒）" Style="{StaticResource SectionTitleStyle}" />
                                     <Grid>
@@ -256,10 +305,10 @@
                             </Border>
 
                             <!-- 触发异常监控 -->
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+                            <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="触发异常监控" Style="{StaticResource SectionTitleStyle}" />
-                                    <CheckBox Content="启用触发异常监控" IsChecked="{Binding TriggerMonitorEnabled}" Margin="0,0,0,8" />
+                                    <TextBlock Text="连续触发异常监控" Style="{StaticResource SectionTitleStyle}" />
+                                    <CheckBox Content="启用" IsChecked="{Binding TriggerMonitorEnabled}" Margin="0,0,0,8" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -281,7 +330,7 @@
                             </Border>
 
                             <!-- 工位设备配置 -->
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+                            <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="工位设备配置" Style="{StaticResource SectionTitleStyle}" />
                                     <DataGrid x:Name="DeviceConfigGrid"
@@ -304,49 +353,19 @@
                                               VerticalScrollBarVisibility="Auto"
                                               RowHeight="38">
                                         <DataGrid.Resources>
-                                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="Transparent" />
+                                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource ColorPrimary}" />
                                             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="White" />
-                                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="Transparent" />
+                                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{DynamicResource ColorPrimary}" />
                                             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="White" />
                                         </DataGrid.Resources>
                                         <DataGrid.ColumnHeaderStyle>
-                                            <Style TargetType="DataGridColumnHeader">
-                                                <Setter Property="Background" Value="{DynamicResource BrushBlack}" />
-                                                <Setter Property="Foreground" Value="White" />
-                                                <Setter Property="FontSize" Value="12" />
-                                                <Setter Property="FontWeight" Value="Bold" />
-                                                <Setter Property="Height" Value="32" />
-                                                <Setter Property="Padding" Value="8,0" />
-                                                <Setter Property="BorderThickness" Value="0" />
-                                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                                            </Style>
+                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DataGridSharedHeaderStyle}" />
                                         </DataGrid.ColumnHeaderStyle>
                                         <DataGrid.CellStyle>
-                                            <Style TargetType="DataGridCell">
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="DataGridCell">
-                                                            <Border Background="{TemplateBinding Background}"
-                                                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                                                    BorderThickness="{TemplateBinding BorderThickness}">
-                                                                <ContentPresenter />
-                                                            </Border>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                                <Setter Property="BorderThickness" Value="0" />
-                                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                                            </Style>
+                                            <Style TargetType="DataGridCell" BasedOn="{StaticResource DataGridSharedCellStyle}" />
                                         </DataGrid.CellStyle>
                                         <DataGrid.RowStyle>
-                                            <Style TargetType="DataGridRow">
-                                                <Setter Property="Background" Value="Transparent" />
-                                                <Style.Triggers>
-                                                    <Trigger Property="IsSelected" Value="True">
-                                                        <Setter Property="Background" Value="#1A000000" />
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
+                                            <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridSharedRowStyle}" />
                                         </DataGrid.RowStyle>
                                         <DataGrid.Columns>
                                             <DataGridTemplateColumn Header="序号" Width="70">
@@ -362,7 +381,7 @@
                                                                     VerticalAlignment="Center"
                                                                     HorizontalContentAlignment="Center"
                                                                     FontSize="12"
-                                                                    Foreground="{DynamicResource TextBrushSecondary}" />
+                                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
@@ -379,7 +398,7 @@
                                                                     VerticalAlignment="Center"
                                                                     Margin="8,0,0,0"
                                                                     FontSize="13"
-                                                                    Foreground="{DynamicResource TextBrush}" />
+                                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
@@ -396,7 +415,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="延时(ms)" Width="100">
+                                            <DataGridTemplateColumn Header="信号监控(ms)" Width="100">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:NumericUpDown Value="{Binding MonitorTimeMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -419,10 +438,10 @@
                         </StackPanel>
                     </TabItem>
 
-                    <!-- 工位管理 Tab -->
-                    <TabItem Header="工位管理" Style="{StaticResource CustomTabItemStyle}">
+                    <!-- 管理 Tab -->
+                    <TabItem Header="管理" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12">
+                            <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel Orientation="Vertical">
                                     <Grid Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions>
@@ -442,9 +461,9 @@
                                                 Style="{StaticResource ButtonPrimary}"
                                                 FontSize="11" hc:BorderElement.CornerRadius="4" />
                                         <Button Grid.Column="4" Width="70" Height="28"
-                                                Command="{Binding RemoveStationCommand}"
-                                                CommandParameter="{Binding SelectedStation}"
-                                                Content="删除选中"
+                                                Command="{Binding RemoveStationsCommand}"
+                                                CommandParameter="{Binding SelectedItems, ElementName=StationParamGrid}"
+                                                Content="删除"
                                                 Style="{StaticResource ButtonDanger}"
                                                 FontSize="11" hc:BorderElement.CornerRadius="4" />
                                     </Grid>
@@ -457,7 +476,7 @@
                                              CanUserDeleteRows="False"
                                              CanUserReorderColumns="False"
                                              CanUserSortColumns="False"
-                                             SelectionMode="Single"
+                                             SelectionMode="Extended"
                                              SelectionUnit="FullRow"
                                              HeadersVisibility="Column"
                                              GridLinesVisibility="None"
@@ -467,51 +486,21 @@
                                              MaxHeight="300"
                                              HorizontalScrollBarVisibility="Disabled"
                                              VerticalScrollBarVisibility="Auto"
-                                             RowHeight="38">
+                                             RowHeight="44">
                                         <DataGrid.Resources>
-                                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="Transparent" />
+                                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource ColorPrimary}" />
                                             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="White" />
-                                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="Transparent" />
+                                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{DynamicResource ColorPrimary}" />
                                             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="White" />
                                         </DataGrid.Resources>
                                         <DataGrid.ColumnHeaderStyle>
-                                            <Style TargetType="DataGridColumnHeader">
-                                                <Setter Property="Background" Value="{DynamicResource BrushBlack}" />
-                                                <Setter Property="Foreground" Value="White" />
-                                                <Setter Property="FontSize" Value="12" />
-                                                <Setter Property="FontWeight" Value="Bold" />
-                                                <Setter Property="Height" Value="32" />
-                                                <Setter Property="Padding" Value="8,0" />
-                                                <Setter Property="BorderThickness" Value="0" />
-                                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                                            </Style>
+                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DataGridSharedHeaderStyle}" />
                                         </DataGrid.ColumnHeaderStyle>
                                         <DataGrid.CellStyle>
-                                            <Style TargetType="DataGridCell">
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="DataGridCell">
-                                                            <Border Background="{TemplateBinding Background}"
-                                                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                                                    BorderThickness="{TemplateBinding BorderThickness}">
-                                                                <ContentPresenter />
-                                                            </Border>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                                <Setter Property="BorderThickness" Value="0" />
-                                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                                            </Style>
+                                            <Style TargetType="DataGridCell" BasedOn="{StaticResource DataGridSharedCellStyle}" />
                                         </DataGrid.CellStyle>
                                         <DataGrid.RowStyle>
-                                            <Style TargetType="DataGridRow">
-                                                <Setter Property="Background" Value="Transparent" />
-                                                <Style.Triggers>
-                                                    <Trigger Property="IsSelected" Value="True">
-                                                        <Setter Property="Background" Value="#1A000000" />
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
+                                            <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridSharedRowStyle}" />
                                         </DataGrid.RowStyle>
                                         <DataGrid.Columns>
                                             <DataGridTemplateColumn Header="序号" Width="70" IsReadOnly="True">
@@ -527,32 +516,26 @@
                                                                     VerticalAlignment="Center"
                                                                     HorizontalContentAlignment="Center"
                                                                     FontSize="12"
-                                                                    Foreground="{DynamicResource TextBrushSecondary}" />
+                                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="工位名称" Width="*">
+                                            <DataGridTemplateColumn CellStyle="{StaticResource DataGridSharedCellStyle}" Header="工位名称" Width="*">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <hc:TextBox Text="{Binding Name, Mode=OneWay}"
-                                                                    Background="Transparent"
-                                                                    Focusable="False"
-                                                                    IsReadOnly="True"
-                                                                    hc:InfoElement.TitleWidth="0"
+                                                        <hc:TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                                                    IsReadOnly="False"
+                                                                    Focusable="True"
                                                                     hc:BorderElement.CornerRadius="4"
                                                                     BorderThickness="0"
+                                                                    Margin="8,0,8,0"
                                                                     VerticalAlignment="Center"
-                                                                    Margin="8,0,0,0"
+                                                                    Background="Transparent"
                                                                     FontSize="13"
-                                                                    Foreground="{DynamicResource TextBrush}" />
+                                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
+                                                                    VerticalContentAlignment="Center" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
-                                                <DataGridTemplateColumn.CellEditingTemplate>
-                                                    <DataTemplate>
-                                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" 
-                                                                 VerticalAlignment="Center" Margin="8,0,0,0" FontSize="13" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellEditingTemplate>
                                             </DataGridTemplateColumn>
                                             <DataGridTemplateColumn Header="产品数" Width="100">
                                                 <DataGridTemplateColumn.CellTemplate>
@@ -569,20 +552,6 @@
                                                         <hc:NumericUpDown Value="{Binding DetectionCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="1" Maximum="99"
                                                                           hc:BorderElement.CornerRadius="3" Height="28" Margin="4,0"
                                                                           HorizontalAlignment="Stretch" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="操作" Width="60" IsReadOnly="True">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <Button Content="×" Width="28" Height="28"
-                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                FontSize="18" FontWeight="Bold" Foreground="#FF5252"
-                                                                Background="Transparent" BorderThickness="0"
-                                                                Cursor="Hand"
-                                                                Command="{Binding DataContext.RemoveStationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                CommandParameter="{Binding}"
-                                                                hc:BorderElement.CornerRadius="4" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
@@ -614,7 +583,7 @@
                                     <TextBlock Text="当前版本" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
                                     <TextBlock Text="{x:Static models:NodeVersionInfo.NodeVersion}" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8" />
 
-                                    <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
+                                    <Expander Style="{StaticResource SectionExpander}" >
                                         <Expander.Header>
                                             <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>

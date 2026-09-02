@@ -130,10 +130,10 @@ namespace Samsun.SGamma.StationNode.Views
         {
             try
             {
-                //// 1. 保存日志参数到全局模型
+                // 1. 保存日志参数到全局模型（含检测日志开关跟随流程日志总开关，确保运行时读取的开关与界面一致）
                 //VM.SaveLogParamsToModel(StartUp.ParamModel);
 
-                //// 2. 持久化日志参数到 IConfig
+                // 2. 持久化日志参数到 IConfig
                 //SaveLogParamsToConfig();
 
                 // 3. 执行工位参数更新（新增逻辑：不删除已有变量/队列，仅对新增工位添加参数与流程）

@@ -105,35 +105,5 @@ namespace Samsun.SGamma.StationNode.Views
             if (node.InputDefines?.Length > 0)
                 node.InputDefines[0].RefId = OriginalInputRefId;
         }
-
-        /// <summary>
-        /// 选择文本变量作为发送值
-        /// </summary>
-        private void BtnSelectSendValue_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                if (ElementNode.InputDefines == null || ElementNode.InputDefines.Length == 0)
-                    return;
-
-                string name = string.Empty;
-                string key = string.Empty;
-                if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
-                {
-                    VM.SendValueStr = name;
-                    VM.SendValueKey = key;
-                }
-                else
-                {
-                    VM.SendValueStr = string.Empty;
-                    VM.SendValueKey = string.Empty;
-                }
-            }
-            catch
-            {
-                VM.SendValueStr = string.Empty;
-                VM.SendValueKey = string.Empty;
-            }
-        }
     }
 }

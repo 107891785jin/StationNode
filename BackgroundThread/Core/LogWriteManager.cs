@@ -1289,8 +1289,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         }
 
         /// <summary>
-        /// 入队触发日志End行（检测节点结果阶段结束时调用）
-        /// Start和触发条目由每个算法阶段开始时写入，触发CT由最后一个算法阶段开始时写入，End行由结果阶段补上
+        /// 入队触发日志End行（最后一个算法阶段开始时调用）
+        /// Start和触发条目由每个算法阶段开始时写入，触发CT由最后一个算法阶段开始时写入，End行由最后一个算法阶段补上
         /// </summary>
         internal void EnqueueTriggerLogEnd(string station, string detection, DateTime endTime)
         {

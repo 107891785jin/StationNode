@@ -82,8 +82,8 @@ namespace Samsun.SGamma.StationNode.Core
                 if (viewModel == null)
                 {
                     LogHelper.Debug("参数为空");
-                    Assign(2, new SwBooleanVariableValue(false));
-                    Assign(3, new SwTextVariableValue("参数为空"));
+                    Assign(1, new SwBooleanVariableValue(false));
+                    Assign(2, new SwTextVariableValue("参数为空"));
                     SetResultNG("参数为空".ToLanguage());
                     return ExecutionResult.Error;
                 }

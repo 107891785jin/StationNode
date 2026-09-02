@@ -29,6 +29,52 @@
                 <Setter Property="Foreground" Value="{DynamicResource TextBrushSecondary}" />
                 <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
+            <!-- 共享表格样式：表头浅灰无竖线 + 斑马纹浅灰行 + BrushPrimary 选中蓝底白字 -->
+            <Style x:Key="DataGridSharedHeaderStyle" TargetType="DataGridColumnHeader">
+                <Setter Property="Background" Value="{DynamicResource BrushRegion}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Padding" Value="8,0" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                <Setter Property="BorderThickness" Value="0,0,0,1" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="DataGridSharedCellStyle" TargetType="DataGridCell">
+                <Setter Property="Margin" Value="0,2" />
+                <Setter Property="Background" Value="{DynamicResource BrushRegion}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="DataGridCell">
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}">
+                                <ContentPresenter />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource BrushPrimary}" />
+                        <Setter Property="Foreground" Value="White" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="DataGridSharedRowStyle" TargetType="DataGridRow">
+                <Setter Property="Background" Value="{DynamicResource BrushBackground}" />
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource BrushSecondaryRegion}" />
+                    </Trigger>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource BrushPrimary}" />
+                        <Setter Property="Foreground" Value="White" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Window.DataContext>
@@ -118,7 +164,7 @@
 
                 <!-- 虚拟码映射表格：DataGrid 实现，列宽可拖动，单元格控件随列宽自适应 -->
                 <Border Grid.Row="2" Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="0" Margin="0,4,0,0">
-                    <DataGrid x:Name="MappingGrid"
+                    <sam:SDataGrid x:Name="MappingGrid"
                               ItemsSource="{Binding Mappings}"
                               AutoGenerateColumns="False"
                               IsReadOnly="True"
@@ -137,52 +183,22 @@
                               VerticalScrollBarVisibility="Auto"
                               RowHeight="38"
                               SelectionChanged="MappingGrid_SelectionChanged">
-                        <DataGrid.Resources>
-                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="Transparent" />
+                        <sam:SDataGrid.Resources>
+                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource ColorPrimary}" />
                             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="White" />
-                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="Transparent" />
+                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{DynamicResource ColorPrimary}" />
                             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="White" />
-                        </DataGrid.Resources>
-                        <DataGrid.ColumnHeaderStyle>
-                            <Style TargetType="DataGridColumnHeader">
-                                <Setter Property="Background" Value="{DynamicResource BrushBlack}" />
-                                <Setter Property="Foreground" Value="White" />
-                                <Setter Property="FontSize" Value="12" />
-                                <Setter Property="FontWeight" Value="Bold" />
-                                <Setter Property="Height" Value="32" />
-                                <Setter Property="Padding" Value="8,0" />
-                                <Setter Property="BorderThickness" Value="0" />
-                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                            </Style>
-                        </DataGrid.ColumnHeaderStyle>
-                        <DataGrid.CellStyle>
-                            <Style TargetType="DataGridCell">
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="DataGridCell">
-                                            <Border Background="{TemplateBinding Background}"
-                                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                                    BorderThickness="{TemplateBinding BorderThickness}">
-                                                <ContentPresenter />
-                                            </Border>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                                <Setter Property="BorderThickness" Value="0" />
-                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                            </Style>
-                        </DataGrid.CellStyle>
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
-                                <Setter Property="Background" Value="Transparent" />
-                                <Style.Triggers>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter Property="Background" Value="#1A000000" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DataGrid.RowStyle>
-                        <DataGrid.Columns>
+                        </sam:SDataGrid.Resources>
+                        <sam:SDataGrid.ColumnHeaderStyle>
+                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DataGridSharedHeaderStyle}" />
+                        </sam:SDataGrid.ColumnHeaderStyle>
+                        <sam:SDataGrid.CellStyle>
+                            <Style TargetType="DataGridCell" BasedOn="{StaticResource DataGridSharedCellStyle}" />
+                        </sam:SDataGrid.CellStyle>
+                        <sam:SDataGrid.RowStyle>
+                            <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridSharedRowStyle}" />
+                        </sam:SDataGrid.RowStyle>
+                        <sam:SDataGrid.Columns>
                             <DataGridTemplateColumn Header="序号" Width="70">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -196,7 +212,7 @@
                                                     VerticalAlignment="Center"
                                                     HorizontalContentAlignment="Center"
                                                     FontSize="12"
-                                                    Foreground="{DynamicResource TextBrushSecondary}" />
+                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -242,7 +258,7 @@
                                                     VerticalAlignment="Center"
                                                     HorizontalContentAlignment="Center"
                                                     FontSize="12"
-                                                    Foreground="{DynamicResource TextBrushSecondary}" />
+                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -275,8 +291,8 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                        </sam:SDataGrid.Columns>
+                    </sam:SDataGrid>
                 </Border>
             </Grid>
 

@@ -651,13 +651,11 @@ namespace Samsun.SGamma.StationNode.Helpers
                     );
                     return true;
                 }
-
                 return true;
             });
 
             return binValues;
         }
-
         #endregion
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections;
 using CommunityToolkit.Mvvm.Input;
 using Samsun.SGamma.FlowTools.Base;
 using Samsun.SGamma.StationNode.Helpers;
@@ -32,38 +33,41 @@ namespace Samsun.SGamma.StationNode.ViewModels
         }
 
         public IRelayCommand AddStationCommand { get; }
-        public IRelayCommand<StationInfo> RemoveStationCommand { get; }
+        /// <summary>删除选中工位命令（支持多选，参数为选中项集合）</summary>
+        public IRelayCommand<IList> RemoveStationsCommand { get; }
 
         #endregion
 
         #region 日志参数 - 开关
 
         private bool _ProcessLogEnabled = true;
+        /// <summary>
+        /// 流程日志总开关（控制流程/检测日志统一启用或禁用）
+        /// </summary>
         public bool ProcessLogEnabled
         {
             get => _ProcessLogEnabled;
             set => Set(ref _ProcessLogEnabled, value);
         }
 
-        private bool _DetectionLogEnabled = true;
-        public bool DetectionLogEnabled
-        {
-            get => _DetectionLogEnabled;
-            set => Set(ref _DetectionLogEnabled, value);
-        }
-
-        private bool _TimingLogEnabled = true;
-        public bool TimingLogEnabled
-        {
-            get => _TimingLogEnabled;
-            set => Set(ref _TimingLogEnabled, value);
-        }
-
         private bool _DebugLogEnabled = true;
+        /// <summary>
+        /// 调试日志开关（独立于流程日志总开关）
+        /// </summary>
         public bool DebugLogEnabled
         {
             get => _DebugLogEnabled;
             set => Set(ref _DebugLogEnabled, value);
+        }
+
+        private bool _TimingLogEnabled = true;
+        /// <summary>
+        /// 耗时日志开关（独立于流程日志总开关）
+        /// </summary>
+        public bool TimingLogEnabled
+        {
+            get => _TimingLogEnabled;
+            set => Set(ref _TimingLogEnabled, value);
         }
 
         #endregion
@@ -128,24 +132,66 @@ namespace Samsun.SGamma.StationNode.ViewModels
         public WinStationSettingVM()
         {
             AddStationCommand = new RelayCommand(AddStation);
-            RemoveStationCommand = new RelayCommand<StationInfo>(RemoveStation);
+            RemoveStationsCommand = new RelayCommand<IList>(RemoveStations);
         }
 
         #region 工位管理方法
 
         public void AddStation()
         {
-            Stations.Add(new StationInfo());
+            Stations.Add(new StationInfo(NextStationName()));
             RefreshIndices();
         }
 
-        public void RemoveStation(StationInfo station)
+        /// <summary>
+        /// 生成下一个默认工位名：工位1、工位2、工位3...（自动递增，避开已占用编号）
+        /// </summary>
+        private string NextStationName()
         {
-            if (station != null && Stations.Contains(station))
+            int maxNumber = 0;
+            foreach (var station in Stations)
             {
-                Stations.Remove(station);
-                RefreshIndices();
+                if (string.IsNullOrWhiteSpace(station.Name))
+                    continue;
+
+                var name = station.Name.Trim();
+                if (name.StartsWith("工位", StringComparison.Ordinal) &&
+                    int.TryParse(name.Substring(2), out int number) && number > maxNumber)
+                {
+                    maxNumber = number;
+                }
             }
+
+            return $"工位{maxNumber + 1}";
+        }
+
+        /// <summary>
+        /// 删除选中的工位（支持多选），删除后默认选中上一行
+        /// </summary>
+        public void RemoveStations(IList selected)
+        {
+            if (selected == null || selected.Count == 0)
+                return;
+
+            var selectedList = selected.Cast<StationInfo>().Where(s => s != null && Stations.Contains(s)).ToList();
+            if (selectedList.Count == 0)
+                return;
+
+            // 记录最早选中项在原集合中的索引，删除后选中其上一行
+            int targetIndex = Stations.IndexOf(selectedList[0]) - 1;
+
+            foreach (var station in selectedList)
+                Stations.Remove(station);
+
+            RefreshIndices();
+
+            if (Stations.Count == 0)
+                return;
+
+            if (targetIndex < 0) targetIndex = 0;
+            if (targetIndex >= Stations.Count) targetIndex = Stations.Count - 1;
+
+            SelectedStation = Stations[targetIndex];
         }
 
         public void RefreshIndices()
@@ -217,6 +263,8 @@ namespace Samsun.SGamma.StationNode.ViewModels
             StationDeviceHelper.PruneStaleRecords(stationNames);
 
             StationDevices.Clear();
+            // 默认设备：未配置设备（新增工位）时默认选中设备列表的第一个，与信号节点执行时的回退逻辑一致
+            string defaultDevice = DeviceList.Count > 0 ? DeviceList[0] : string.Empty;
             for (int i = 0; i < stationNames.Count; i++)
             {
                 records.TryGetValue(stationNames[i], out var rec);
@@ -224,7 +272,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
                 {
                     Index = i + 1,
                     Name = stationNames[i],
-                    Device = rec?.Device ?? string.Empty,
+                    Device = !string.IsNullOrWhiteSpace(rec?.Device) ? rec.Device : defaultDevice,
                     MonitorTimeMs = rec != null ? Math.Max(1, rec.MonitorTimeMs) : 1,
                     DeviceList = DeviceList
                 });
@@ -264,9 +312,8 @@ namespace Samsun.SGamma.StationNode.ViewModels
                 return;
 
             ProcessLogEnabled = model.ProcessLogEnabled;
-            DetectionLogEnabled = model.DetectionLogEnabled;
-            TimingLogEnabled = model.TimingLogEnabled;
             DebugLogEnabled = model.DebugLogEnabled;
+            TimingLogEnabled = model.TimingLogEnabled;
             SummaryTimeout = model.SummaryTimeout;
             MesTimeout = model.MesTimeout;
             GradeTimeout = model.GradeTimeout;
@@ -285,9 +332,10 @@ namespace Samsun.SGamma.StationNode.ViewModels
                 return;
 
             model.ProcessLogEnabled = ProcessLogEnabled;
-            model.DetectionLogEnabled = DetectionLogEnabled;
-            model.TimingLogEnabled = TimingLogEnabled;
+            // 检测日志跟随流程日志总开关：确保检测节点执行时读取的开关与界面一致
+            model.DetectionLogEnabled = ProcessLogEnabled;
             model.DebugLogEnabled = DebugLogEnabled;
+            model.TimingLogEnabled = TimingLogEnabled;
             model.SummaryTimeout = SummaryTimeout;
             model.MesTimeout = MesTimeout;
             model.GradeTimeout = GradeTimeout;

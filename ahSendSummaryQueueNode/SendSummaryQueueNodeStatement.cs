@@ -148,7 +148,6 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     outputMessage.Append("未找到汇总队列组");
                     SetResultNG(outputMessage.ToString());
-                    Assign(0, new SwBooleanVariableValue(false));
                     Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                     return ExecutionResult.Error;
                 }
@@ -157,34 +156,12 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     outputMessage.Append($"未找到检测[{_cachedDetectionName}]对应的队列");
                     SetResultNG(outputMessage.ToString());
-                    Assign(0, new SwBooleanVariableValue(false));
                     Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                     return ExecutionResult.Error;
                 }
 
-                // 2. 获取发送值：优先使用引用变量，其次使用手动填写的值，最后默认"1"
+                // 2. 发送值固定为"1"（固定发送汇总信号1）
                 string sendValue = "1";
-                var refKey = AlgElementNode.Inputs?.SendValueKey;
-                if (!string.IsNullOrWhiteSpace(refKey))
-                {
-                    // 引用了文本变量，解析变量值
-                    sendValue = VariableHelper.ResolveTextVariableValue(refKey, Cancellation, "发送汇总队列读取文本变量失败");
-                    if (string.IsNullOrWhiteSpace(sendValue))
-                    {
-                        outputMessage.Append($"引用变量值读取失败");
-                        SetResultNG(outputMessage.ToString());
-                        Assign(0, new SwBooleanVariableValue(false));
-                        Assign(1, new SwTextVariableValue(outputMessage.ToString()));
-                        return ExecutionResult.Error;
-                    }
-                }
-                else
-                {
-                    // 未引用变量，使用手动填写的值
-                    sendValue = AlgElementNode.Inputs?.SendValue;
-                    if (string.IsNullOrWhiteSpace(sendValue))
-                        sendValue = "1";
-                }
 
                 // 3. 入队
                 var enqueParam = new DataQueueEnqueParam
@@ -202,7 +179,6 @@ namespace Samsun.SGamma.StationNode.Core
                 outputMessage.Append($"已发送汇总信号: 工位={_cachedStationName}, 检测={_cachedDetectionName}, 值={sendValue}");
                 LogHelper.Debug(outputMessage.ToString());
 
-                Assign(0, new SwBooleanVariableValue(true));
                 Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                 SetResultOK();
                 return ExecutionResult.Success;
@@ -212,7 +188,6 @@ namespace Samsun.SGamma.StationNode.Core
                 LogHelper.Error($"发送汇总队列节点执行异常", ex);
                 outputMessage.Append($"执行异常: {ex.Message}");
                 SetResultNG(outputMessage.ToString());
-                Assign(0, new SwBooleanVariableValue(false));
                 Assign(1, new SwTextVariableValue(outputMessage.ToString()));
                 return ExecutionResult.Error;
             }
