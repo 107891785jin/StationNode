@@ -48,16 +48,13 @@ namespace Samsun.SGamma.StationNode.Core
         {
             try
             {
-                var taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
-                if (taskTree == null)
+                var ident = NodeIdentifier.Resolve(_workflowDesigner, ElementNode);
+                if (ident == null)
                     return;
 
-                BoTree<AElementNode> taskTreeDynamic = taskTree;
-                string taskTreeName = taskTreeDynamic.Data.Name;
-
-                _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
-                _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
-                _cachedCurrentIndex = CalculateCurrentIndex(taskTreeDynamic);
+                _cachedStationName = ident.StationName;
+                _cachedProcessType = ident.ProcessType;
+                _cachedCurrentIndex = ident.CurrentIndex;
 
                 var processType = _cachedProcessType;
                 string addressKeyword;
@@ -211,37 +208,8 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private static double ResolveSendValue(int currentIndex)
         {
-            return currentIndex switch
-            {
-                0 => 3,
-                1 => 4,
-                2 => 2,
-                _ => 0
-            };
+            return FlowIndexMap.SignalSendValue(currentIndex);
         }
 
-        /// <summary>
-        /// 前序遍历任务树，统计同类型节点数量并确定当前节点的次序索引
-        /// </summary>
-        private int CalculateCurrentIndex(BoTree<AElementNode> taskTree)
-        {
-            var sameTypeNodes = new List<AElementNode>();
-            taskTree.Preorder(new Func<AElementNode, bool>(r =>
-            {
-                if (r == null)
-                    return true;
-
-                if (!string.IsNullOrWhiteSpace(AlgElementNode.NodeType) && r.NodeType == AlgElementNode.NodeType)
-                    sameTypeNodes.Add(r);
-
-                return true;
-            }));
-
-            int index = sameTypeNodes.IndexOf(ElementNode);
-            if (index < 0)
-                index = 0;
-
-            return index;
-        }
     }
 }

@@ -43,16 +43,15 @@ namespace Samsun.SGamma.StationNode.Core
         {
             try
             {
-                var taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
-                if (taskTree == null)
+                var ident = NodeIdentifier.Resolve(_workflowDesigner, ElementNode);
+                if (ident == null)
                     return;
 
-                BoTree<AElementNode> taskTreeDynamic = taskTree;
-                _cachedTaskTreeName = taskTreeDynamic.Data.Name;
+                _cachedTaskTreeName = ident.TaskTreeName;
                 _cachedIsInitFlow = _cachedTaskTreeName.Contains("初始化".ToLanguage());
-                _cachedStationName = LogElementNodeHelper.GetStationSegments(_cachedTaskTreeName).FirstOrDefault();
-                _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(_cachedTaskTreeName);
-                _cachedCurrentIndex = CalculateCurrentIndex(taskTreeDynamic);
+                _cachedStationName = ident.StationName;
+                _cachedProcessType = ident.ProcessType;
+                _cachedCurrentIndex = ident.CurrentIndex;
 
                 // 同步节点名称
                 string nodeName;
@@ -197,28 +196,5 @@ namespace Samsun.SGamma.StationNode.Core
             }
         }
 
-        /// <summary>
-        /// 前序遍历任务树，统计同类型节点数量并确定当前节点的次序索引
-        /// </summary>
-        private int CalculateCurrentIndex(BoTree<AElementNode> taskTree)
-        {
-            var sameTypeNodes = new List<AElementNode>();
-            taskTree.Preorder(new Func<AElementNode, bool>(r =>
-            {
-                if (r == null)
-                    return true;
-
-                if (!string.IsNullOrWhiteSpace(AlgElementNode.NodeType) && r.NodeType == AlgElementNode.NodeType)
-                    sameTypeNodes.Add(r);
-
-                return true;
-            }));
-
-            int index = sameTypeNodes.IndexOf(ElementNode);
-            if (index < 0)
-                index = 0;
-
-            return index;
-        }
     }
 }

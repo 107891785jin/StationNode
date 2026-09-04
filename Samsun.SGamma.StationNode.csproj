@@ -47,6 +47,10 @@
 	<ItemGroup>
 		<Resource Include="Resources\Icons.xaml" />
 	</ItemGroup>
+	<ItemGroup>
+		<!-- 排除测试工作文件夹下的测试工程，避免重复类型定义冲突 -->
+		<Compile Remove="doc\**\*.cs" />
+	</ItemGroup>
 	<Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipXCopyPostBuild)' != 'true'">
 		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\泰达\SGamma_V3.2.0_20260808080341\bin\&quot; /Y" />
 	</Target>

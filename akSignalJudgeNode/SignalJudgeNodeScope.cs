@@ -51,15 +51,12 @@ namespace Samsun.SGamma.StationNode.Core
         {
             try
             {
-                var taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
-                if (taskTree == null)
+                var ident = NodeIdentifier.Resolve(_workflowDesigner, ElementNode);
+                if (ident == null)
                     return;
 
-                BoTree<AElementNode> taskTreeDynamic = taskTree;
-                string taskTreeName = taskTreeDynamic.Data.Name;
-
-                _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
-                _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
+                _cachedStationName = ident.StationName;
+                _cachedProcessType = ident.ProcessType;
 
                 // 初始化时缓存工位设备与监控延时（从工位配置解析一次，避免每次执行重复读取）
                 _cachedWaitTimeMs = StationDeviceHelper.GetMonitorTimeMs(_cachedStationName);

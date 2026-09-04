@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# 双Agent协作测试工作产物（doc 目录整体忽略：迭代归档 + 测试报告 + 独立测试工程）
+doc/

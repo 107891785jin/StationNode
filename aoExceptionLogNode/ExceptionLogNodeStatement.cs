@@ -49,9 +49,15 @@ namespace Samsun.SGamma.StationNode.Core
                 if (taskTree == null)
                     return;
 
-                _cachedStationName = ResolveStationName(taskTree);
-                _cachedProcessType = ResolveProcessType(taskTree);
-                _cachedCurrentIndex = CalculateCurrentIndexInCurrentProcess(taskTree, _cachedProcessType);
+                var ident = NodeIdentifier.Resolve(taskTree, ElementNode);
+                if (ident == null)
+                    return;
+
+                _cachedStationName = ident.StationName ?? "默认工位";
+                _cachedProcessType = ident.ProcessType ?? ProcessType.Start;
+                // 容差规则：在第2~3个异常节点之间夹入的警告节点参与索引计算（解决B类型流程用警告节点替代异常节点打印的索引错乱）
+                _cachedCurrentIndex = NodeIndexHelper.SameTypeIndexWithTolerance(
+                    ident.TaskTree, ElementNode, WarningLogNode.StrNodeType, 2, 3);
 
                 // 同步节点名称为模板显示名
                 var sequence = LogElementNodeHelper.GetExceptionLogTemplateSequenceByProcessType(_cachedProcessType);
@@ -159,115 +165,6 @@ namespace Samsun.SGamma.StationNode.Core
                 return ExecutionResult.Error;
             }
         }
-
-        #region 上下文解析
-
-        /// <summary>
-        /// 一次性解析当前节点的任务树，供上下文解析方法共用，避免重复调用 Resolve/GetTaskTree
-        /// </summary>
-        private BoTree<AElementNode> ResolveTaskTree()
-        {
-            try
-            {
-                return _workflowDesigner.GetTaskTree(ElementNode);
-            }
-            catch (Exception ex)
-            {
-                LogHelper.Warning($"异常日志解析任务树失败: {ex.Message}");
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// 从任务树中解析工位名称
-        /// </summary>
-        private string ResolveStationName(BoTree<AElementNode> taskTree)
-        {
-            try
-            {
-                string taskTreeName = taskTree?.Data?.Name ?? string.Empty;
-
-                return LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
-            }
-            catch (Exception ex)
-            {
-                LogHelper.Warning($"异常日志解析工位失败: {ex.Message}");
-                return "默认工位";
-            }
-        }
-
-        /// <summary>
-        /// 从任务树名称中识别流程类型（开始/结束）
-        /// </summary>
-        private ProcessType ResolveProcessType(BoTree<AElementNode> taskTree)
-        {
-            try
-            {
-                string taskTreeName = taskTree?.Data?.Name ?? string.Empty;
-
-                var processType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
-                if (processType.HasValue)
-                    return processType.Value;
-            }
-            catch (Exception ex)
-            {
-                LogHelper.Warning($"异常日志解析流程类型失败: {ex.Message}");
-            }
-            // 默认按开始流程处理
-            return ProcessType.Start;
-        }
-
-        /// <summary>
-        /// 在当前流程子树内统计同类型异常节点数量，确定当前节点的次序索引
-        /// 仅遍历当前任务树（流程）内的节点，不跨流程统计
-        /// 在第三个异常节点到第四个异常节点之间，允许匹配1个警告节点参与索引计算
-        /// 以解决B类型流程使用警告节点替代异常节点打印触发异常导致的索引错乱
-        /// </summary>
-        private int CalculateCurrentIndexInCurrentProcess(BoTree<AElementNode> taskTree, ProcessType processType)
-        {
-            try
-            {
-                var sameTypeNodes = new List<AElementNode>();
-                bool warningNodeAdded = false;
-                int exceptionNodeCount = 0;
-
-                taskTree.Preorder(new Func<AElementNode, bool>(r =>
-                {
-                    if (r == null)
-                        return true;
-
-                    if (!string.IsNullOrWhiteSpace(AlgElementNode.NodeType) && r.NodeType == AlgElementNode.NodeType)
-                    {
-                        sameTypeNodes.Add(r);
-                        exceptionNodeCount++;
-                    }
-                    else if (r.NodeType == WarningLogNode.StrNodeType
-                             && exceptionNodeCount >= 2
-                             && exceptionNodeCount < 3
-                             && !warningNodeAdded)
-                    {
-                        sameTypeNodes.Add(r);
-                        warningNodeAdded = true;
-                    }
-
-                    return true;
-                }));
-
-                int index = sameTypeNodes.IndexOf(ElementNode);
-                if (index < 0)
-                    index = 0;
-
-                LogHelper.Debug($"异常节点 流程类型={processType}, 同类型数量={sameTypeNodes.Count}, 当前索引={index}, 已含警告节点={warningNodeAdded}");
-                return index;
-            }
-            catch (Exception ex)
-            {
-                LogHelper.Warning($"异常日志计算节点索引失败: {ex.Message}");
-                return 0;
-            }
-        }
-
-        #endregion
 
         #region 日志内容构建
 

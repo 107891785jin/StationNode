@@ -48,16 +48,13 @@ namespace Samsun.SGamma.StationNode.Core
         {
             try
             {
-                var taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
-                if (taskTree == null)
+                var ident = NodeIdentifier.Resolve(_workflowDesigner, ElementNode);
+                if (ident == null)
                     return;
 
-                BoTree<AElementNode> taskTreeDynamic = taskTree;
-                string taskTreeName = taskTreeDynamic.Data.Name;
-
-                _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
-                _cachedProcessType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
-                _cachedCurrentIndex = CalculateCurrentIndex(taskTreeDynamic);
+                _cachedStationName = ident.StationName;
+                _cachedProcessType = ident.ProcessType;
+                _cachedCurrentIndex = ident.CurrentIndex;
 
                 // 预查找状态变量
                 if (!string.IsNullOrWhiteSpace(_cachedStationName))
@@ -149,30 +146,6 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 前序遍历任务树，确定当前节点在同类型节点中的次序索引
-        /// </summary>
-        private int CalculateCurrentIndex(BoTree<AElementNode> taskTree)
-        {
-            var sameTypeNodes = new List<AElementNode>();
-            taskTree.Preorder(new Func<AElementNode, bool>(r =>
-            {
-                if (r == null)
-                    return true;
-
-                if (!string.IsNullOrWhiteSpace(ElementNode.NodeType) && r.NodeType == ElementNode.NodeType)
-                    sameTypeNodes.Add(r);
-
-                return true;
-            }));
-
-            int index = sameTypeNodes.IndexOf(ElementNode);
-            if (index < 0)
-                index = 0;
-
-            return index;
-        }
-
-        /// <summary>
         /// 从全局变量中查找指定工位的状态变量（构造时一次性查找，避免每次执行重复遍历）
         /// </summary>
         private VariableDefine FindStatusVariable(string stationName)
@@ -245,27 +218,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private double GetExpectedStatus(ProcessType processType, int currentIndex)
         {
-            if (processType == ProcessType.Start)
-            {
-                return currentIndex switch
-                {
-                    0 => 1,
-                    1 => 2,
-                    2 => 0,
-                    _ => -1
-                };
-            }
-            else if (processType == ProcessType.End)
-            {
-                return currentIndex switch
-                {
-                    0 => 0,
-                    1 => 2,
-                    2 => 1,
-                    _ => -1
-                };
-            }
-            return -1;
+            return FlowIndexMap.StatusExpected(processType, currentIndex);
         }
 
         /// <summary>
