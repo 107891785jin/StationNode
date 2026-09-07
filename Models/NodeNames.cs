@@ -20,6 +20,7 @@ namespace Samsun.SGamma.StationNode.Models
         public const string SignalJudge = "信号判断";
         public const string SignalSend = "信号发送";
         public const string SendBinSignal = "分档信号发送";
+        public const string SendBinRequest = "分档请求";
         public const string SendSummaryQueue = "汇总队列发送";
         public const string ReceiveSummaryQueue = "汇总队列接收";
         public const string ClearSummaryQueue = "汇总队列清空";

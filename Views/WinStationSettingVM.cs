@@ -144,25 +144,41 @@ namespace Samsun.SGamma.StationNode.ViewModels
         }
 
         /// <summary>
-        /// 生成下一个默认工位名：工位1、工位2、工位3...（自动递增，避开已占用编号）
+        /// 生成下一个默认工位名：工位1、工位2、工位3...（自动递增）。
+        /// 自动与当前配置（Stations）及项目中已有流程的工位对比，若已有则序号加一，直到没有已有的。
         /// </summary>
         private string NextStationName()
         {
-            int maxNumber = 0;
+            // 既有编号来源：当前配置表 + 项目中已有流程的工位
+            var occupied = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
             foreach (var station in Stations)
             {
-                if (string.IsNullOrWhiteSpace(station.Name))
-                    continue;
-
-                var name = station.Name.Trim();
-                if (name.StartsWith("工位", StringComparison.Ordinal) &&
-                    int.TryParse(name.Substring(2), out int number) && number > maxNumber)
-                {
-                    maxNumber = number;
-                }
+                if (!string.IsNullOrWhiteSpace(station.Name))
+                    occupied.Add(station.Name.Trim());
             }
 
-            return $"工位{maxNumber + 1}";
+            try
+            {
+                var existing = StationParameterService.GetStationsWithProcesses();
+                if (existing != null)
+                {
+                    foreach (var name in existing)
+                    {
+                        if (!string.IsNullOrWhiteSpace(name))
+                            occupied.Add(name.Trim());
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                LogHelper.Error("获取已有工位失败，仅按当前配置命名", ex);
+            }
+
+            int number = 1;
+            while (occupied.Contains($"工位{number}"))
+                number++;
+
+            return $"工位{number}";
         }
 
         /// <summary>

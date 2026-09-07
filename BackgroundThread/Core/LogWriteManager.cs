@@ -312,7 +312,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         {
             try
             {
-                var stationNames = LogElementNodeHelper.GetAllStationNamesFromGlobalVariables();
+                var stationNames = StationParameterService.GetStationsWithProcesses();
                 var now = DateTime.Now;
 
                 foreach (var station in stationNames)

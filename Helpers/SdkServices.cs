@@ -18,6 +18,8 @@ namespace Samsun.SGamma.StationNode.Helpers
         private static IDataQueueManager _dataQueueManager;
         private static IDeviceDriverManager _deviceDriverManager;
         private static ISGammaMainWin _sGammaMainWin;
+        private static IResultOutputCache _resultOutputCache;
+        private static IResultOutputManager _resultOutputManager;
 
         /// <summary>缓存的变量作用域（首次访问时 Resolve，之后复用）</summary>
         public static IVariableScope VariableScope =>
@@ -54,5 +56,13 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <summary>缓存的主窗口（首次访问时 Resolve，之后复用）</summary>
         public static ISGammaMainWin SGammaMainWin =>
             _sGammaMainWin ??= ContainerBuilderHelper.Resolve<ISGammaMainWin>();
+
+        /// <summary>缓存的结果输出缓存（首次访问时 Resolve，之后复用）</summary>
+        public static IResultOutputCache ResultOutputCache =>
+            _resultOutputCache ??= ContainerBuilderHelper.Resolve<IResultOutputCache>();
+
+        /// <summary>缓存的结果输出管理器（首次访问时 Resolve，之后复用）</summary>
+        public static IResultOutputManager ResultOutputManager =>
+            _resultOutputManager ??= ContainerBuilderHelper.Resolve<IResultOutputManager>();
     }
 }

@@ -72,7 +72,7 @@ namespace Samsun.SGamma.StationNode.Core
 
         public int GetIndex()
         {
-            return 16;
+            return 17;
         }
 
         public Type GetNodeType()

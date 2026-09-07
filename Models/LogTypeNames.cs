@@ -11,6 +11,7 @@ namespace Samsun.SGamma.StationNode.Models
         public const string TriggerLog = "触发日志";
         public const string TimingLog = "耗时日志";
         public const string DebugLog = "调试日志";
+        public const string BinRequestLog = "分档请求";
 
         /// <summary>写所有工位文件时使用的公共工位名</summary>
         public const string CommonStation = "公共";

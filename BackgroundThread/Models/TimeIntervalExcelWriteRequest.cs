@@ -26,6 +26,6 @@ namespace Samsun.SGamma.StationNode.BackgroundThread.Models
         /// <summary>
         /// 写入区间数据
         /// </summary>
-        public IList<TimeIntervalExcelWriteInterval> Rows { get; set; } = new List<TimeIntervalExcelWriteInterval>();
+        public IList<TimeIntervalExcelWriteInterval> Rows { get; set; } = new List<TimeIntervalExcelWriteInterval>();  
     }
 }

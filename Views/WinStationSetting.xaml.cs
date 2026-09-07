@@ -7,6 +7,7 @@ using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -126,59 +127,6 @@ namespace Samsun.SGamma.StationNode.Views
             }
         }
 
-        private void BtnUpdate_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                // 1. 保存日志参数到全局模型（含检测日志开关跟随流程日志总开关，确保运行时读取的开关与界面一致）
-                //VM.SaveLogParamsToModel(StartUp.ParamModel);
-
-                // 2. 持久化日志参数到 IConfig
-                //SaveLogParamsToConfig();
-
-                // 3. 执行工位参数更新（新增逻辑：不删除已有变量/队列，仅对新增工位添加参数与流程）
-                // 先提交工位管理表未完成的单元格编辑，确保产品数/检测数已写入绑定源后再解析
-                CommitDeviceGridEdits();
-
-                var stations = VM.ParseStationConfigs();
-
-                bool hasChanges = false;
-                string result = string.Empty;
-
-                if (stations.Count > 0)
-                {
-                    // 持久化设备映射（更新完成后工位配置会被清理，设备需保留供运行时读取）
-                    SaveDeviceConfigs();
-
-                    (hasChanges, result) = StationParameterService.ApplyStationParameters(stations);
-                    LogHelper.Info($"工位参数更新: {result}");
-                    TipExtension.Success($"更新成功！{result}");
-
-                    // 更新完成后不再保留工位参数配置
-                    ClearStationConfigs();
-                }
-                else
-                {
-                    TipExtension.Warning("未配置工位，无需更新");
-                }
-
-                // 仅在确有变更时启动一次流程刷新，避免无变化（仅保存）时也触发运行副作用
-                if (hasChanges)
-                {
-                    // 刷新主流程设计器流程列表：模拟“切换到其他界面再切回”，让新增/复制的流程立刻显示
-                    RefreshWorkflowDesignerList();
-                }
-
-                Close();
-
-            }
-            catch (Exception ex)
-            {
-                LogHelper.Error("更新参数设置异常", ex);
-                TipExtension.Error("更新异常：" + ex.Message);
-            }
-        }
-
         /// <summary>
         /// 刷新主界面流程设计器的流程列表。
         /// 主程序只有在从其他界面切换回流程设计面板时才重新加载流程树，
@@ -217,12 +165,6 @@ namespace Samsun.SGamma.StationNode.Views
                 {
                     DeviceConfigGrid.CommitEdit(DataGridEditingUnit.Cell, true);
                     DeviceConfigGrid.CommitEdit(DataGridEditingUnit.Row, true);
-                }
-
-                if (StationParamGrid != null)
-                {
-                    StationParamGrid.CommitEdit(DataGridEditingUnit.Cell, true);
-                    StationParamGrid.CommitEdit(DataGridEditingUnit.Row, true);
                 }
             }
             catch (Exception ex)

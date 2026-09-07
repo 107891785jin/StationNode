@@ -103,6 +103,19 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                         $"写入行数={sortedEntries.Count}, " +
                         $"时间范围={sortedEntries.First().Time:yyyy-MM-dd HH:mm:ss.fff} ~ {sortedEntries.Last().Time:yyyy-MM-dd HH:mm:ss.fff}");
                 }
+                else if (safeLogType == LogTypeNames.BinRequestLog)
+                {
+                    // 分档请求运行日志：文件 {分档请求} 运行日志 HH时.txt，直接放在小时目录下
+                    var fileName = $"{{{safeLogType}}} 运行日志 {hourTime:HH}时.txt";
+                    var baseFilePath = Path.Combine(hourDirectory, fileName);
+                    var currentFile = LogFileHelper.GetCurrentFilePath(baseFilePath);
+
+                    LogFileHelper.AppendEntriesToFile(currentFile, sortedEntries);
+
+                    BackgroundThreadLog.Info($"[TextLogWriter] 分档请求日志写入完成: 文件={currentFile}, " +
+                        $"写入行数={sortedEntries.Count}, " +
+                        $"时间范围={sortedEntries.First().Time:yyyy-MM-dd HH:mm:ss.fff} ~ {sortedEntries.Last().Time:yyyy-MM-dd HH:mm:ss.fff}");
+                }
                 else
                 {
                     // 普通模式：写入指定工位的日志文件，直接放在小时目录下

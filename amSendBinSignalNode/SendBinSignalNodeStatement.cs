@@ -126,15 +126,17 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     DeviceDriveName = deviceName,
                     Address = address,
-                    DataType = "ushort"
+                    DataType = "ushort",
+                    DataLen = binValues.Count
                 };
 
                 var writeValues = binValues
                      .Select(binValue => (IVariableValue)new SwNumberVariableValue(binValue))
-                     .ToList();
+                     .ToList()
+                     .ToArray();
 
 
-                if (!DeviceDriverHelper.WriteRegister(writeItem, address, writeValues.ToArray()))
+                if (!DeviceDriverHelper.WriteRegister(writeItem, writeValues))
                 {
                     LogHelper.Warning($"写入分档信号失败: 工位={stationName}, 设备={deviceName}, 地址={address}, 值={binValues}");
                     SetResultNG($"写入分档信号失败:  地址={address}，值={binValues}");
@@ -147,7 +149,7 @@ namespace Samsun.SGamma.StationNode.Core
                 // 8. 输出分档结果到第二个输出变量
                 Assign(1, new SwTextVariableValue($"（分档结果：{resultText}）"));
 
-                LogHelper.Debug($"发送分档信号: 工位={stationName}, 设备={deviceName}, 分档结果={resultText}, 写入数量={writeValues.Count}");
+                LogHelper.Debug($"发送分档信号: 工位={stationName}, 设备={deviceName}, 分档结果={resultText}, 写入数量={writeValues.Length}");
                 SetResultOK();
                 return ExecutionResult.Success;
             }

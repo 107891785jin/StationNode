@@ -107,14 +107,15 @@ namespace Samsun.SGamma.StationNode.Helpers
             var workflowDesigner = SdkServices.WorkflowDesigner;
             if (workflowDesigner != null)
             {
-                // 未指定模板工位时自动检测首个有流程的工位作为源工位
+                // 未指定模板工位时：优先读配置"模板工位"，否则自动识别项目中首个"全包含 开始/结束/检测"的工位作为模板
                 if (string.IsNullOrWhiteSpace(templateStationName))
-                    templateStationName = GetStationsWithProcesses().FirstOrDefault();
+                    templateStationName = ReadSavedTemplateStation()
+                                       ?? FindFirstFullTemplateStation();
 
                 addedProcesses = AutoCompleteProcesses(workflowDesigner, stations, templateStationName);
                 if (addedProcesses.Count > 0)
                 {
-                    outputMessage.Append($"; 新增流程: {addedProcesses.Count}个(源工位:{templateStationName})");
+                    outputMessage.Append($"; 新增流程: {addedProcesses.Count}个(模板工位:{templateStationName})");
                 }
             }
 
@@ -128,6 +129,100 @@ namespace Samsun.SGamma.StationNode.Helpers
             }
 
             return (hasChanges, outputMessage.ToString());
+        }
+
+        /// <summary>
+        /// 识别项目中首个"全包含 开始/结束/检测"三种流程的工位作为模板。
+        /// 遍历所有任务，按工位归类；某工位同时具备 Start、End、Detect 即视为完整模板，返回第一个。
+        /// 找不到则返回 null（此时无模板工位，复制流程将跳过）。
+        /// </summary>
+        public static string FindFirstFullTemplateStation()
+        {
+            var workflowDesigner = SdkServices.WorkflowDesigner;
+            if (workflowDesigner == null)
+                return null;
+
+            var taskNameAndIds = workflowDesigner.GetTaskNameAndIds();
+            if (taskNameAndIds == null)
+                return null;
+
+            var stationTypes = new Dictionary<string, HashSet<ProcessType>>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var tni in taskNameAndIds)
+            {
+                if (string.IsNullOrWhiteSpace(tni.Item1))
+                    continue;
+
+                var segments = LogElementNodeHelper.GetStationSegments(tni.Item1);
+                if (segments.Count == 0)
+                    continue;
+
+                string station = segments[0].Trim();
+                if (string.IsNullOrWhiteSpace(station))
+                    continue;
+
+                var processType = LogElementNodeHelper.GetProcessTypeByContains(tni.Item1);
+                if (processType == null)
+                    continue;
+
+                if (!stationTypes.TryGetValue(station, out var types))
+                {
+                    types = new HashSet<ProcessType>();
+                    stationTypes[station] = types;
+                }
+                types.Add(processType.Value);
+            }
+
+            foreach (var kvp in stationTypes)
+            {
+                if (kvp.Value.Contains(ProcessType.Start) &&
+                    kvp.Value.Contains(ProcessType.End) &&
+                    kvp.Value.Contains(ProcessType.Detect))
+                {
+                    return kvp.Key;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 读取配置中保存的模板工位名（工位参数/模板工位）；未配置返回 null
+        /// </summary>
+        public static string ReadSavedTemplateStation()
+        {
+            try
+            {
+                var config = SdkServices.Config;
+                if (config == null)
+                    return null;
+
+                var saved = config.ReadConfig("工位参数", "模板工位", "");
+                return string.IsNullOrWhiteSpace(saved) ? null : saved.Trim();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Warning($"读取模板工位配置失败: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 保存模板工位名到配置（工位参数/模板工位）
+        /// </summary>
+        public static void SaveTemplateStation(string templateStationName)
+        {
+            try
+            {
+                var config = SdkServices.Config;
+                if (config == null)
+                    return;
+
+                config.WriteConfig("工位参数", "模板工位", templateStationName ?? string.Empty);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Warning($"保存模板工位配置失败: {ex.Message}");
+            }
         }
 
         /// <summary>

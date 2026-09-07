@@ -439,137 +439,6 @@
                     </TabItem>
 
                     <!-- 管理 Tab -->
-                    <TabItem Header="管理" Style="{StaticResource CustomTabItemStyle}">
-                        <StackPanel Orientation="Vertical" Margin="10,5,10,5">
-                            <Border Style="{StaticResource ModuleCardStyle}">
-                                <StackPanel Orientation="Vertical">
-                                    <Grid Margin="0,0,0,10">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="auto" />
-                                            <ColumnDefinition Width="auto" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="auto" />
-                                            <ColumnDefinition Width="auto" />
-                                            <ColumnDefinition Width="auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="🏭" FontSize="16" Margin="0,0,8,0" />
-                                        <TextBlock Grid.Column="1" Text="工位管理" FontSize="13" FontWeight="Bold"
-                                                   Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
-                                        <Button Grid.Column="3" Width="70" Height="28" Margin="0,0,8,0"
-                                                Command="{Binding AddStationCommand}"
-                                                Content="新增"
-                                                Style="{StaticResource ButtonPrimary}"
-                                                FontSize="11" hc:BorderElement.CornerRadius="4" />
-                                        <Button Grid.Column="4" Width="70" Height="28"
-                                                Command="{Binding RemoveStationsCommand}"
-                                                CommandParameter="{Binding SelectedItems, ElementName=StationParamGrid}"
-                                                Content="删除"
-                                                Style="{StaticResource ButtonDanger}"
-                                                FontSize="11" hc:BorderElement.CornerRadius="4" />
-                                    </Grid>
-                                    <Rectangle Fill="{DynamicResource BorderBrush}" Height="1" Margin="0,0,0,10" />
-                                    <DataGrid x:Name="StationParamGrid"
-                                             ItemsSource="{Binding Stations}"
-                                             SelectedItem="{Binding SelectedStation}"
-                                             AutoGenerateColumns="False"
-                                             CanUserAddRows="False"
-                                             CanUserDeleteRows="False"
-                                             CanUserReorderColumns="False"
-                                             CanUserSortColumns="False"
-                                             SelectionMode="Extended"
-                                             SelectionUnit="FullRow"
-                                             HeadersVisibility="Column"
-                                             GridLinesVisibility="None"
-                                             BorderThickness="0"
-                                             Background="Transparent"
-                                             RowBackground="Transparent"
-                                             MaxHeight="300"
-                                             HorizontalScrollBarVisibility="Disabled"
-                                             VerticalScrollBarVisibility="Auto"
-                                             RowHeight="44">
-                                        <DataGrid.Resources>
-                                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource ColorPrimary}" />
-                                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="White" />
-                                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{DynamicResource ColorPrimary}" />
-                                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="White" />
-                                        </DataGrid.Resources>
-                                        <DataGrid.ColumnHeaderStyle>
-                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DataGridSharedHeaderStyle}" />
-                                        </DataGrid.ColumnHeaderStyle>
-                                        <DataGrid.CellStyle>
-                                            <Style TargetType="DataGridCell" BasedOn="{StaticResource DataGridSharedCellStyle}" />
-                                        </DataGrid.CellStyle>
-                                        <DataGrid.RowStyle>
-                                            <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridSharedRowStyle}" />
-                                        </DataGrid.RowStyle>
-                                        <DataGrid.Columns>
-                                            <DataGridTemplateColumn Header="序号" Width="70" IsReadOnly="True">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <hc:TextBox Text="{Binding Index, Mode=OneWay}"
-                                                                    Background="Transparent"
-                                                                    Focusable="False"
-                                                                    IsReadOnly="True"
-                                                                    hc:InfoElement.TitleWidth="0"
-                                                                    hc:BorderElement.CornerRadius="4"
-                                                                    BorderThickness="0"
-                                                                    VerticalAlignment="Center"
-                                                                    HorizontalContentAlignment="Center"
-                                                                    FontSize="12"
-                                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn CellStyle="{StaticResource DataGridSharedCellStyle}" Header="工位名称" Width="*">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <hc:TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                                                    IsReadOnly="False"
-                                                                    Focusable="True"
-                                                                    hc:BorderElement.CornerRadius="4"
-                                                                    BorderThickness="0"
-                                                                    Margin="8,0,8,0"
-                                                                    VerticalAlignment="Center"
-                                                                    Background="Transparent"
-                                                                    FontSize="13"
-                                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
-                                                                    VerticalContentAlignment="Center" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="产品数" Width="100">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <hc:NumericUpDown Value="{Binding ProductCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="1" Maximum="99"
-                                                                          hc:BorderElement.CornerRadius="3" Height="28" Margin="4,0"
-                                                                          HorizontalAlignment="Stretch" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="检测数" Width="100">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <hc:NumericUpDown Value="{Binding DetectionCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="1" Maximum="99"
-                                                                          hc:BorderElement.CornerRadius="3" Height="28" Margin="4,0"
-                                                                          HorizontalAlignment="Stretch" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                    <TextBlock Text="提示：每个工位独立配置产品数与检测数；设备请在&quot;参数&quot;界面的工位设备配置中指定。工位名称作为全局变量和队列组的前缀（如 [工位A]开始信号地址）"
-                                               FontSize="11" Foreground="{DynamicResource TextBrushSecondary}"
-                                               Margin="0,10,0,0" TextWrapping="Wrap" />
-                                    <Button Width="70" Height="32" Margin="0,12,0,0"
-                                            HorizontalAlignment="Right"
-                                            Click="BtnUpdate_Click"
-                                            Content="添加"
-                                            Style="{StaticResource ButtonSuccess}"
-                                            FontSize="12" hc:BorderElement.CornerRadius="4" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </TabItem>
 
                     <!-- 说明 Tab -->
                     <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
@@ -648,6 +517,17 @@
                                             <TextBlock Text="• 复位流程节点改为流程任务勾选列表，默认勾选当前工位的检测流程" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
+
+                                    <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
+                                        <Expander.Header>
+                                            <TextBlock Text="V3.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
+                                        </Expander.Header>
+                                        <StackPanel Orientation="Vertical" Margin="0">
+                                            <TextBlock Text="• 增加分档请求节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 分离工位参数与工位设置界面" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Expander>
+
                                 </StackPanel>
                             </Expander>
                         </StackPanel>

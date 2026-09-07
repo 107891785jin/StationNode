@@ -32,6 +32,7 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 workflowDesigner.ProjectSaving += WorkflowDesigner_ProjectSaving;
                 workflowDesigner.ResetEvent += WorkflowDesigner_Reset;
+                workflowDesigner.LoadProjectFinished += WorkflowDesigner_LoadProjectFinished;
             }
 
             // 注册工位设置按钮到主窗口状态栏
@@ -40,6 +41,11 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             {
                 mainWin.StateBar.AddButton(new ButtonMenu() { Index = 0, Button = new StationSettingButton() });
             }
+        }
+
+        private void WorkflowDesigner_LoadProjectFinished(LoadProjectFinishedEventArgs arg)
+        {
+            LogWriteManager.Instance.WriteLifecycleLogToAllStations($"-----打开工程 {arg.FileName}");
         }
 
         private void WorkflowDesigner_Reset()
