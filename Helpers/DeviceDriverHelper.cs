@@ -47,6 +47,9 @@ namespace Samsun.SGamma.StationNode.Helpers
         {
             try
             {
+                if (!GetDeviceNames().Contains(deviceName))
+                    return false;
+
                 if (!DeviceDriverManager.IsConnect(deviceName))
                 {
                     DeviceDriverManager.Connect(DeviceDriverManager.GetDeviceDriveInfo(deviceName));

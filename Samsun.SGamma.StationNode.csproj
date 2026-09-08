@@ -3,6 +3,9 @@
 	<PropertyGroup>
 		<AssemblyName>Samsun.SGamma.StationNode</AssemblyName>
 		<TargetFramework>net10.0-windows7.0</TargetFramework>
+		<Version>3.2.1</Version>
+		<AssemblyVersion>3.2.1.0</AssemblyVersion>
+		<FileVersion>3.2.1.0</FileVersion>
 		<Nullable>disable</Nullable>
 		<UseWPF>true</UseWPF>
 		<ImplicitUsings>enable</ImplicitUsings>
