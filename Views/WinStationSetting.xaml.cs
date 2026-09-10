@@ -1,7 +1,7 @@
 using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.StationNode.BackgroundThread;
+using Samsun.SGamma.StationNode.Bootstrap;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.ViewModels;
