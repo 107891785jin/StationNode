@@ -120,20 +120,19 @@ namespace Samsun.SGamma.StationNode.Core
                 string stationName = _cachedStationName;
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
-                    SetResultNG("无法获取工位名称".ToLanguage());
-                    return ExecutionResult.Error;
+                    return FailWithOutputs("无法获取工位名称".ToLanguage());
                 }
 
                 var processType = _cachedProcessType;
                 if (processType == null)
                 {
-                    SetResultNG("无法识别流程类型".ToLanguage());
-                    return ExecutionResult.Error;
+                    return FailWithOutputs("无法识别流程类型".ToLanguage());
                 }
 
                 // 2. 非开始/结束流程时跳过执行
                 if (processType != ProcessType.Start && processType != ProcessType.End)
                 {
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
                     SetResultOK();
                     return ExecutionResult.Success;
                 }
@@ -141,8 +140,7 @@ namespace Samsun.SGamma.StationNode.Core
                 string addressKeyword = _cachedAddressKeyword;
                 if (string.IsNullOrWhiteSpace(addressKeyword))
                 {
-                    SetResultNG("无法识别信号地址关键字".ToLanguage());
-                    return ExecutionResult.Error;
+                    return FailWithOutputs("无法识别信号地址关键字".ToLanguage());
                 }
 
                 // 3. 从全局变量查找 [工位名]开始/结束信号地址（精确匹配）
@@ -154,8 +152,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 if (targetVariable == null)
                 {
-                    SetResultNG($"未找到工位[{stationName}]的{addressKeyword}变量".ToLanguage());
-                    return ExecutionResult.Error;
+                    return FailWithOutputs($"未找到工位[{stationName}]的{addressKeyword}变量".ToLanguage());
                 }
 
                 // 4. 通过 WaitVariable 读取地址值（文本类型，适配 DM1000 等格式）
@@ -164,16 +161,14 @@ namespace Samsun.SGamma.StationNode.Core
 
                 if (string.IsNullOrWhiteSpace(address))
                 {
-                    SetResultNG($"{addressKeyword}无效: ".ToLanguage() + value);
-                    return ExecutionResult.Error;
+                    return FailWithOutputs($"{addressKeyword}无效: ".ToLanguage() + value);
                 }
 
                 // 5. 从工位设备配置读取设备名（未配置时回退到设备列表第一个，避免新增工位未配置设备时报错）
                 string deviceName = StationDeviceHelper.GetEffectiveDeviceName(stationName);
                 if (string.IsNullOrWhiteSpace(deviceName))
                 {
-                    SetResultNG($"工位[{stationName}]未配置设备且设备列表为空".ToLanguage());
-                    return ExecutionResult.Error;
+                    return FailWithOutputs($"工位[{stationName}]未配置设备且设备列表为空".ToLanguage());
                 }
 
                 // 6. 调用 DeviceDriverHelper.WriteRegister 写入
@@ -183,23 +178,33 @@ namespace Samsun.SGamma.StationNode.Core
 
                 if (success)
                 {
-                    Assign(1, new SwTextVariableValue($"写入{address}:{_sendValue:F6}成功!"));
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                    Assign(2, new SwTextVariableValue($"写入{address}:{_sendValue:F6}成功!"));
                     SetResultOK();
                     return ExecutionResult.Success;
                 }
                 else
                 {
-                    Assign(1, new SwTextVariableValue($"写入{address}:{_sendValue:F6}失败!"));
-                    SetResultNG($"写入信号失败: 设备={deviceName}, 地址={address}, 值={_sendValue}".ToLanguage());
+                    string reason = $"写入信号失败: 设备={deviceName}, 地址={address}, 值={_sendValue}".ToLanguage();
+                    SetResultNG(reason);
+                    Assign(1, new SwTextVariableValue($"错误：{reason}！"));
+                    Assign(2, new SwTextVariableValue($"写入{address}:{_sendValue:F6}失败!"));
                     return ExecutionResult.Error;
                 }
             }
             catch (Exception ex)
             {
                 LogHelper.Error("信号发送节点执行异常", ex);
-                SetResultNG($"执行异常: {ex.Message}".ToLanguage());
-                return ExecutionResult.Error;
+                return FailWithOutputs($"执行异常: {ex.Message}".ToLanguage());
             }
+        }
+
+        /// <summary>失败时统一设置 NG 状态并输出：返回信息=索引1(错误：原因！)，返回 Error</summary>
+        private ExecutionResult FailWithOutputs(string reason)
+        {
+            SetResultNG(reason);
+            Assign(1, new SwTextVariableValue($"错误：{reason}！"));
+            return ExecutionResult.Error;
         }
 
         /// <summary>

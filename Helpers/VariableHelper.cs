@@ -1,9 +1,11 @@
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.Common;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.SDK;
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 
 namespace Samsun.SGamma.StationNode.Helpers
 {
@@ -87,6 +89,28 @@ namespace Samsun.SGamma.StationNode.Helpers
                     break;
                 default:
                     throw new NotSupportedException($"不支持的变量类型: {variableType}");
+            }
+        }
+
+        /// <summary>
+        /// 读取指定变量的运行时数值（用于 MQ 卡控等按值轮询场景）。
+        /// 读取失败或无法转换为数值时返回 double.NaN（调用方应视为"未取到值"继续轮询）。
+        /// </summary>
+        /// <param name="variableId">变量ID</param>
+        /// <returns>变量数值；失败返回 double.NaN</returns>
+        public static double GetVariableNumberValue(string variableId)
+        {
+            try
+            {
+                var val = SdkServices.VariableScope.WaitVariable(new CancellationTokenSource(), variableId, 50);
+                if (val != null && double.TryParse(val.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out double parsed))
+                    return parsed;
+                return double.NaN;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Debug($"读取变量数值失败: {variableId}, {ex.Message}");
+                return double.NaN;
             }
         }
 

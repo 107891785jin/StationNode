@@ -39,6 +39,9 @@
 		<Reference Include="Samsun.SGamma.SDK">
 			<HintPath>SGamma3.0_sdk\Samsun.SGamma.SDK.dll</HintPath>
 		</Reference>
+		<Reference Include="Samsun.SGamma.Ui2">
+		  <HintPath>SGamma3.0_sdk\Samsun.SGamma.Ui2.dll</HintPath>
+		</Reference>
 		<Reference Include="Samsun.SGamma.Utils">
 			<HintPath>SGamma3.0_sdk\Samsun.SGamma.Utils.dll</HintPath>
 		</Reference>
@@ -60,6 +63,6 @@
 		<Page Remove="MockResultOutputServer\**\*" />
 	</ItemGroup>
 	<Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipXCopyPostBuild)' != 'true'">
-		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\泰达\SGamma_V3.2.0_20260820143014\bin\&quot; /Y" />
+		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\泰达\SGamma_V3.2.0_20260820143014 - 副本\bin\&quot; /Y" />
 	</Target>
 </Project>

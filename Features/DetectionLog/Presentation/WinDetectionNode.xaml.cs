@@ -38,7 +38,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             InitializeComponent();
 
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.AlgorithmStage} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.DetectionStage} ".ToLanguage() + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinDetectionNodeVM;
@@ -68,6 +68,8 @@ namespace Samsun.SGamma.StationNode.Views
 
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
+                VM.LoopCount = node.Inputs.LoopCount;
+
                 node.Inputs ??= VM;
             }
         }

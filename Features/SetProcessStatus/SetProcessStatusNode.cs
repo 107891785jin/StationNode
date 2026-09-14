@@ -10,7 +10,7 @@ namespace Samsun.SGamma.StationNode.Models
     /// 结束流程：第 1 个设置为 2，后续设置为 0
     /// 其他流程：设置为 0
     /// </summary>
-    public class SetProcessStatusNode : AElementNode
+    public class SetProcessStatusNode : AElementNode, IScopeElement
     {
         public const string StrNodeType = "SetProcessStatusNode";
 
@@ -22,11 +22,13 @@ namespace Samsun.SGamma.StationNode.Models
             DefaultName = NodeNames.StatusSet.ToLanguage();
             NodeType = StrNodeType;
             this.Name = DefaultName;
+            this.CanHasChildren = true;
             Inputs = new WinSetProcessStatusNodeVM();
 
             OutputDefines = new VariableDefine[]
             {
-                new VariableDefine("执行状态".ToLanguage(), EnumVariableType.Boolean)
+                new VariableDefine("返回状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("返回信息".ToLanguage(), EnumVariableType.Text)
             };
         }
     }

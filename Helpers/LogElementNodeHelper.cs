@@ -233,98 +233,6 @@ namespace Samsun.SGamma.StationNode.Helpers
             };
         }
 
-        #endregion
-
-        #region 警告/异常日志模板序列
-
-        /// <summary>
-        /// 获取警告日志模板序列（仅一项：触发异常）
-        /// </summary>
-        public static List<WarningLogTemplateContent> GetWarningLogTemplateSequence()
-        {
-            return new List<WarningLogTemplateContent>
-            {
-                WarningLogTemplateContent.TriggerException,
-            };
-        }
-
-        /// <summary>
-        /// 获取异常日志模板序列（全量，按顺序）
-        /// 顺序：开始信号3 → 开始信号4 → 虚拟码异常 → 结束信号3 → 结束信号4 → 触发异常 → 连续触发异常 → 汇总异常 → Mes异常 → 分档异常 → 输出异常
-        /// </summary>
-        public static List<ExceptionLogTemplateContent> GetExceptionLogTemplateSequence()
-        {
-            return new List<ExceptionLogTemplateContent>
-            {
-                ExceptionLogTemplateContent.StartSignal3,
-                ExceptionLogTemplateContent.StartSignal4,
-                ExceptionLogTemplateContent.VirtualCodeException,
-                ExceptionLogTemplateContent.EndSignal3,
-                ExceptionLogTemplateContent.EndSignal4,
-                ExceptionLogTemplateContent.TriggerException,
-                ExceptionLogTemplateContent.ContinuousTriggerException,
-                ExceptionLogTemplateContent.SummaryException,
-                ExceptionLogTemplateContent.MesException,
-                ExceptionLogTemplateContent.GradeException,
-                ExceptionLogTemplateContent.OutputException,
-            };
-        }
-
-        /// <summary>
-        /// 根据流程类型获取对应的异常日志模板子序列
-        /// 开始流程：开始信号3 → 开始信号4 → 虚拟码异常
-        /// 结束流程：结束信号3 → 结束信号4 → 触发异常 → 连续触发异常 → 汇总异常 → Mes异常 → 分档异常 → 输出异常
-        /// </summary>
-        public static List<ExceptionLogTemplateContent> GetExceptionLogTemplateSequenceByProcessType(ProcessType processType)
-        {
-            return processType switch
-            {
-                ProcessType.Start => new List<ExceptionLogTemplateContent>
-                {
-                    ExceptionLogTemplateContent.StartSignal3,
-                    ExceptionLogTemplateContent.StartSignal4,
-                    ExceptionLogTemplateContent.VirtualCodeException,
-                },
-                ProcessType.End => new List<ExceptionLogTemplateContent>
-                {
-                    ExceptionLogTemplateContent.EndSignal3,
-                    ExceptionLogTemplateContent.EndSignal4,
-                    ExceptionLogTemplateContent.TriggerException,
-                    ExceptionLogTemplateContent.ContinuousTriggerException,
-                    ExceptionLogTemplateContent.SummaryException,
-                    ExceptionLogTemplateContent.MesException,
-                    ExceptionLogTemplateContent.GradeException,
-                    ExceptionLogTemplateContent.OutputException,
-                },
-                _ => GetExceptionLogTemplateSequence(),
-            };
-        }
-
-        /// <summary>
-        /// 获取异常日志模板对应的基础打印内容
-        /// </summary>
-        /// <param name="template">异常模板</param>
-        /// <returns>基础打印内容（不含异常信息）</returns>
-        public static string GetExceptionLogBaseContent(ExceptionLogTemplateContent template)
-        {
-            return template switch
-            {
-                ExceptionLogTemplateContent.StartSignal3 => "错误：重复收到开始信号！",
-                ExceptionLogTemplateContent.StartSignal4 => "错误：上一轮还没完毕（仅运行到结束信号），无法执行开始信号！",
-                ExceptionLogTemplateContent.VirtualCodeException => "错误：虚拟码异常！",
-                ExceptionLogTemplateContent.EndSignal3 => "错误：本轮没有收到开始信号，无法执行结束信号！",
-                ExceptionLogTemplateContent.EndSignal4 => "错误：重复收到结束信号！",
-                ExceptionLogTemplateContent.ContinuousTriggerException => $"异常：连续触发异常！(最近{StartUp.ParamModel.TriggerMonitorTotalRounds}轮出现{StartUp.ParamModel.TriggerMonitorExceptionThreshold}轮)",
-                ExceptionLogTemplateContent.TriggerException => "异常：触发异常！",
-                ExceptionLogTemplateContent.SummaryException => "异常：汇总异常！",
-                ExceptionLogTemplateContent.MesException => "异常：Mes异常！",
-                ExceptionLogTemplateContent.GradeException => "异常：分档异常！",
-                ExceptionLogTemplateContent.OutputException => "异常：输出异常！",
-                _ => string.Empty,
-
-            };
-        }
-
         /// <summary>
         /// 获取流程日志模板对应的基础打印内容
         /// </summary>
@@ -354,7 +262,6 @@ namespace Samsun.SGamma.StationNode.Helpers
                 _ => string.Empty
             };
         }
-
         #endregion
 
         #region 全局变量提取

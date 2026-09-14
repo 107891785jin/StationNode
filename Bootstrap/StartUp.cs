@@ -74,8 +74,8 @@ namespace Samsun.SGamma.StationNode.Bootstrap
 
         public void Stop()
         {
-            BackgroundThreadLog.IsShuttingDown = true;
             LogWriteManager.Instance.WriteLifecycleLogToAllStations("-----关闭");
+            BackgroundThreadLog.IsShuttingDown = true;
             LogWriteManager.Instance.Stop();
         }
     }

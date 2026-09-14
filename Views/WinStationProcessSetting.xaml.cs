@@ -56,6 +56,14 @@ namespace Samsun.SGamma.StationNode.Views
                 ? "（暂无已有工位）"
                 : string.Join("、", stations);
 
+            // 阶段工位下拉候选（已有工位 + 当前表格工位）
+            VM?.ExistingStationOptions.Clear();
+            foreach (var s in stations)
+            {
+                if (!VM.ExistingStationOptions.Contains(s))
+                    VM.ExistingStationOptions.Add(s);
+            }
+
             // 模板工位下拉
             foreach (var s in stations)
                 TemplateComboBox.Items.Add(s);

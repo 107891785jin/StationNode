@@ -791,8 +791,8 @@ namespace Samsun.SGamma.StationNode.Views
                 node.Label = snapshot.Label;
                 node.Inputs = snapshot;
 
-                VirtualCodeSetNodeStatement statement = factory.CreateStatement(node, new Dictionary<string, ElementOutputInfo>()) as VirtualCodeSetNodeStatement;
-                var result = statement?.Run() ?? ExecutionResult.Error;
+                VirtualCodeSetNodeScope scope = factory.CreateStatement(node, new Dictionary<string, ElementOutputInfo>()) as VirtualCodeSetNodeScope;
+                var result = scope?.Run() ?? ExecutionResult.Error;
                 return result.IsSuccess();
             }
             catch (Exception ex)

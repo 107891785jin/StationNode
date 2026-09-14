@@ -48,13 +48,20 @@ namespace Samsun.SGamma.StationNode.Core
             try
             {
                 if (re.IsSuccess())
+                {
                     SetResultOK();
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                }
                 else
+                {
                     SetResultNG();
+                    Assign(1, new SwTextVariableValue("错误：执行失败！".ToLanguage()));
+                }
             }
             catch (Exception ex)
             {
                 SetResultNG("执行异常:".ToLanguage() + ex.Message);
+                Assign(1, new SwTextVariableValue("错误：执行异常！".ToLanguage() + ex.Message));
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -129,7 +136,11 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private string ResolveTextContent()
         {
-            var textKey = AlgElementNode.InputDefines[0].RefId;
+            var input = AlgElementNode.InputDefines[0];
+            var textKey = input.RefId;
+            // 未引用变量时，回退到直接输入的默认值
+            if (string.IsNullOrEmpty(textKey))
+                return input.DefaultValue?.ToString() ?? string.Empty;
             return VariableHelper.ResolveTextVariableValue(textKey, Cancellation, "警告日志读取文本变量失败");
         }
 
@@ -144,15 +155,8 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private string BuildLogContent(string textContent)
         {
-            var sequence = LogElementNodeHelper.GetWarningLogTemplateSequence();
-            string defaultContent = sequence[0].GetChineseName();
-
             // 引用了文本变量且内容非空时，打印文本内容；否则打印默认模板
-            string logContent = !string.IsNullOrWhiteSpace(textContent) ? textContent : defaultContent;
-
-            // 同步节点名称
-            //if (AlgElementNode.Name != logContent)
-            //    AlgElementNode.Name = logContent;
+            string logContent = !string.IsNullOrWhiteSpace(textContent) ? textContent : string.Empty;
 
             return logContent;
         }
@@ -191,7 +195,7 @@ namespace Samsun.SGamma.StationNode.Core
         private void AssignOutputs(string logContent)
         {
             outputMessage.Append(logContent);
-            Assign(1, new SwTextVariableValue(outputMessage.ToString()));
+            Assign(2, new SwTextVariableValue(outputMessage.ToString()));
         }
 
         #endregion

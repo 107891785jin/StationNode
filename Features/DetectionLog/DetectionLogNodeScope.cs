@@ -30,8 +30,11 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>缓存的执行上下文</summary>
         private DetectionScopeContext _cachedContext;
 
-        /// <summary>缓存最近启用图像节点"采集时间"变量的refid（初始化时解析，运行时直接读取，替代InputDefines）</summary>
-        private string _collectionRefId;
+        /// <summary>子节点执行中捕获的首个接收图像/图像采集节点的"采集时间"输出变量（运行时检测）</summary>
+        private VariableDefine _runtimeCollectionDefine;
+
+        /// <summary>子节点执行中捕获的阶段开始时间（首个图像节点执行完毕时记录）</summary>
+        private DateTime? _capturedStageStart;
 
         public DetectionLogNodeScope()
             : base()
@@ -64,7 +67,7 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 执行：记录开始时间 → 执行子节点 → 记录结束时间 → 写入日志
+        /// 执行：执行子节点（并采集触发时间）→ 记录阶段开始时间 → 记录阶段结束时间 → 写入日志
         /// </summary>
         public override ExecutionResult Run()
         {
@@ -80,12 +83,31 @@ namespace Samsun.SGamma.StationNode.Core
                 var ctx = _cachedContext;
                 if (ctx == null)
                 {
-                    SetResultNG("无法解析检测上下文".ToLanguage());
+                    SetResultNG();
+                    Assign(1, new SwTextVariableValue("错误：无法解析检测上下文！".ToLanguage()));
                     return ExecutionResult.Error;
                 }
 
-                // 0. 每个算法阶段开始时：采集触发时间 + 写触发日志/检测日志触发条目 + 缓存触发事件
-                //    结果阶段不采集触发时间
+                // 2. 执行子节点（重置本轮运行时检测状态，子节点执行中在首个图像节点执行完毕时捕获开始时间/触发时间）
+                outputMessage.Clear();
+                _runtimeCollectionDefine = null;
+                _capturedStageStart = null;
+                var childResult = ExecuteChildrenWithLoop();
+
+                // 3. 算法开始时间：优先使用子节点中首个图像节点执行完毕时捕获的时刻，否则用执行完成时刻
+                var startTime = _capturedStageStart ?? DateTime.Now;
+                var stageStartEvent = new DetectionEvent
+                {
+                    Time = startTime,
+                    Type = DetectionEventType.StageStart,
+                    PairIndex = ctx.ScopeIndex * 2,
+                    StageName = ctx.StageName
+                };
+                LogWriteManager.Instance.CacheDetectionEvent(ctx.ToDetectionContext(), new List<DetectionEvent> { stageStartEvent });
+
+                // 3.5 每个算法阶段：子节点执行完毕后采集触发时间并打印
+                //     触发时间取自子节点中首个接收图像/图像采集节点执行完毕后输出的"采集时间"
+                //     结果阶段不采集触发时间
                 if (!ctx.IsResultStage)
                 {
                     CollectAndLogTrigger(ctx);
@@ -97,22 +119,7 @@ namespace Samsun.SGamma.StationNode.Core
                     }
                 }
 
-                // 1. 记录阶段开始时间
-                var startTime = DateTime.Now;
-                var stageStartEvent = new DetectionEvent
-                {
-                    Time = startTime,
-                    Type = DetectionEventType.StageStart,
-                    PairIndex = ctx.ScopeIndex * 2,
-                    StageName = ctx.StageName
-                };
-                LogWriteManager.Instance.CacheDetectionEvent(ctx.ToDetectionContext(), new List<DetectionEvent> { stageStartEvent });
-
-                // 2. 执行子节点
-                outputMessage.Clear();
-                var childResult = ExecuteChildrenCore();
-
-                // 3. 记录阶段结束时间
+                // 4. 记录阶段结束时间
                 var endTime = DateTime.Now;
                 var stageEndEvent = new DetectionEvent
                 {
@@ -123,46 +130,79 @@ namespace Samsun.SGamma.StationNode.Core
                 };
                 LogWriteManager.Instance.CacheDetectionEvent(ctx.ToDetectionContext(), new List<DetectionEvent> { stageEndEvent });
 
-                // 4. 写入阶段日志
+                // 5. 写入阶段日志
                 WriteStageLog(ctx, stageStartEvent, stageEndEvent);
 
-                // 5. 最后一个非结果阶段结束：写入算法阶段CT + 算法阶段结束
+                // 6. 最后一个非结果阶段结束：写入算法阶段CT + 算法阶段结束
                 if (IsLastNonResultScope(ctx))
                 {
                     WriteAlgorithmStageEnd(ctx, stageEndEvent);
                 }
 
-                // 6. 结果阶段（最后一个scope）：写入End行 + 检测日志 + 结果阶段结束
+                // 7. 结果阶段（最后一个scope）：写入End行 + 检测日志 + 结果阶段结束
                 if (ctx.IsResultStage)
                 {
                     WriteResultStageEntries(ctx, stageEndEvent);
                 }
 
-                // 7. 分配输出
-                AssignOutputs(ctx);
-
                 if (childResult.IsSuccess())
+                {
                     SetResultOK();
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                }
                 else
+                {
                     SetResultNG();
+                    Assign(1, new SwTextVariableValue("错误：执行失败！".ToLanguage()));
+                }
 
                 return childResult;
             }
             catch (Exception ex)
             {
-                SetResultNG("执行异常，".ToLanguage() + ex.Message);
-                Assign(1, new SwBooleanVariableValue(false));
-                TipExtension.Error("检测节点执行异常".ToLanguage());
+                SetResultNG();
+                Assign(1, new SwTextVariableValue("错误：执行异常！".ToLanguage() + ex.Message));
+                TipExtension.Error("算法阶段节点执行异常".ToLanguage());
                 return ExecutionResult.Error;
             }
         }
 
         /// <summary>
-        /// 仅执行子节点（日志禁用时）：统一走 StationScopeBase 逻辑，简化为直接调用 ExecuteChildrenCore
+        /// 仅执行子节点（日志禁用时）：按循环次数执行子节点
         /// </summary>
         private ExecutionResult ExecuteChildrenOnly()
         {
-            return ExecuteChildrenCore(checkSkipOnce: false);
+            return ExecuteChildrenWithLoop(checkSkipOnce: false);
+        }
+
+        /// <summary>
+        /// 获取有效循环执行次数（LoopCount≤1 时按 1 处理）
+        /// </summary>
+        private int GetEffectiveLoopCount()
+        {
+            int loopCount = AlgElementNode.Inputs?.LoopCount ?? 0;
+            return loopCount < 1 ? 1 : loopCount;
+        }
+
+        /// <summary>
+        /// 按"循环次数"执行子节点：循环 LoopCount 次，逐次执行启用子节点。
+        /// LoopCount≤1 时只执行一次；任一轮失败即返回失败并停止后续循环。
+        /// </summary>
+        private ExecutionResult ExecuteChildrenWithLoop(bool checkSkipOnce = true)
+        {
+            int loopCount = GetEffectiveLoopCount();
+
+            ExecutionResult lastResult = ExecutionResult.Success;
+            for (int i = 0; i < loopCount; i++)
+            {
+                // 输出"当前执行的循环次数"（index 2，Number，从 1 开始）
+                Assign(2, new SwNumberVariableValue(i + 1));
+
+                lastResult = ExecuteChildrenCore(checkSkipOnce);
+                if (lastResult.Status != EnumExecutionStatus.Success)
+                    break;
+            }
+            return lastResult;
         }
 
         #region 上下文解析
@@ -195,9 +235,6 @@ namespace Samsun.SGamma.StationNode.Core
                     ScopeIndex = scopeIndex,
                     TotalScopes = totalScopes
                 };
-
-                // 初始化时检索并缓存采集时间变量的refid（替代运行时遍历任务树）
-                ResolveCollectionVariables(dynamicTree);
             }
             catch (Exception ex)
             {
@@ -228,11 +265,11 @@ namespace Samsun.SGamma.StationNode.Core
 
         /// <summary>
         /// 采集触发时间并写入触发日志/检测日志触发条目 + 缓存触发事件
-        /// 在第一个算法阶段开始时调用（替代原采集节点）
+        /// 触发时间取自子节点执行中捕获的首个图像节点输出的"采集时间"
         /// </summary>
         private void CollectAndLogTrigger(DetectionScopeContext ctx)
         {
-            // 1. 采集触发时间（直接读取初始化时缓存的refid指向的变量，不再遍历任务树）
+            // 1. 采集触发时间（读取子节点执行中捕获的图像节点“采集时间”输出变量）
             var triggerTime = CollectNearestImageReceiveTime();
             if (triggerTime == DateTime.MaxValue)
             {
@@ -269,105 +306,51 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 初始化时遍历任务树，用临时变量记录遍历过程中最近遇到的已启用图像节点（相机/图像接收）的"采集时间"，
-        /// 当遍历到检测节点自身时，将该最近节点的refid记录到节点的InputDefines并缓存。
-        /// 运行时根据refid直接读取变量，避免每次执行遍历任务树。
+        /// 子节点执行完毕后的钩子：当执行的子节点是首个启用的接收图像/图像采集节点时，
+        /// 此时刻即算法开始时间，同时捕获其"采集时间"输出变量作为触发时间来源。
         /// </summary>
-        private void ResolveCollectionVariables(BoTree<AElementNode> taskTree)
+        protected override void OnChildExecuted(IStatement item)
         {
-            try
-            {
-                if (taskTree == null)
-                    return;
+            if (_runtimeCollectionDefine != null)
+                return;
 
-                VariableDefine nearestDefine = null;
-                taskTree.Preorder(new Func<AElementNode, bool>(node =>
+            var node = item?.ElementNode;
+            if (node == null)
+                return;
+
+            if ((node.NodeType == "ReceiveImageElementNode" || node.NodeType == "CameraElementNode") && node.IsEnable)
+            {
+                var output = node.GetOutputs()?.FirstOrDefault(o => o.Name == "采集时间");
+                if (output != null)
                 {
-                    if (node == null)
-                        return true;
-
-                    // 遍历到检测节点自身：记录最近采集到的启用图像节点的"采集时间"refid到缓存字段，停止继续遍历
-                    if (ReferenceEquals(node, AlgElementNode))
-                    {
-                        if (nearestDefine != null)
-                            _collectionRefId = nearestDefine.RefId;
-                        return false;
-                    }
-
-                    if ((node.NodeType == "ReceiveImageElementNode" || node.NodeType == "CameraElementNode") && node.IsEnable)
-                    {
-                        var outputs = node.GetOutputs();
-                        if (outputs != null)
-                        {
-                            foreach (var item in outputs)
-                            {
-                                if (item.Name == "采集时间")
-                                {
-                                    nearestDefine = item;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    return true;
-                }));
-            }
-            catch (Exception ex)
-            {
-                LogHelper.Warning($"检测日志节点解析采集时间变量失败: {ex.Message}");
+                    _runtimeCollectionDefine = output;
+                    _capturedStageStart = DateTime.Now;
+                }
             }
         }
 
         /// <summary>
-        /// 读取初始化时缓存的采集时间变量refid，直接获取变量返回其值。
-        /// 不再遍历任务树，也不依赖InputDefines。
+        /// 读取子节点执行中捕获的采集时间变量，直接获取变量返回其值。
+        /// 若未捕获（子节点中无图像节点），返回 DateTime.MaxValue 由调用侧回退。
         /// </summary>
         private DateTime CollectNearestImageReceiveTime()
         {
-            if (string.IsNullOrEmpty(_collectionRefId))
+            if (_runtimeCollectionDefine == null)
                 return DateTime.MaxValue;
-
-            var datetimeValue = ReadCollectionTime(_collectionRefId);
-            if (datetimeValue != null)
-                return datetimeValue.Result;
-
-            LogHelper.Warning($"检测节点未能从图像节点读取触发时间: 变量refId={_collectionRefId}");
-            return DateTime.MaxValue;
-        }
-
-        /// <summary>
-        /// 按refid解析读取采集时间变量，查找顺序：全局变量 → 系统变量 → 节点输出变量
-        /// </summary>
-        private SwDatetimeValue ReadCollectionTime(string refId)
-        {
-            if (string.IsNullOrEmpty(refId))
-                return null;
 
             try
             {
-                var globalVb = SdkServices.GlobalVariableManager.Get(refId);
-                if (globalVb != null)
-                    return SdkServices.VariableScope.WaitVariable(globalVb) as SwDatetimeValue;
-
-                var systemVb = SdkServices.SystemVariableManager.GetVariableDefineById(refId);
-                if (systemVb != null)
-                    return SdkServices.VariableScope.WaitVariable(systemVb) as SwDatetimeValue;
-
-                var elementNode = _workflowDesigner?.GetVariableElementNode(refId);
-                if (elementNode != null)
-                {
-                    var outputs = elementNode.GetOutputs();
-                    var targetOutput = outputs?.FirstOrDefault(o => o.Id == refId);
-                    if (targetOutput != null)
-                        return _variableScope.WaitVariable(Cancellation, targetOutput, 1) as SwDatetimeValue;
-                }
+                var datetimeValue = _variableScope.WaitVariable(Cancellation, _runtimeCollectionDefine, 1) as SwDatetimeValue;
+                if (datetimeValue != null)
+                    return datetimeValue.Result;
             }
             catch (Exception ex)
             {
-                LogHelper.Warning($"检测节点读取采集时间变量异常: refId={refId}, {ex.Message}");
+                LogHelper.Warning($"检测节点读取触发时间异常: {ex.Message}");
             }
 
-            return null;
+            LogHelper.Warning($"检测节点未能从图像节点读取触发时间: 变量refId={_runtimeCollectionDefine.RefId}");
+            return DateTime.MaxValue;
         }
 
         #endregion
@@ -462,17 +445,6 @@ namespace Samsun.SGamma.StationNode.Core
             // 写"结果阶段结束"流程日志（供时间日志生成器提取结果阶段结束时间）
             EnqueueDetectionProcessLog(ctx,
                 $"\t\t\t\t\t\t\t<{ctx.DetectionName}>结果阶段结束", endEvent.Time);
-        }
-
-        #endregion
-
-        #region 输出分配
-
-        private void AssignOutputs(DetectionScopeContext ctx)
-        {
-            var desc = ctx.IsResultStage ? $"{ctx.StageName}（结果阶段）" : ctx.StageName;
-            outputMessage.Append(desc);
-            Assign(1, new SwTextVariableValue(outputMessage.ToString()));
         }
 
         #endregion

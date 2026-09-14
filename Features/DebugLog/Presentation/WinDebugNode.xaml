@@ -6,12 +6,13 @@
         xmlns:local="clr-namespace:Samsun.SGamma.StationNode.ViewModels"
         xmlns:hc="https://handyorg.github.io/handycontrol"
         xmlns:sam="clr-namespace:Samsun.SGamma.Common.UI.Controls.Sam;assembly=Samsun.SGamma.Common.UI"
+        xmlns:sdk="clr-namespace:Samsun.SGamma.SDK;assembly=Samsun.SGamma.SDK"
         xmlns:controls="clr-namespace:Samsun.SGamma.StationNode.Controls"
         xmlns:models="clr-namespace:Samsun.SGamma.StationNode.Models"
         mc:Ignorable="d" Title="{x:Static models:NodeNames.Debug}"
         WindowStartupLocation="CenterScreen"
          Width="450"
-         Height="300"
+         Height="320"
          MinHeight="220"
          MaxHeight="600"
          MinWidth="450"
@@ -60,7 +61,7 @@
                         IsCancel="True" />
             </Grid>
 
-            <ScrollViewer Grid.Row="1" Margin="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer Grid.Row="1" Margin="10,10,10,1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Grid.RowSpan="2">
                 <StackPanel Orientation="Vertical" Margin="10,5,10,5">
                     <hc:Divider Margin="0" Content="基本信息" FontSize="14" />
                     <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
@@ -77,32 +78,14 @@
                     <hc:Divider Margin="0" Content="日志内容配置" FontSize="14" />
                     <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
                         <StackPanel Orientation="Vertical">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="auto" />
-                                </Grid.ColumnDefinitions>
-                                <hc:TextBox Grid.Column="0" Margin="0,0,8,0"
-                                            Height="32"
-                                            Background="White"
-                                            Focusable="False"
-                                            IsReadOnly="True"
-                                            hc:BorderElement.CornerRadius="4"
-                                            hc:InfoElement.Title="日志内容"
-                                            hc:InfoElement.TitlePlacement="Left"
-                                            hc:InfoElement.TitleWidth="80"
-                                            hc:InfoElement.ShowClearButton="True"
-                                            Text="{Binding Textstr, Mode=TwoWay}"
-                                            hc:InfoElement.Placeholder="请选择文本变量" />
-                                <sam:SButton Grid.Column="1"
-                                             Background="{DynamicResource BrushPrimary}"
-                                             BorderThickness="0"
-                                             Click="BtnSelectTextContent_Click"
-                                             CornerRadius="4"
-                                             Foreground="White"
-                                             Icon="{DynamicResource Icon_Link}"
-                                             IconSize="12" />
-                            </Grid>
+                            <sdk:VariableValueInput
+                                ToolTip="请选择或输入日志内容"
+                                VariableDefine="{Binding VariableDefine}"
+                                VariablCollectionType="All"
+                                VariableTypes="{Binding VariableTypes}"
+                                ElementNode="{Binding ElementNode, RelativeSource={RelativeSource AncestorType=Window}}"
+                                TitleWidth="80"
+                                Margin="0,2" />
                             <CheckBox Content="异步写入（关闭后同步写入防丢日志）" IsChecked="{Binding IsAsync}"
                                       Margin="0,8,0,0" FontSize="12" />
                         </StackPanel>

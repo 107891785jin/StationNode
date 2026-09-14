@@ -49,13 +49,20 @@ namespace Samsun.SGamma.StationNode.Core
             try
             {
                 if (re.IsSuccess())
+                {
                     SetResultOK();
+                    Assign(1, new SwTextVariableValue("成功！"));
+                }
                 else
+                {
                     SetResultNG();
+                    Assign(1, new SwTextVariableValue("错误：执行失败！"));
+                }
             }
             catch (Exception ex)
             {
-                SetResultNG($"执行异常: " + ex.Message);
+                SetResultNG();
+                Assign(1, new SwTextVariableValue("错误：执行异常！" + ex.Message));
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -104,6 +111,7 @@ namespace Samsun.SGamma.StationNode.Core
             catch (Exception ex)
             {
                 SetResultNG($"执行异常: " + ex.Message);
+                Assign(1, new SwTextVariableValue("错误：执行异常！" + ex.Message));
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -178,7 +186,11 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private string ResolveTextContent()
         {
-            var textKey = AlgElementNode.InputDefines[0].RefId;
+            var input = AlgElementNode.InputDefines[0];
+            var textKey = input.RefId;
+            // 未引用变量时，回退到直接输入的默认值
+            if (string.IsNullOrEmpty(textKey))
+                return input.DefaultValue?.ToString() ?? string.Empty;
             return VariableHelper.ResolveTextVariableValue(textKey, Cancellation, "调试日志读取文本变量失败");
         }
 
@@ -264,13 +276,13 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 分配节点输出变量：执行状态、输出文本
+        /// 分配节点输出变量：执行状态、返回信息
         /// </summary>
         private void AssignOutputs(string logContent)
         {
             outputMessage.Clear();
             outputMessage.Append(logContent);
-            Assign(1, new SwTextVariableValue(outputMessage.ToString()));
+            Assign(2, new SwTextVariableValue(outputMessage.ToString()));
         }
 
         #endregion

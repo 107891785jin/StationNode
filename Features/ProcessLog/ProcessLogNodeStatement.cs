@@ -121,13 +121,20 @@ namespace Samsun.SGamma.StationNode.Core
             try
             {
                 if (re.IsSuccess())
+                {
                     SetResultOK();
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                }
                 else
+                {
                     SetResultNG();
+                    Assign(1, new SwTextVariableValue("错误：执行失败！".ToLanguage()));
+                }
             }
             catch (Exception ex)
             {
                 SetResultNG("执行异常:".ToLanguage() + ex.Message);
+                Assign(1, new SwTextVariableValue("错误：执行异常！".ToLanguage() + ex.Message));
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -341,9 +348,9 @@ namespace Samsun.SGamma.StationNode.Core
         /// </summary>
         private void AssignOutputs(ProcessContext context)
         {
-            Assign(1, new SwBooleanVariableValue(context.TriggeredState == 1 ? true : false));
-            Assign(2, new SwBooleanVariableValue(context.ContinuousExceptionAlarm));
-            Assign(3, new SwTextVariableValue(outputMessage.ToString()));
+            Assign(2, new SwBooleanVariableValue(context.TriggeredState == 1 ? true : false));
+            Assign(3, new SwBooleanVariableValue(context.ContinuousExceptionAlarm));
+            Assign(4, new SwTextVariableValue(outputMessage.ToString()));
         }
 
         #endregion

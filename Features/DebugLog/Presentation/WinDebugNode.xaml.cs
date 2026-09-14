@@ -73,14 +73,17 @@ namespace Samsun.SGamma.StationNode.Views
                     node.CheckInput();
                     if (node.Inputs != null)
                     {
-                        VM.Textkey = node.InputDefines[0].RefId;
-                        VM.Textstr = !string.IsNullOrEmpty(VM.Textkey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.Textkey) : string.Empty;
+                        // 将节点已引用的文本变量同步给控件，使打开界面时正确显示当前引用/输入
+                        VM.VariableDefine = node.Inputs.VariableDefine;
+                        VM.VariableTypes = node.Inputs.VariableTypes;
+                        // 兼容旧配置：若变量定义名称缺失，用节点输入定义的名称（如"文本"）补全标题显示
+                        if (string.IsNullOrEmpty(VM.VariableDefine?.Name) && node.InputDefines?.Length > 0)
+                            VM.VariableDefine.Name = node.InputDefines[0].Name;
                     }
                 }
                 catch (Exception ex)
                 {
-                    VM.Textkey = string.Empty;
-                    VM.Textstr = string.Empty;
+                    VM.VariableDefine = new VariableDefine("文本", EnumVariableType.Text) { IsRef = false };
                     TipExtension.Warning(ex.Message);
                 }
             }
@@ -99,8 +102,9 @@ namespace Samsun.SGamma.StationNode.Views
                 node.Inputs = new WinDebugNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
+                // 将控件中选择/输入的文本变量写回节点输入
                 if (node.InputDefines?.Length > 0)
-                    node.InputDefines[0].RefId = VM.Textkey;
+                    node.InputDefines[0] = VM.VariableDefine;
             }
             Close();
         }
@@ -113,41 +117,9 @@ namespace Samsun.SGamma.StationNode.Views
             node.Name = OriginalNodeName;
             node.Label = OriginalNodeLabel;
             node.Inputs = OriginalSnapshot != null ? new WinDebugNodeVM(OriginalSnapshot) : null;
-            if (node.InputDefines?.Length > 0)
-                node.InputDefines[0].RefId = OriginalInputRefId;
+            if (node.InputDefines?.Length > 0 && OriginalSnapshot != null)
+                node.InputDefines[0] = OriginalSnapshot.VariableDefine;
         }
 
-        private void BtnSelectTextContent_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                string name = string.Empty;
-                string key = string.Empty;
-                var originalRefId = ElementNode.InputDefines[0].RefId;
-                try
-                {
-                    if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
-                    {
-                        VM.Textstr = name;
-                        VM.Textkey = key;
-                    }
-                    else
-                    {
-                        VM.Textstr = string.Empty;
-                        VM.Textkey = string.Empty;
-                    }
-                }
-                finally
-                {
-                    ElementNode.InputDefines[0].RefId = originalRefId;
-                }
-            }
-            catch (Exception ex)
-            {
-                VM.Textstr = string.Empty;
-                VM.Textkey = string.Empty;
-                LogHelper.Error($"调试节点选择变量失败：{ex.Message}");
-            }
-        }
     }
 }

@@ -25,7 +25,8 @@ namespace Samsun.SGamma.StationNode.Models
 
             OutputDefines = new VariableDefine[]
             {
-                new VariableDefine("执行状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("返回状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("返回信息".ToLanguage(), EnumVariableType.Text),
                 new VariableDefine("消息".ToLanguage(), EnumVariableType.Text)
             };
         }

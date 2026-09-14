@@ -1,4 +1,5 @@
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
+using Samsun.SGamma.StationNode.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -40,7 +41,13 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Generation
             var tp = ExtractTimePoints(entries);
             var startContent = BuildStartContent(entries);
 
-            return BuildTimeLogContent(tp, startContent, previousEndTime, cameraCTs);
+            // MQ 且实际启用卡控（阶段列表≥2 且当前工位在列表中）：输出 MQ 互斥等待CT
+            bool isMqCard = !string.IsNullOrWhiteSpace(stationName)
+                && StationMqHelper.IsMq(stationName)
+                && !string.IsNullOrWhiteSpace(StationMqHelper.GetBlockedStageName(stationName));
+            double? mqWaitMs = LogWriteManager.Instance.GetMqWaitTime(stationName);
+
+            return BuildTimeLogContent(tp, startContent, previousEndTime, cameraCTs, isMqCard, mqWaitMs);
         }
 
         #endregion
@@ -185,7 +192,8 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Generation
         /// 根据提取的时间点计算并构建时间日志内容（11 项 CT 详表）
         /// </summary>
         private static List<LogEntry> BuildTimeLogContent(TimePointCollection tp, string startContent,
-            DateTime? previousEndTime, Dictionary<string, (double AlgoCT, double ResultCT)> cameraCTs)
+            DateTime? previousEndTime, Dictionary<string, (double AlgoCT, double ResultCT)> cameraCTs,
+            bool isMqCard, double? mqWaitMs)
         {
             var logs = new List<LogEntry>();
 
@@ -201,6 +209,12 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Generation
 
             // 1 开始信号CT（收到开始信号 → 重置开始信号）
             logs.Add(Skip($"1 开始信号CT：{FormatInterval(tp.ReceiveStartSignalTime, tp.ResetStartSignalTime)}"));
+
+            // （1）MQ互斥等待CT：仅当为 MQ 且启用了卡流程时输出，等待时长由卡控节点记录
+            if (isMqCard)
+            {
+                logs.Add(Skip($"（1）MQ前后段拍照的互斥等待CT：{FormatIntervalValue(mqWaitMs)}"));
+            }
             logs.Add(BlankLine());
 
             // 2 运动CT（重置开始信号 → 收到结束信号）

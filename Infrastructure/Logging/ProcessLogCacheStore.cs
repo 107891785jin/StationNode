@@ -156,6 +156,9 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
                         // 清除相机CT缓存
                         _cameraCTProvider.ClearCameraCTCache(stationName);
 
+                        // 清除本轮的 MQ 卡控等待时长缓存
+                        LogWriteManager.Instance.ClearMqWaitTime(stationName);
+
                         var timeLogRequest = new LogWriteRequest
                         {
                             OutputRootDirectory = outputRootDirectory,

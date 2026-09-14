@@ -5,10 +5,11 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Samsun.SGamma.StationNode.ViewModels"
         xmlns:models="clr-namespace:Samsun.SGamma.StationNode.Models"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:hc="https://handyorg.github.io/handycontrol"
         mc:Ignorable="d"
         d:DesignWidth="560" d:DesignHeight="600"
-        Title="工位设置"
+        Title="工位参数"
         WindowStartupLocation="CenterScreen"
         Width="560"
         Height="600"
@@ -25,6 +26,10 @@
                 <ResourceDictionary Source="pack://application:,,,/Samsun.SGamma.Common.UI;component/Styles/SamStyle.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Samsun.SGamma.FlowTools.Base;component/Resource/Style.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <x:Array Type="{x:Type sys:String}" x:Key="StationTypes">
+                <sys:String>飞拍</sys:String>
+                <sys:String>MQ</sys:String>
+            </x:Array>
             <Style x:Key="LabelStyle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="12" />
                 <Setter Property="Foreground" Value="{DynamicResource TextBrushSecondary}" />
@@ -227,7 +232,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="工位设置" VerticalAlignment="Center"
+                <TextBlock Grid.Column="0" Text="工位参数" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"
@@ -335,6 +340,7 @@
                                     <TextBlock Text="工位设备配置" Style="{StaticResource SectionTitleStyle}" />
                                     <DataGrid x:Name="DeviceConfigGrid"
                                               ItemsSource="{Binding StationDevices}"
+                                              SelectedItem="{Binding SelectedDevice}"
                                               AutoGenerateColumns="False"
                                               IsReadOnly="False"
                                               CanUserAddRows="False"
@@ -349,7 +355,7 @@
                                               Background="Transparent"
                                               RowBackground="Transparent"
                                               MaxHeight="260"
-                                              HorizontalScrollBarVisibility="Disabled"
+                                              HorizontalScrollBarVisibility="Auto"
                                               VerticalScrollBarVisibility="Auto"
                                               RowHeight="38">
                                         <DataGrid.Resources>
@@ -368,7 +374,7 @@
                                             <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridSharedRowStyle}" />
                                         </DataGrid.RowStyle>
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Header="序号" Width="70">
+                                            <DataGridTemplateColumn Header="序号" Width="40">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:TextBox Text="{Binding Index, Mode=OneWay}"
@@ -385,7 +391,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="工位名称" Width="*">
+                                            <DataGridTemplateColumn Header="工位名称" Width="130">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:TextBox Text="{Binding Name, Mode=OneWay}"
@@ -402,11 +408,23 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="设备" Width="180">
+                                            <DataGridTemplateColumn Header="类型" Width="90">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <ComboBox ItemsSource="{StaticResource StationTypes}"
+                                                                  SelectedItem="{Binding StationType, UpdateSourceTrigger=PropertyChanged}"
+                                                                  Foreground="{DynamicResource TextBrush}"
+                                                                  Height="28" Margin="2,0"
+                                                                  hc:BorderElement.CornerRadius="3" VerticalContentAlignment="Center" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="设备" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:ComboBox ItemsSource="{Binding DeviceList}"
                                                                      SelectedItem="{Binding Device, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                     Foreground="{DynamicResource TextBrush}"
                                                                      hc:BorderElement.CornerRadius="3"
                                                                      Height="28"
                                                                      Margin="4,0"
@@ -419,11 +437,53 @@
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:NumericUpDown Value="{Binding MonitorTimeMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                          Foreground="{DynamicResource TextBrush}"
                                                                           Minimum="1" Maximum="3000"
                                                                           hc:BorderElement.CornerRadius="3"
                                                                           Height="28"
                                                                           Margin="4,0"
                                                                           HorizontalAlignment="Stretch" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="后段流程" Width="140">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <hc:ComboBox x:Name="MqFlowCmb"
+                                                                     ItemsSource="{Binding DataContext.ExistingStationOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                     SelectedItem="{Binding NextStationName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                     IsEnabled="False"
+                                                                     Foreground="{DynamicResource TextBrush}"
+                                                                     hc:BorderElement.CornerRadius="3"
+                                                                     Height="28" Margin="4,0"
+                                                                     HorizontalAlignment="Stretch"
+                                                                     VerticalContentAlignment="Center" />
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding StationType}" Value="MQ">
+                                                                <Setter TargetName="MqFlowCmb" Property="IsEnabled" Value="True" />
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="阶段超时(秒)" Width="120">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <hc:NumericUpDown x:Name="MqTimeoutCmb"
+                                                                          Value="{Binding MqTimeoutSec, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                          IsEnabled="False"
+                                                                          Foreground="{DynamicResource TextBrush}"
+                                                                          Minimum="1" Maximum="3600"
+                                                                          hc:BorderElement.CornerRadius="3"
+                                                                          Height="28"
+                                                                          Margin="4,0"
+                                                                          HorizontalAlignment="Stretch">
+                                                        </hc:NumericUpDown>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding StationType}" Value="MQ">
+                                                                <Setter TargetName="MqTimeoutCmb" Property="IsEnabled" Value="True" />
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>

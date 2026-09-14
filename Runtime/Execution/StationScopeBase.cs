@@ -26,55 +26,78 @@ namespace Samsun.SGamma.StationNode.Core
         protected ExecutionResult ExecuteChildrenCore(bool checkSkipOnce = true)
         {
             ExecutionResult finalResult = ExecutionResult.Success;
-
-            for (int i = 0; i < Statements.Count; i++)
+            try
             {
-                IStatement item = Statements[i];
-
-                if (Cancellation.IsCancellationRequested)
+                for (int i = 0; i < Statements.Count; i++)
                 {
-                    item?.ElementNode?.SetRunResultState(EnumRunResultState.Cancel);
-                    SetResultNG("中途退出".ToLanguage());
-                    return ExecutionResult.Error;
+                    IStatement item = Statements[i];
+
+                    if (Cancellation.IsCancellationRequested)
+                    {
+                        item?.ElementNode?.SetRunResultState(EnumRunResultState.Cancel);
+                        SetResultNG("中途退出".ToLanguage());
+                        return ExecutionResult.Error;
+                    }
+
+                    if (checkSkipOnce && IsSkipOnce())
+                    {
+                        return SetErrorMessage("外部原因，跳过本次执行操作。".ToLanguage());
+                    }
+
+                    if (!item.ElementNode.IsEnable)
+                        continue;
+
+                    ExecutionResult result = ExecuteStatement(item);
+
+                    if (result.Status == EnumExecutionStatus.Skip)
+                    {
+                        LogHandler.Info(string.Format("执行({0})跳过，".ToLanguage(), item.Text));
+                        continue;
+                    }
+
+                    if (result.Status != EnumExecutionStatus.Success)
+                    {
+                        SetResultNG();
+
+                        for (int j = i + 1; j < Statements.Count; j++)
+                            Statements[j].SetRunResultState(EnumRunResultState.None);
+
+                        LogHandler.Error(string.Format("执行({0})中途退出，".ToLanguage(), item.Text));
+                        return result;
+                    }
+
+                    if (result.IsError())
+                        finalResult = ExecutionResult.Error;
+
+                    // 每个成功执行的启用子节点执行完毕后触发钩子（子类可覆写注入逻辑）
+                    OnChildExecuted(item);
                 }
 
-                if (checkSkipOnce && IsSkipOnce())
-                {
-                    return SetErrorMessage("外部原因，跳过本次执行操作。".ToLanguage());
-                }
-
-                if (!item.ElementNode.IsEnable)
-                    continue;
-
-                ExecutionResult result = ExecuteStatement(item);
-
-                if (result.Status == EnumExecutionStatus.Skip)
-                {
-                    LogHandler.Info(string.Format("执行({0})跳过，".ToLanguage(), item.Text));
-                    continue;
-                }
-
-                if (result.Status != EnumExecutionStatus.Success)
+                if (finalResult.IsError())
                 {
                     SetResultNG();
-
-                    for (int j = i + 1; j < Statements.Count; j++)
-                        Statements[j].SetRunResultState(EnumRunResultState.None);
-
-                    LogHandler.Error(string.Format("执行({0})中途退出，".ToLanguage(), item.Text));
-                    return result;
+                }
+                else
+                {
+                    SetResultOK();
                 }
 
-                if (result.IsError())
-                    finalResult = ExecutionResult.Error;
+                return finalResult;
             }
-
-            if (finalResult.IsError())
+            catch (Exception ex)
+            {
                 SetResultNG();
-            else
-                SetResultOK();
+                Assign(1, new SwTextVariableValue("错误：子节点执行失败！".ToLanguage() + ex.Message));
+                return ExecutionResult.Error;
+            }
+        }
 
-            return finalResult;
+        /// <summary>
+        /// 每个成功执行的启用子节点执行完毕后的钩子（默认空实现，子类可覆写注入额外逻辑）。
+        /// 注意：在子节点执行循环内部被调用，覆写时不得介入子节点执行流程本身。
+        /// </summary>
+        protected virtual void OnChildExecuted(IStatement item)
+        {
         }
     }
 }

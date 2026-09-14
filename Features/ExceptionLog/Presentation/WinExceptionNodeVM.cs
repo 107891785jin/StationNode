@@ -1,4 +1,6 @@
 using Samsun.SGamma.FlowTools.Base;
+using Samsun.SGamma.SDK;
+using System.Collections.Generic;
 
 namespace Samsun.SGamma.StationNode.ViewModels
 {
@@ -18,23 +20,26 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _Label, value);
         }
 
-        private string _ExceptionInfoKey;
-        public string ExceptionInfoKey
+        private VariableDefine _VariableDefine = new VariableDefine("异常信息", EnumVariableType.Text)
         {
-            get => _ExceptionInfoKey;
-            set => Set(ref _ExceptionInfoKey, value);
+            IsRef = false
+        };
+
+        public VariableDefine VariableDefine
+        {
+            get => _VariableDefine;
+            set => Set(ref _VariableDefine, value);
         }
 
-        private string _ExceptionInfoDisplayName;
-        public string ExceptionInfoDisplayName
+        /// <summary>
+        /// 异常信息只允许引用文本类型变量（供 VariableValueInput 过滤候选变量）
+        /// </summary>
+        private IList<EnumVariableType> _VariableTypes = new List<EnumVariableType> { EnumVariableType.Text };
+
+        public IList<EnumVariableType> VariableTypes
         {
-            get => _ExceptionInfoDisplayName;
-            set
-            {
-                Set(ref _ExceptionInfoDisplayName, value);
-                if (string.IsNullOrEmpty(value))
-                    ExceptionInfoKey = null;
-            }
+            get => _VariableTypes;
+            set => Set(ref _VariableTypes, value);
         }
 
         public WinExceptionNodeVM()
@@ -43,17 +48,16 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
         public WinExceptionNodeVM(WinExceptionNodeVM vm)
         {
-            if (vm == null)
+            if (vm != null)
             {
-                return;
+                ToolName = vm.ToolName;
+                Label = vm.Label;
+                ImageSourceString = vm.ImageSourceString;
+                Order = vm.Order;
+                IsShows = vm.IsShows;
+                VariableDefine = vm.VariableDefine.Clone();
+                VariableTypes = vm.VariableTypes;
             }
-            ToolName = vm.ToolName;
-            Label = vm.Label;
-            ImageSourceString = vm.ImageSourceString;
-            Order = vm.Order;
-            IsShows = vm.IsShows;
-            ExceptionInfoKey = vm.ExceptionInfoKey;
-            ExceptionInfoDisplayName = vm.ExceptionInfoDisplayName;
         }
     }
 }

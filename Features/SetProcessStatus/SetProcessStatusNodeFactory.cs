@@ -41,7 +41,7 @@ namespace Samsun.SGamma.StationNode.Factories
         {
             if (IsElementNode(elementNode))
             {
-                return new SetProcessStatusNodeStatement((SetProcessStatusNode)elementNode);
+                return new SetProcessStatusNodeScope((SetProcessStatusNode)elementNode);
             }
             else
             {

@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:Samsun.SGamma.StationNode.ViewModels"
         xmlns:hc="https://handyorg.github.io/handycontrol"
         xmlns:sam="clr-namespace:Samsun.SGamma.Common.UI.Controls.Sam;assembly=Samsun.SGamma.Common.UI"
+        xmlns:sdk="http://samsun/sgamma/sdk"
         xmlns:controls="clr-namespace:Samsun.SGamma.StationNode.Controls"
         xmlns:models="clr-namespace:Samsun.SGamma.StationNode.Models"
         mc:Ignorable="d" Title="{x:Static models:NodeNames.Exception}"
@@ -78,7 +79,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="auto" />
                                 </Grid.ColumnDefinitions>
-                                <hc:TextBox Grid.Column="0" Margin="0,0,8,0"
+                                <!--<hc:TextBox Grid.Column="0" Margin="0,0,8,0"
                                             Height="32"
                                             Background="White"
                                             Focusable="False"
@@ -97,7 +98,15 @@
                                              CornerRadius="4"
                                              Foreground="White"
                                              Icon="{DynamicResource Icon_Link}"
-                                             IconSize="12" />
+                                             IconSize="12" />-->
+                                <sdk:VariableValueInput
+                                        ToolTip="请选择/输入异常信息"
+                                        VariableDefine="{Binding VariableDefine}"
+                                        VariablCollectionType="All"
+                                        VariableTypes="{Binding VariableTypes}"
+                                        ElementNode="{Binding ElementNode, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        TitleWidth="80"
+                                        Margin="0,2" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -113,7 +122,7 @@
                         <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
-                            FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
+                            FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" Click="BtnCancle_Click" />
                     <Button Grid.Column="2" Content="确认" Width="85" Height="32"
                             FontSize="13" hc:BorderElement.CornerRadius="4"
                             Style="{StaticResource ButtonPrimary}" IsDefault="True" Click="BtnConfirm_Click"

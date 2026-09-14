@@ -40,7 +40,7 @@ namespace Samsun.SGamma.StationNode.Core
         {
             if (IsElementNode(elementNode))
             {
-                return new VirtualCodeSetNodeStatement((VirtualCodeSetNode)elementNode);
+                return new VirtualCodeSetNodeScope((VirtualCodeSetNode)elementNode);
             }
             else
             {

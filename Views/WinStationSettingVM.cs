@@ -19,6 +19,9 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
         public ObservableCollection<StationInfo> Stations { get; set; } = new ObservableCollection<StationInfo>();
 
+        /// <summary>项目已有工位名（供 MQ 阶段工位下拉候选）</summary>
+        public ObservableCollection<string> ExistingStationOptions { get; set; } = new ObservableCollection<string>();
+
         /// <summary>可选设备列表（由窗体加载时填充，供"参数"界面工位设备配置使用）</summary>
         public List<string> DeviceList { get; set; } = new List<string>();
 
@@ -30,6 +33,14 @@ namespace Samsun.SGamma.StationNode.ViewModels
         {
             get => _SelectedStation;
             set => Set(ref _SelectedStation, value);
+        }
+
+        private StationDeviceInfo _SelectedDevice;
+        /// <summary>"参数"界面工位设备配置当前选中行（供 MQ 阶段右键操作定位）</summary>
+        public StationDeviceInfo SelectedDevice
+        {
+            get => _SelectedDevice;
+            set => Set(ref _SelectedDevice, value);
         }
 
         public IRelayCommand AddStationCommand { get; }
@@ -217,6 +228,31 @@ namespace Samsun.SGamma.StationNode.ViewModels
         }
 
         /// <summary>
+        /// 收集工位设备配置中每行的 MQ 配置（类型/阶段/超时），用于持久化到工位MQ配置。
+        /// 对全部工位生成记录，使类型变更（MQ↔飞拍）亦能正确持久化。
+        /// </summary>
+        internal List<StationMqRecord> CollectMqConfigs()
+        {
+            var result = new List<StationMqRecord>();
+            foreach (var sd in StationDevices)
+            {
+                var name = sd.Name?.Trim();
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                result.Add(new StationMqRecord
+                {
+                    StationName = name,
+                    Type = string.IsNullOrWhiteSpace(sd.StationType) ? "飞拍" : sd.StationType.Trim(),
+                    NextStationName = sd.NextStationName?.Trim() ?? string.Empty,
+                    TimeoutMs = (int)(sd.MqTimeoutSec * 1000)
+                });
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// 解析去重后的工位配置列表
         /// </summary>
         public List<StationConfig> ParseStationConfigs()
@@ -277,6 +313,10 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
             // 清理已不存在工位的缓存（工位名不在任务列表中说明该工位已删除）
             StationDeviceHelper.PruneStaleRecords(stationNames);
+            StationMqHelper.PruneStaleRecords(stationNames);
+
+            // 加载已保存的工位 MQ 配置（类型/阶段/超时），按工位名读取
+            var mqRecords = StationMqHelper.GetAllRecords();
 
             StationDevices.Clear();
             // 默认设备：未配置设备（新增工位）时默认选中设备列表的第一个，与信号节点执行时的回退逻辑一致
@@ -284,14 +324,19 @@ namespace Samsun.SGamma.StationNode.ViewModels
             for (int i = 0; i < stationNames.Count; i++)
             {
                 records.TryGetValue(stationNames[i], out var rec);
-                StationDevices.Add(new StationDeviceInfo
+                var mqRec = mqRecords.TryGetValue(stationNames[i], out var recMq) ? recMq : null;
+                var deviceInfo = new StationDeviceInfo
                 {
                     Index = i + 1,
                     Name = stationNames[i],
                     Device = !string.IsNullOrWhiteSpace(rec?.Device) ? rec.Device : defaultDevice,
                     MonitorTimeMs = rec != null ? Math.Max(1, rec.MonitorTimeMs) : 1,
-                    DeviceList = DeviceList
-                });
+                    DeviceList = DeviceList,
+                    StationType = string.IsNullOrWhiteSpace(mqRec?.Type) ? "飞拍" : mqRec.Type.Trim(),
+                    MqTimeoutSec = mqRec != null && mqRec.TimeoutMs > 0 ? Math.Round(mqRec.TimeoutMs / 1000.0, 1) : 5,
+                    NextStationName = mqRec?.NextStationName?.Trim() ?? string.Empty
+                };
+                StationDevices.Add(deviceInfo);
             }
         }
 

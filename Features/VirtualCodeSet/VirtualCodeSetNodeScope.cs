@@ -6,75 +6,57 @@ using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Expressions;
 using Samsun.SGamma.Language;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Samsun.SGamma.StationNode.Core
 {
     /// <summary>
-    /// 设置全局变量节点执行
+    /// 虚拟码设置节点执行范围（参考信号判断节点的 Scope 模式）。
+    /// 执行流程：遍历映射集合，读取节点输出值并赋值到目标变量，然后根据虚拟码状态决定后续：
+    /// 虚拟码状态正常 → 不执行子节点；虚拟码状态异常 → 执行子节点。
     /// </summary>
-    internal class VirtualCodeSetNodeStatement : BaseStatement
+    public class VirtualCodeSetNodeScope : StationScopeBase
     {
-        /// <summary>
-        /// 当前节点对象
-        /// </summary>
         private VirtualCodeSetNode AlgElementNode { get; set; }
 
         private IVariableScope _variableScope;
 
-        /// <summary>
-        /// 构造函数
-        /// </summary>
-        /// <param name="elementNode"> 当前节点对象 </param>
-        public VirtualCodeSetNodeStatement(VirtualCodeSetNode elementNode) : base(elementNode)
+        public VirtualCodeSetNodeScope()
+            : base()
         {
-            AlgElementNode = elementNode;
+        }
+
+        public VirtualCodeSetNodeScope(AElementNode elementNode) : base(elementNode)
+        {
+            AlgElementNode = (VirtualCodeSetNode)elementNode;
             _variableScope = SdkServices.VariableScope;
         }
 
-        /// <summary>
-        /// 验证输出定义
-        /// </summary>
-        /// <returns> 验证结果 </returns>
+        public override object Clone()
+        {
+            VirtualCodeSetNodeScope scope = new VirtualCodeSetNodeScope(this.ElementNode);
+            scope.Id = Id;
+            foreach (IStatement statement in Statements)
+            {
+                scope.AddStatement((IStatement)statement.Clone());
+            }
+
+            return scope;
+        }
+
         public override EnumValidationStatus Validate()
         {
-            ValidationScope?.Define(OutputDefines, TaskId, Id);
-            return EnumValidationStatus.Success;
+            this.ValidationScope.Define(this.OutputDefines, this.TaskId);
+            return base.Validate();
         }
 
         /// <summary>
-        /// 执行节点逻辑：将左列节点输出值赋值到右列对应的目标变量
+        /// 执行节点逻辑：将左列节点输出值赋值到右列对应的目标变量，
+        /// 虚拟码状态正常时直接返回成功（不执行子节点），状态异常时执行子节点。
         /// </summary>
-        /// <returns> 执行结果 </returns>
         public override ExecutionResult Run()
-        {
-            var executionResult = ExecuteCore();
-
-            try
-            {
-                if (executionResult.IsSuccess())
-                {
-                    SetResultOK();
-                }
-                else
-                {
-                    SetResultNG();
-                }
-            }
-            catch (Exception ex)
-            {
-                LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
-                SetResultNG("执行异常:".ToLanguage() + ex.Message);
-                return ExecutionResult.Error;
-            }
-
-            return executionResult;
-        }
-
-        /// <summary>
-        /// 执行核心逻辑：遍历映射集合，读取节点输出值并赋值到目标变量
-        /// </summary>
-        /// <returns> 执行结果 </returns>
-        internal ExecutionResult ExecuteCore()
         {
             try
             {
@@ -82,17 +64,18 @@ namespace Samsun.SGamma.StationNode.Core
                 if (viewModel == null)
                 {
                     LogHelper.Debug("参数为空");
-                    Assign(1, new SwBooleanVariableValue(false));
-                    Assign(2, new SwTextVariableValue("参数为空"));
+                    Assign(1, new SwTextVariableValue("错误：参数为空！".ToLanguage()));
+                    Assign(2, new SwBooleanVariableValue(false));
+                    Assign(3, new SwTextVariableValue("参数为空".ToLanguage()));
                     SetResultNG("参数为空".ToLanguage());
-                    return ExecutionResult.Error;
+                    return ExecuteChildrenCore();
                 }
 
                 // 收集所有映射的变量值，用于检测重复
                 var variableValues = new Dictionary<string, string>();
                 var duplicateMessages = new List<string>();
 
-                for(int i = 0;i< viewModel.Mappings.Count;++i  )
+                for (int i = 0; i < viewModel.Mappings.Count; ++i)
                 {
                     var mapping = viewModel.Mappings[i];
                     if (string.IsNullOrWhiteSpace(mapping.NodeOutputId))
@@ -107,7 +90,7 @@ namespace Samsun.SGamma.StationNode.Core
                         continue;
                     }
 
-                    var value = _variableScope.WaitVariable(Cancellation, InputDefines[i].RefId, 1);
+                    var value = _variableScope.WaitVariable(this.Cancellation, mapping.NodeOutputId, 1);
 
                     if (value == null)
                     {
@@ -137,7 +120,6 @@ namespace Samsun.SGamma.StationNode.Core
                     }
                     else
                     {
-
                         LogHelper.Info($"开始{mapping.ItemLabel}");
                         success = _variableScope.AssignVariable(mapping.VariableId, value);
                         LogHelper.Info($"完成{mapping.ItemLabel}，值：{value}");
@@ -153,29 +135,33 @@ namespace Samsun.SGamma.StationNode.Core
                     }
                 }
 
-                // 设置输出
-                if (duplicateMessages.Count > 0)
+                // 虚拟码状态：存在重复值视为异常（赋值失败仅记录警告，不改变状态判定）
+                bool virtualCodeOk = duplicateMessages.Count == 0;
+                Assign(2, new SwBooleanVariableValue(virtualCodeOk));
+
+                if (virtualCodeOk)
                 {
-                    var errorMsg = string.Join("\n", duplicateMessages);
-                    LogHelper.Warning($"检测到重复值: {errorMsg}");
-                    Assign(1, new SwBooleanVariableValue(false));
-                    Assign(2, new SwTextVariableValue(errorMsg));
-                }
-                else
-                {
-                    Assign(1, new SwBooleanVariableValue(true));
-                    Assign(2, new SwTextVariableValue("执行成功"));
+                    // 虚拟码状态正常，不执行子节点
+                    Assign(3, new SwTextVariableValue("执行成功"));
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                    SetResultOK();
+                    return ExecutionResult.Success;
                 }
 
-                return ExecutionResult.Success;
+                // 虚拟码状态异常，执行子节点
+                var errorMsg = string.Join("\n", duplicateMessages);
+                Assign(1, new SwTextVariableValue(errorMsg));
+                Assign(3, new SwTextVariableValue(errorMsg));
+                LogHelper.Warning($"虚拟码状态异常，执行子节点: {errorMsg}");
+                return ExecuteChildrenCore();
             }
             catch (Exception ex)
             {
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行异常", ex);
-                Assign(1, new SwBooleanVariableValue(false));
-                Assign(2, new SwTextVariableValue($"执行异常: {ex.Message}"));
+                Assign(1, new SwTextVariableValue($"错误：执行异常：{ex.Message}！"));
+                Assign(2, new SwBooleanVariableValue(false));
                 SetResultNG("执行异常:".ToLanguage() + ex.Message);
-                return ExecutionResult.Error;
+                return ExecuteChildrenCore();
             }
         }
     }

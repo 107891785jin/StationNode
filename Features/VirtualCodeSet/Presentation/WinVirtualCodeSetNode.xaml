@@ -190,7 +190,9 @@
                             <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="White" />
                         </sam:SDataGrid.Resources>
                         <sam:SDataGrid.ColumnHeaderStyle>
-                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DataGridSharedHeaderStyle}" />
+                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DataGridSharedHeaderStyle}">
+                                <Setter Property="FontSize" Value="14" />
+                            </Style>
                         </sam:SDataGrid.ColumnHeaderStyle>
                         <sam:SDataGrid.CellStyle>
                             <Style TargetType="DataGridCell" BasedOn="{StaticResource DataGridSharedCellStyle}" />
@@ -199,7 +201,7 @@
                             <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridSharedRowStyle}" />
                         </sam:SDataGrid.RowStyle>
                         <sam:SDataGrid.Columns>
-                            <DataGridTemplateColumn Header="序号" Width="70">
+                            <DataGridTemplateColumn Header="序号" Width="70" >
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <hc:TextBox Text="{Binding ItemLabel, Mode=OneWay}"

@@ -28,8 +28,6 @@ namespace Samsun.SGamma.StationNode.Core
         private StringBuilder outputMessage = new StringBuilder();
         private IWorkflowDesigner _workflowDesigner;
         private string _cachedStationName;
-        private ProcessType _cachedProcessType;
-        private int _cachedCurrentIndex;
 
         public ExceptionLogNodeStatement(ExceptionLogNode elementNode) : base(elementNode)
         {
@@ -54,22 +52,6 @@ namespace Samsun.SGamma.StationNode.Core
                     return;
 
                 _cachedStationName = ident.StationName ?? "默认工位";
-                _cachedProcessType = ident.ProcessType ?? ProcessType.Start;
-                // 容差规则：在第2~3个异常节点之间夹入的警告节点参与索引计算（解决B类型流程用警告节点替代异常节点打印的索引错乱）
-                _cachedCurrentIndex = NodeIndexHelper.SameTypeIndexWithTolerance(
-                    ident.TaskTree, ElementNode, WarningLogNode.StrNodeType, 2, 3);
-
-                // 同步节点名称为模板显示名
-                var sequence = LogElementNodeHelper.GetExceptionLogTemplateSequenceByProcessType(_cachedProcessType);
-                if (sequence.Count > 0)
-                {
-                    int nameIndex = _cachedCurrentIndex;
-                    if (nameIndex >= sequence.Count)
-                        nameIndex = sequence.Count - 1;
-                    string templateName = sequence[nameIndex].GetChineseName().ToLanguage();
-                    if (AlgElementNode.Name != templateName)
-                        AlgElementNode.Name = templateName;
-                }
             }
             catch (Exception ex)
             {
@@ -92,13 +74,20 @@ namespace Samsun.SGamma.StationNode.Core
             try
             {
                 if (re.IsSuccess())
+                {
                     SetResultOK();
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                }
                 else
+                {
                     SetResultNG();
+                    Assign(1, new SwTextVariableValue("错误：执行失败！".ToLanguage()));
+                }
             }
             catch (Exception ex)
             {
-                SetResultNG("执行异常:".ToLanguage() + ex.Message);
+                SetResultNG();
+                Assign(1, new SwTextVariableValue("执行异常:".ToLanguage() + ex.Message));
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -106,9 +95,7 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 核心执行逻辑：解析工位与流程类型 → 按流程类型计算次序 → 选择模板 → 构建内容 → 写入异常日志
-        /// 开始流程：按序选择 开始信号3 → 开始信号4 → 虚拟码异常
-        /// 结束流程：按序选择 结束信号3 → 结束信号4 → 触发异常 → 连续触发异常 → 汇总异常 → Mes异常 → 分档异常 → 输出异常
+        /// 核心执行逻辑
         /// </summary>
         internal ExecutionResult InnerRun()
         {
@@ -126,41 +113,24 @@ namespace Samsun.SGamma.StationNode.Core
 
                 // 2. 使用构造时缓存的工位名与流程类型
                 string stationName = _cachedStationName ?? "默认工位";
-                ProcessType processType = _cachedProcessType;
 
-                // 3. 按流程类型获取模板子序列
-                var sequence = LogElementNodeHelper.GetExceptionLogTemplateSequenceByProcessType(processType);
-                if (sequence.Count == 0)
-                {
-                    LogHelper.Debug($"异常日志节点未匹配到流程类型: {processType}");
-                    return ExecutionResult.Error;
-                }
-
-                // 4. 使用构造时缓存的当前节点在当前流程子树内同类型节点的次序
-                int currentIndex = _cachedCurrentIndex;
-
-                // 5. 选择模板
-                int index = currentIndex;
-                if (index >= sequence.Count)
-                    index = sequence.Count - 1;
-                var template = sequence[index];
-
-                // 6. 构建日志内容
-                string logContent = BuildLogContent(template);
+                // 3. 构建日志内容
+                string logContent = BuildLogContent();
 
                 TipExtension.Error($"{logContent}");
 
-                // 7. 提交日志写入
+                // 4. 提交日志写入
                 SubmitLogWrite(stationName, logContent);
 
-                // 8. 分配输出
+                // 5. 分配输出
                 AssignOutputs(logContent);
 
                 return ExecutionResult.Success;
             }
             catch (Exception ex)
             {
-                SetResultNG("执行异常:".ToLanguage() + ex.Message);
+                SetResultNG();
+                Assign(1, new SwTextVariableValue("执行异常:".ToLanguage() + ex.Message));
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -169,22 +139,17 @@ namespace Samsun.SGamma.StationNode.Core
         #region 日志内容构建
 
         /// <summary>
-        /// 构建异常日志内容：
-        /// 1. 开始信号3/4、结束信号3/4
-        /// 2. 触发异常/汇总异常/Mes异常/分档异常/输出异常
+        /// 构建异常日志内容
         ///    引用文本变量时，将文本内容以中文括号包裹追加到基础内容后
         /// </summary>
-        private string BuildLogContent(ExceptionLogTemplateContent template)
+        private string BuildLogContent()
         {
-            // 获取模板基础内容
-            string baseContent = LogElementNodeHelper.GetExceptionLogBaseContent(template);
-
             string logContent;
 
             string exceptionInfo = ResolveExceptionInfo();
             logContent = string.IsNullOrWhiteSpace(exceptionInfo)
-                ? baseContent
-                : $"{exceptionInfo}";
+                ? string.Empty
+                : exceptionInfo;
 
             return logContent;
         }
@@ -196,6 +161,10 @@ namespace Samsun.SGamma.StationNode.Core
         private string ResolveExceptionInfo()
         {
             var infoKey = AlgElementNode.InputDefines[0].RefId;
+            if (string.IsNullOrEmpty(infoKey))
+            {
+                return AlgElementNode.InputDefines[0].DefaultValue.ToString();
+            }
             return VariableHelper.ResolveTextVariableValue(infoKey, Cancellation, "异常日志读取异常信息变量失败");
         }
 
@@ -232,7 +201,8 @@ namespace Samsun.SGamma.StationNode.Core
         private void AssignOutputs(string logContent)
         {
             outputMessage.Append(logContent);
-            Assign(1, new SwTextVariableValue(outputMessage.ToString()));
+            Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+            Assign(2, new SwTextVariableValue(outputMessage.ToString()));
         }
 
         #endregion

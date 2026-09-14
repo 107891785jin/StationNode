@@ -128,6 +128,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
                     this.SetResultNG("无法提取工位名称".ToLanguage());
+                    Assign(1, new SwTextVariableValue("错误：无法提取工位名称！".ToLanguage()));
                     return ExecutionResult.Error;
                 }
 
@@ -135,6 +136,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (processType == null)
                 {
                     this.SetResultNG("无法识别流程类型".ToLanguage());
+                    Assign(1, new SwTextVariableValue("错误：无法识别流程类型！".ToLanguage()));
                     return ExecutionResult.Error;
                 }
 
@@ -142,7 +144,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (processType.Value != ProcessType.Start && processType.Value != ProcessType.End)
                 {
                     LogHelper.Debug($"信号判断节点: 非信号流程({processType.Value})，直接执行子节点");
-                    Assign(1, new SwBooleanVariableValue(true));
+                    Assign(2, new SwBooleanVariableValue(true));
                     return ExecuteChildrenCore();
                 }
 
@@ -150,7 +152,8 @@ namespace Samsun.SGamma.StationNode.Core
                 if (_cachedSignalVariable == null)
                 {
                     this.SetResultNG("未找到信号地址变量".ToLanguage());
-                    Assign(1, new SwBooleanVariableValue(false));
+                    Assign(1, new SwTextVariableValue("错误：未找到信号地址变量！".ToLanguage()));
+                    Assign(2, new SwBooleanVariableValue(false));
                     return ExecutionResult.Error;
                 }
 
@@ -159,7 +162,8 @@ namespace Samsun.SGamma.StationNode.Core
                 if (string.IsNullOrWhiteSpace(address))
                 {
                     this.SetResultNG("信号地址无效".ToLanguage() + ":" + address);
-                    Assign(1, new SwBooleanVariableValue(false));
+                    Assign(1, new SwTextVariableValue("错误：信号地址无效：".ToLanguage() + address + "！"));
+                    Assign(2, new SwBooleanVariableValue(false));
                     return ExecutionResult.Error;
                 }
 
@@ -170,7 +174,8 @@ namespace Samsun.SGamma.StationNode.Core
                 if (string.IsNullOrWhiteSpace(deviceName))
                 {
                     this.SetResultNG($"工位[{stationName}]未配置设备且设备列表为空".ToLanguage());
-                    Assign(1, new SwBooleanVariableValue(false));
+                    Assign(1, new SwTextVariableValue("错误：工位[".ToLanguage() + stationName + "]未配置设备且设备列表为空！"));
+                    Assign(2, new SwBooleanVariableValue(false));
                     return ExecutionResult.Error;
                 }
 
@@ -183,8 +188,8 @@ namespace Samsun.SGamma.StationNode.Core
                         if (Math.Abs(currentValue - 1) < 0.0001)
                         {
                             LogHelper.Debug($"信号判断节点: 匹配成功，执行子节点");
-                            Assign(1, new SwBooleanVariableValue(true));
-                            Assign(2, new SwTextVariableValue($"读取{address}:{currentValue:F6}成功!"));
+                            Assign(2, new SwBooleanVariableValue(true));
+                            Assign(3, new SwTextVariableValue($"读取{address}:{currentValue:F6}成功!"));
                             return ExecuteChildrenCore();
                         }
                     }
@@ -195,13 +200,15 @@ namespace Samsun.SGamma.StationNode.Core
 
                 // 6. 被取消
                 this.SetResultNG("中途退出".ToLanguage());
-                Assign(1, new SwBooleanVariableValue(false));
+                Assign(1, new SwTextVariableValue("错误：中途退出！".ToLanguage()));
+                Assign(2, new SwBooleanVariableValue(false));
                 return ExecutionResult.Error;
             }
             catch (Exception ex)
             {
                 this.SetResultNG("执行异常，".ToLanguage() + ex.Message);
-                Assign(1, new SwBooleanVariableValue(false));
+                Assign(1, new SwTextVariableValue("错误：执行异常，".ToLanguage() + ex.Message + "！"));
+                Assign(2, new SwBooleanVariableValue(false));
                 TipExtension.Error("信号判断节点执行异常".ToLanguage());
                 return ExecutionResult.Error;
             }

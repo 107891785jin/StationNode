@@ -72,31 +72,27 @@ namespace Samsun.SGamma.StationNode.Core
                 var inputs = AlgElementNode.Inputs;
                 if (inputs == null)
                 {
-                    SetResultNG("未配置节点参数".ToLanguage());
-                    return FailWithOutputs();
+                    return FailWithOutputs("未配置节点参数".ToLanguage());
                 }
 
                 // 1. 校验工位名
                 string stationName = _cachedStationName;
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
-                    SetResultNG("无法获取工位名称".ToLanguage());
-                    return FailWithOutputs();
+                    return FailWithOutputs("无法获取工位名称".ToLanguage());
                 }
 
                 // 2. 获取设备名（未配置时回退到设备列表第一个）
                 string deviceName = StationDeviceHelper.GetEffectiveDeviceName(stationName);
                 if (string.IsNullOrWhiteSpace(deviceName))
                 {
-                    SetResultNG($"工位[{stationName}]未配置设备且设备列表为空".ToLanguage());
-                    return FailWithOutputs();
+                    return FailWithOutputs($"工位[{stationName}]未配置设备且设备列表为空".ToLanguage());
                 }
 
                 // 3. 标志位：判定是否有分档请求（值 > 0 有效），否则按间隔延时重读
                 if (!WaitForBinRequest(deviceName, out double flagValue))
                 {
-                    SetResultNG("等待分档请求被取消".ToLanguage());
-                    return FailWithOutputs();
+                    return FailWithOutputs("等待分档请求被取消".ToLanguage());
                 }
 
                 // 记录收到标志位信号的时刻，供运行日志 -----Start 使用
@@ -120,8 +116,7 @@ namespace Samsun.SGamma.StationNode.Core
                     if (binValues.Count == 0)
                     {
                         LogHelper.Warning($"未获取到分档结果: 工位={stationName}, 虚拟码=[{virtualCodeText}]");
-                        SetResultNG("未获取到分档结果".ToLanguage());
-                        return FailWithOutputs(virtualCodeText);
+                        return FailWithOutputs("未获取到分档结果".ToLanguage(), virtualCodeText);
                     }
 
                     // 向 PLC 寄存器写入连续数组类型值（从分档首地址起连续写入 n 个产品的分档值）
@@ -138,8 +133,7 @@ namespace Samsun.SGamma.StationNode.Core
                     if (!writeOk)
                     {
                         LogHelper.Warning($"写入分档信号失败: 工位={stationName}, 设备={deviceName}, 地址={inputs.BinAddress}, 数量={writeValues.Length}");
-                        SetResultNG($"写入分档信号失败: 地址={inputs.BinAddress}");
-                        return FailWithOutputs(virtualCodeText);
+                        return FailWithOutputs($"写入分档信号失败: 地址={inputs.BinAddress}", virtualCodeText);
                     }
                 }
 
@@ -154,17 +148,17 @@ namespace Samsun.SGamma.StationNode.Core
                 var logTimes = new List<DateTime> { flagReceiveTime, vcEnd, resolveEnd, binEnd };
                 SubmitRunLog(stationName, virtualCodeText, binValues, logTimes);
 
-                // 7. 输出：执行状态由 SetResultOK/NG 写入索引0；虚拟码=索引1、分档结果=索引2
-                Assign(1, new SwTextVariableValue(virtualCodeText));
-                Assign(2, new SwTextVariableValue(binResultText));
+                // 7. 输出：返回状态=索引0(SetResultOK/NG)；返回信息=索引1(成功"成功！"失败"错误：原因！")；虚拟码=索引2、分档结果=索引3
+                Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                Assign(2, new SwTextVariableValue(virtualCodeText));
+                Assign(3, new SwTextVariableValue(binResultText));
                 SetResultOK();
                 return ExecutionResult.Success;
             }
             catch (Exception ex)
             {
                 LogHelper.Error($"分档请求节点执行异常", ex);
-                SetResultNG($"执行异常: {ex.Message}");
-                return FailWithOutputs();
+                return FailWithOutputs($"执行异常: {ex.Message}");
             }
         }
 
@@ -299,11 +293,13 @@ namespace Samsun.SGamma.StationNode.Core
             return address;
         }
 
-        /// <summary>失败时统一输出失败状态(SetResultNG 写入索引0)与空文本，并返回 Error</summary>
-        private ExecutionResult FailWithOutputs(string virtualCodeText = null)
+        /// <summary>失败时统一设置 NG 状态并输出：返回信息=索引1(错误：原因！)、虚拟码=索引2、分档结果=索引3，返回 Error</summary>
+        private ExecutionResult FailWithOutputs(string reason, string virtualCodeText = null)
         {
-            Assign(1, new SwTextVariableValue(virtualCodeText ?? string.Empty));
-            Assign(2, new SwTextVariableValue(string.Empty));
+            SetResultNG(reason);
+            Assign(1, new SwTextVariableValue($"错误：{reason}！"));
+            Assign(2, new SwTextVariableValue(virtualCodeText ?? string.Empty));
+            Assign(3, new SwTextVariableValue(string.Empty));
             return ExecutionResult.Error;
         }
 

@@ -11,6 +11,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using Samsun.SGamma.Language;
+using Samsun.SGamma.Common;
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -23,8 +24,6 @@ namespace Samsun.SGamma.StationNode.Views
         private string OriginalNodeName { get; set; }
 
         private string OriginalNodeLabel { get; set; }
-
-        private string OriginalInputRefId { get; set; }
 
         private WinExceptionNodeVM OriginalSnapshot { get; set; }
 
@@ -49,8 +48,6 @@ namespace Samsun.SGamma.StationNode.Views
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
-            RestoreNodeStateIfCancelled();
-
             Owner = null;
             DataContext = null;
             VM = null;
@@ -64,7 +61,6 @@ namespace Samsun.SGamma.StationNode.Views
                 OriginalNodeName = node.Name;
                 OriginalNodeLabel = node.Label;
                 OriginalSnapshot = node.Inputs != null ? new WinExceptionNodeVM(node.Inputs) : null;
-                OriginalInputRefId = node.InputDefines?.Length > 0 ? node.InputDefines[0].RefId : null;
 
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
@@ -73,15 +69,18 @@ namespace Samsun.SGamma.StationNode.Views
                     node.CheckInput();
                     if (node.Inputs != null)
                     {
-                        VM.ExceptionInfoKey = node.InputDefines[0].RefId;
-                        VM.ExceptionInfoDisplayName = !string.IsNullOrEmpty(VM.ExceptionInfoKey) ? LogElementNodeHelper.ResolveVariableDisplayName(VM.ExceptionInfoKey) : string.Empty;
+                        // 将节点已引用的异常信息变量同步给控件，使打开界面时正确显示当前引用
+                        VM.VariableDefine = node.Inputs.VariableDefine;
+                        VM.VariableTypes = node.Inputs.VariableTypes;
+                        // 兼容旧配置：若变量定义名称缺失，用节点输入定义的名称（如"异常信息"）补全标题显示
+                        if (string.IsNullOrEmpty(VM.VariableDefine?.Name) && node.InputDefines?.Length > 0)
+                            VM.VariableDefine.Name = node.InputDefines[0].Name;
                     }
                 }
                 catch (Exception ex)
                 {
-                    VM.ExceptionInfoKey = string.Empty;
-                    VM.ExceptionInfoDisplayName = string.Empty;
-                    TipExtension.Warning(ex.Message);
+                    LogHelper.Error($"异常日志节点加载出错{ex.Message}");
+                    TipExtension.Warning($"异常日志节点加载出错{ex.Message}");
                 }
             }
         }
@@ -99,13 +98,14 @@ namespace Samsun.SGamma.StationNode.Views
                 node.Inputs = new WinExceptionNodeVM(VM);
                 node.Name = node.Inputs.ToolName;
                 node.Label = VM.Label;
+                // 将控件中选择的异常信息变量写回节点输入
                 if (node.InputDefines?.Length > 0)
-                    node.InputDefines[0].RefId = VM.ExceptionInfoKey;
+                    node.InputDefines[0] = VM.VariableDefine;
             }
             Close();
         }
 
-        private void RestoreNodeStateIfCancelled()
+        private void BtnCancle_Click(object sender, RoutedEventArgs e)
         {
             if (IsConfirmed || ElementNode is not ExceptionLogNode node)
                 return;
@@ -114,41 +114,7 @@ namespace Samsun.SGamma.StationNode.Views
             node.Label = OriginalNodeLabel;
             node.Inputs = OriginalSnapshot != null ? new WinExceptionNodeVM(OriginalSnapshot) : null;
             if (node.InputDefines?.Length > 0)
-                node.InputDefines[0].RefId = OriginalInputRefId;
+                node.InputDefines[0] = OriginalSnapshot.VariableDefine;
         }
-
-        private void BtnSelectExceptionInfo_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                string name = string.Empty;
-                string key = string.Empty;
-                var originalRefId = ElementNode.InputDefines[0].RefId;
-                try
-                {
-                    if (LogElementNodeHelper.GetInputValues(ElementNode.InputDefines[0], ElementNode, ref name, ref key))
-                    {
-                        VM.ExceptionInfoDisplayName = name;
-                        VM.ExceptionInfoKey = key;
-                    }
-                    else
-                    {
-                        VM.ExceptionInfoDisplayName = string.Empty;
-                        VM.ExceptionInfoKey = string.Empty;
-                    }
-                }
-                finally
-                {
-                    ElementNode.InputDefines[0].RefId = originalRefId;
-                }
-            }
-            catch (Exception ex)
-            {
-                VM.ExceptionInfoDisplayName = string.Empty;
-                VM.ExceptionInfoKey = string.Empty;
-                LogHelper.Error($"异常节点选择变量失败：{ex.Message}");
-            }
-        }
-
     }
 }

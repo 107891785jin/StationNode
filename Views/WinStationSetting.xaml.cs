@@ -49,6 +49,24 @@ namespace Samsun.SGamma.StationNode.Views
             // 设备列表由窗体加载时统一填充
             VM.DeviceList = DeviceDriverHelper.GetDeviceNames();
 
+            // MQ 阶段工位下拉候选（项目已有工位）
+            try
+            {
+                var existing = StationParameterService.GetStationsWithProcesses();
+                if (existing != null)
+                {
+                    foreach (var s in existing)
+                    {
+                        if (!VM.ExistingStationOptions.Contains(s))
+                            VM.ExistingStationOptions.Add(s);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error("加载已有工位列表失败", ex);
+            }
+
             // 加载"参数"界面工位设备配置：任务名(taskname)为工位来源，再读取已保存的设备映射
             VM.LoadStationDevices();
 
@@ -117,6 +135,9 @@ namespace Samsun.SGamma.StationNode.Views
                 // 4. 持久化工位设备映射到 IConfig（供信号交互节点运行时读取）
                 SaveDeviceConfigs();
 
+                // 5. 持久化工位 MQ 配置（类型/阶段/超时）到 IConfig
+                SaveMqConfigs();
+
                 TipExtension.Success("保存成功！");
                 Close();
             }
@@ -182,6 +203,15 @@ namespace Samsun.SGamma.StationNode.Views
             var records = VM.CollectStationDevices();
             if (records.Count > 0)
                 StationDeviceHelper.SaveRecords(records);
+        }
+
+        /// <summary>
+        /// 持久化工位 MQ 配置（类型/后段流程/超时）到 IConfig
+        /// 数据来源："参数"界面工位设备配置中的 MQ 行
+        /// </summary>
+        private void SaveMqConfigs()
+        {
+            StationMqHelper.SaveRecords(VM.CollectMqConfigs());
         }
 
         /// <summary>

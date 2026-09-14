@@ -1,3 +1,4 @@
+using Samsun.SGamma.Language;
 using Samsun.SGamma.StationNode.Bootstrap;
 using Samsun.SGamma.StationNode.Infrastructure.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
@@ -89,13 +90,20 @@ namespace Samsun.SGamma.StationNode.Core
             try
             {
                 if (re.IsSuccess())
+                {
                     SetResultOK();
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                }
                 else
+                {
                     SetResultNG();
+                    Assign(1, new SwTextVariableValue("错误：执行失败！".ToLanguage()));
+                }
             }
             catch (Exception ex)
             {
                 SetResultNG($"执行异常: " + ex.Message);
+                Assign(1, new SwTextVariableValue("错误：执行异常！" + ex.Message));
                 LogHelper.Error($"节点[{AlgElementNode?.Name}]执行失败", ex);
                 return ExecutionResult.Error;
             }
@@ -389,7 +397,7 @@ namespace Samsun.SGamma.StationNode.Core
                 desc += $"，与 {_prevNodeName} 间隔 {_prevNodeDiffMs:F1} 毫秒";
 
             outputMessage.Append(desc);
-            Assign(1, new SwTextVariableValue(outputMessage.ToString()));
+            Assign(2, new SwTextVariableValue(outputMessage.ToString()));
         }
 
         #endregion

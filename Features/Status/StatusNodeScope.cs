@@ -102,6 +102,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
                     this.SetResultNG("无法提取工位名称".ToLanguage());
+                    Assign(1, new SwTextVariableValue("错误：无法提取工位名称！".ToLanguage()));
                     return ExecutionResult.Error;
                 }
 
@@ -110,6 +111,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (processType == null)
                 {
                     this.SetResultNG("无法识别流程类型".ToLanguage());
+                    Assign(1, new SwTextVariableValue("错误：无法识别流程类型！".ToLanguage()));
                     return ExecutionResult.Error;
                 }
 
@@ -127,19 +129,23 @@ namespace Samsun.SGamma.StationNode.Core
                 {
                     LogHelper.Debug($"状态节点: 条件不满足，跳过子节点执行");
                     this.SetResultOK();
-                    Assign(1, new SwBooleanVariableValue(false));
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                    Assign(2, new SwBooleanVariableValue(false));
                     return ExecutionResult.Success;
                 }
 
                 // 6. 条件满足，执行子节点
-                LogHelper.Debug($"状态节点: 条件满足，开始执行子节点");
-                Assign(1, new SwBooleanVariableValue(true));
+                string skipMsg = ResolveSkipMessage(processType.Value, statusValue);
+                LogHelper.Debug($"状态节点: 条件满足，开始执行子节点({skipMsg ?? "成功"})");
+                Assign(1, new SwTextVariableValue(skipMsg ?? "成功！".ToLanguage()));
+                Assign(2, new SwBooleanVariableValue(true));
                 return ExecuteChildrenCore();
             }
             catch (Exception ex)
             {
                 this.SetResultNG("执行异常，".ToLanguage() + ex.Message);
-                Assign(1, new SwBooleanVariableValue(false));
+                Assign(1, new SwTextVariableValue("错误：执行异常，".ToLanguage() + ex.Message + "！"));
+                Assign(2, new SwBooleanVariableValue(false));
                 TipExtension.Error("状态节点执行异常");
                 return ExecutionResult.Error;
             }
@@ -237,6 +243,35 @@ namespace Samsun.SGamma.StationNode.Core
             }
 
             return statusValue == expectedStatus;
+        }
+
+        /// <summary>
+        /// 条件不满足时，根据流程类型与实际状态值返回对应的错误信息（不同判断节点区分返回信息）。
+        /// 开始流程：状态=1→重复开始；状态=2→上一轮未完毕无法开始；
+        /// 结束流程：状态=0→本轮无开始信号无法结束；状态=2→重复结束。
+        /// 其余不满足情形（仅处于等待态）返回 null，表示静默跳过（返回"成功！"）。
+        /// </summary>
+        private string ResolveSkipMessage(ProcessType processType, double statusValue)
+        {
+            if (processType == ProcessType.Start)
+            {
+                if (statusValue == 1)
+                    return "错误：重复收到开始信号！".ToLanguage();
+                if (statusValue == 2)
+                    return "错误：上一轮还没完毕（仅运行到结束信号），无法执行开始信号！".ToLanguage();
+                return null; // status==0：等待开始，静默跳过
+            }
+
+            if (processType == ProcessType.End)
+            {
+                if (statusValue == 0)
+                    return "错误：本轮没有收到开始信号，无法执行结束信号！".ToLanguage();
+                if (statusValue == 2)
+                    return "错误：重复收到结束信号！".ToLanguage();
+                return null; // status==1：已开始未结束，静默等待
+            }
+
+            return null;
         }
     }
 }

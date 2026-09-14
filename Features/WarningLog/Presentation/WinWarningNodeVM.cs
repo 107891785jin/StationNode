@@ -1,5 +1,6 @@
 using Samsun.SGamma.FlowTools.Base;
 using Samsun.SGamma.SDK;
+using System.Collections.Generic;
 
 namespace Samsun.SGamma.StationNode.ViewModels
 {
@@ -19,6 +20,30 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _Label, value);
         }
 
+        // 使用 VariableValueInput 控件时，直接存完整的 VariableDefine，包含 Name/RefId/DefaultValue/IsRef 等完整信息
+        private VariableDefine _VariableDefine = new VariableDefine("文本", EnumVariableType.Text)
+        {
+            IsRef = false
+        };
+
+        public VariableDefine VariableDefine
+        {
+            get => _VariableDefine;
+            set => Set(ref _VariableDefine, value);
+        }
+
+        /// <summary>
+        /// 文本内容只允许引用文本类型变量（供 VariableValueInput 过滤候选变量）
+        /// </summary>
+        private IList<EnumVariableType> _VariableTypes = new List<EnumVariableType> { EnumVariableType.Text };
+
+        public IList<EnumVariableType> VariableTypes
+        {
+            get => _VariableTypes;
+            set => Set(ref _VariableTypes, value);
+        }
+
+        // Textkey/Textstr 保留旧字段，兼容已有深度拷贝（实际不再使用，新逻辑直接用 VariableDefine）
         private string _Textstr;
         public string Textstr
         {
@@ -55,6 +80,8 @@ namespace Samsun.SGamma.StationNode.ViewModels
             IsShows = vm.IsShows;
             Textkey = vm.Textkey;
             Textstr = vm.Textstr;
+            VariableDefine = vm.VariableDefine.Clone();
+            VariableTypes = vm.VariableTypes;
         }
     }
 }

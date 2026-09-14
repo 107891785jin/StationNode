@@ -7,6 +7,7 @@ using Samsun.SGamma.StationNode.Infrastructure.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Buffering;
 using Samsun.SGamma.StationNode.Models;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -47,6 +48,9 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         private readonly DetectionEventStore _detectionEventStore;
         private readonly TriggerLogTracker _triggerLogTracker;
         private readonly TimingLogAggregator _timingAggregator;
+
+        /// <summary>各工位最近一轮的 MQ 卡控等待时长（毫秒），供生成时间日志时输出互斥等待CT</summary>
+        private readonly ConcurrentDictionary<string, double> _mqWaitTimePerStation = new ConcurrentDictionary<string, double>();
         private int _isStopping;
 
         #endregion
@@ -299,6 +303,16 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         public TimingFlowStats GetTimingStats(string flowKey) => _timingAggregator.GetTimingStats(flowKey);
 
         public void ResetTimingStats(string flowKey) => _timingAggregator.ResetTimingStats(flowKey);
+
+        /// <summary>缓存指定工位最近一轮的 MQ 卡控等待时长（毫秒）</summary>
+        internal void CacheMqWaitTime(string stationName, double ms) => _mqWaitTimePerStation[stationName] = ms;
+
+        /// <summary>读取指定工位最近一轮的 MQ 卡控等待时长（毫秒）；无记录返回 null</summary>
+        internal double? GetMqWaitTime(string stationName) =>
+            _mqWaitTimePerStation.TryGetValue(stationName, out var ms) ? ms : null;
+
+        /// <summary>清除指定工位的 MQ 卡控等待时长缓存</summary>
+        internal void ClearMqWaitTime(string stationName) => _mqWaitTimePerStation.TryRemove(stationName, out _);
 
         #endregion
         #endregion

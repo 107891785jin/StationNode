@@ -77,27 +77,21 @@ namespace Samsun.SGamma.StationNode.Core
                 string stationName = _cachedStationName;
                 if (string.IsNullOrWhiteSpace(stationName))
                 {
-                    SetResultNG("无法获取工位名称");
-                    Assign(1, new SwTextVariableValue(string.Empty));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs("无法获取工位名称".ToLanguage());
                 }
 
                 // 2. 获取分档结果数值列表
                 List<double> binValues = LogElementNodeHelper.GetRecentBinValues(this.ElementNode);
                 if (binValues == null || binValues.Count == 0)
                 {
-                    SetResultNG("未获取到分档结果");
-                    Assign(1, new SwTextVariableValue(string.Empty));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs("未获取到分档结果".ToLanguage());
                 }
 
                 // 3. 查找 [工位名]分档信号地址 变量并按数字后缀排序
                 var addrVars = VariableHelper.FindGlobalVariables(stationName, "分档信号地址");
                 if (addrVars == null || addrVars.Length == 0)
                 {
-                    SetResultNG($"未找到工位[{stationName}]的分档信号地址变量");
-                    Assign(1, new SwTextVariableValue(string.Empty));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs($"未找到工位[{stationName}]的分档信号地址变量".ToLanguage());
                 }
 
                 var sortedVars = addrVars
@@ -110,9 +104,7 @@ namespace Samsun.SGamma.StationNode.Core
                 string deviceName = StationDeviceHelper.GetEffectiveDeviceName(stationName);
                 if (string.IsNullOrWhiteSpace(deviceName))
                 {
-                    SetResultNG($"工位[{stationName}]未配置设备且设备列表为空");
-                    Assign(1, new SwTextVariableValue(string.Empty));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs($"工位[{stationName}]未配置设备且设备列表为空".ToLanguage());
                 }
 
                 // 5. 按顺序将分档结果写入对应的分档信号地址
@@ -139,15 +131,15 @@ namespace Samsun.SGamma.StationNode.Core
                 if (!DeviceDriverHelper.WriteRegister(writeItem, writeValues))
                 {
                     LogHelper.Warning($"写入分档信号失败: 工位={stationName}, 设备={deviceName}, 地址={address}, 值={binValues}");
-                    SetResultNG($"写入分档信号失败:  地址={address}，值={binValues}");
-                    return ExecutionResult.Error;
+                    return FailWithOutputs($"写入分档信号失败:  地址={address}，值={binValues}".ToLanguage());
                 }
 
                 // 7. 拼接分档结果文本
                 string resultText = string.Join("、", binValues.Select(v => v.ToString("F0")));
 
-                // 8. 输出分档结果到第二个输出变量
-                Assign(1, new SwTextVariableValue($"（分档结果：{resultText}）"));
+                // 8. 输出：返回信息=索引1(成功"成功！")、分档结果=索引2
+                Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                Assign(2, new SwTextVariableValue($"（分档结果：{resultText}）"));
 
                 LogHelper.Debug($"发送分档信号: 工位={stationName}, 设备={deviceName}, 分档结果={resultText}, 写入数量={writeValues.Length}");
                 SetResultOK();
@@ -156,10 +148,17 @@ namespace Samsun.SGamma.StationNode.Core
             catch (Exception ex)
             {
                 LogHelper.Error("发送分档信号节点执行异常", ex);
-                SetResultNG($"执行异常: {ex.Message}");
-                Assign(1, new SwTextVariableValue(string.Empty));
-                return ExecutionResult.Error;
+                return FailWithOutputs($"执行异常: {ex.Message}".ToLanguage());
             }
+        }
+
+        /// <summary>失败时统一设置 NG 状态并输出：返回信息=索引1(错误：原因！)、分档结果=索引2，返回 Error</summary>
+        private ExecutionResult FailWithOutputs(string reason)
+        {
+            SetResultNG(reason);
+            Assign(1, new SwTextVariableValue($"错误：{reason}！"));
+            Assign(2, new SwTextVariableValue(string.Empty));
+            return ExecutionResult.Error;
         }
 
         /// <summary>

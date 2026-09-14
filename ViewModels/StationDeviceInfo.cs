@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -65,6 +66,58 @@ namespace Samsun.SGamma.StationNode.ViewModels
                 if (_MonitorTimeMs != value)
                 {
                     _MonitorTimeMs = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private string _StationType = "飞拍";
+        /// <summary>
+        /// 工位类型：飞拍 / MQ（MQ 时启用阶段卡控配置）
+        /// </summary>
+        public string StationType
+        {
+            get => _StationType;
+            set
+            {
+                if (_StationType != value)
+                {
+                    _StationType = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private string _NextStationName;
+        /// <summary>
+        /// 后段流程（本工位卡控的目标工位名），从已有工位中选择单个
+        /// </summary>
+        public string NextStationName
+        {
+            get => _NextStationName;
+            set
+            {
+                if (_NextStationName != value)
+                {
+                    _NextStationName = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private double _MqTimeoutSec = 5;
+        /// <summary>
+        /// MQ 阶段超时时间（秒），默认 5
+        /// </summary>
+        public double MqTimeoutSec
+        {
+            get => _MqTimeoutSec;
+            set
+            {
+                var v = value < 1 ? 1 : value;
+                if (_MqTimeoutSec != v)
+                {
+                    _MqTimeoutSec = v;
                     OnPropertyChanged();
                 }
             }

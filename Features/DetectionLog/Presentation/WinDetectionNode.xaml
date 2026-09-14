@@ -7,12 +7,12 @@
         xmlns:hc="https://handyorg.github.io/handycontrol"
         xmlns:controls="clr-namespace:Samsun.SGamma.StationNode.Controls"
         xmlns:models="clr-namespace:Samsun.SGamma.StationNode.Models"
-        mc:Ignorable="d" Title="{x:Static models:NodeNames.AlgorithmStage}"
+        mc:Ignorable="d" Title="{x:Static models:NodeNames.DetectionStage}"
         WindowStartupLocation="CenterScreen"
             Width="400"
-            Height="220"
-            MinHeight="220"
-            MaxHeight="380"
+            Height="350"
+            MinHeight="350"
+            MaxHeight="600"
             MinWidth="300"
             MaxWidth="500"
             ResizeMode="CanResize"
@@ -45,7 +45,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="WindowTitleText" Grid.Column="0" Text="{x:Static models:NodeNames.AlgorithmStage}" VerticalAlignment="Center"
+                <TextBlock x:Name="WindowTitleText" Grid.Column="0" Text="{x:Static models:NodeNames.DetectionStage}" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"
@@ -68,6 +68,20 @@
                                         hc:InfoElement.TitleWidth="80"
                                         hc:InfoElement.Placeholder="请输入名称" />
                         </StackPanel>
+                    </Border>
+
+                    <hc:Divider Margin="0,12,0,0" Content="执行次数" FontSize="14" />
+                    <Border Background="{DynamicResource BrushLight}" CornerRadius="6" Padding="12" Margin="0,4,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="循环次数" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <hc:NumericUpDown Value="{Binding LoopCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              Grid.Column="1" Height="32" Minimum="0" Maximum="1000000"
+                                              hc:BorderElement.CornerRadius="4" />
+                        </Grid>
                     </Border>
                 </StackPanel>
             </ScrollViewer>

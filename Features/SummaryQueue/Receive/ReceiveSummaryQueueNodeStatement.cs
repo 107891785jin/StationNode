@@ -1,3 +1,4 @@
+using Samsun.SGamma.Language;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
@@ -127,17 +128,13 @@ namespace Samsun.SGamma.StationNode.Core
                 if (string.IsNullOrWhiteSpace(_cachedGroupId))
                 {
                     outputMessage.Append("未找到汇总队列组");
-                    SetResultNG(outputMessage.ToString());
-                    Assign(1, new SwTextVariableValue(outputMessage.ToString()));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs(outputMessage.ToString());
                 }
 
                 if (_cachedColumnIds == null || _cachedColumnCount == 0)
                 {
                     outputMessage.Append("汇总队列组没有检测列");
-                    SetResultNG(outputMessage.ToString());
-                    Assign(1, new SwTextVariableValue(outputMessage.ToString()));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs(outputMessage.ToString());
                 }
 
                 // 2. 读取参数
@@ -152,17 +149,13 @@ namespace Samsun.SGamma.StationNode.Core
                 if (Cancellation?.IsCancellationRequested == true)
                 {
                     outputMessage.Append("接收汇总队列被取消");
-                    SetResultNG(outputMessage.ToString());
-                    Assign(1, new SwTextVariableValue(outputMessage.ToString()));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs(outputMessage.ToString());
                 }
 
                 if (!waitResult.Success)
                 {
                     outputMessage.Append($"等待超时: {waitResult.Message}");
-                    SetResultNG(outputMessage.ToString());
-                    Assign(1, new SwTextVariableValue(outputMessage.ToString()));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs(outputMessage.ToString());
                 }
 
                 // 4. 出队所有列
@@ -178,7 +171,9 @@ namespace Samsun.SGamma.StationNode.Core
                 outputMessage.Append($"已接收汇总信号: 工位={_cachedStationName}, 检测数={_cachedColumnCount}, 接收={receivedCount}");
                 LogHelper.Debug(outputMessage.ToString());
 
-                Assign(1, new SwTextVariableValue(outputMessage.ToString()));
+                // 输出：返回信息=索引1(成功"成功！")、输出文本=索引2
+                Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                Assign(2, new SwTextVariableValue(outputMessage.ToString()));
                 SetResultOK();
                 return ExecutionResult.Success;
             }
@@ -186,10 +181,17 @@ namespace Samsun.SGamma.StationNode.Core
             {
                 LogHelper.Error($"接收汇总队列节点执行异常", ex);
                 outputMessage.Append($"执行异常: {ex.Message}");
-                SetResultNG(outputMessage.ToString());
-                Assign(1, new SwTextVariableValue(outputMessage.ToString()));
-                return ExecutionResult.Error;
+                return FailWithOutputs(outputMessage.ToString());
             }
+        }
+
+        /// <summary>失败时统一设置 NG 状态并输出：返回信息=索引1(错误：原因！)、输出文本=索引2，返回 Error</summary>
+        private ExecutionResult FailWithOutputs(string reason)
+        {
+            SetResultNG(reason);
+            Assign(1, new SwTextVariableValue($"错误：{reason}！"));
+            Assign(2, new SwTextVariableValue(reason));
+            return ExecutionResult.Error;
         }
 
         /// <summary>

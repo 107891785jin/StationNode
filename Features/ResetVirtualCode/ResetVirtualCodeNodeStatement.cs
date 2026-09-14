@@ -99,15 +99,13 @@ namespace Samsun.SGamma.StationNode.Core
                 // 1. 使用构造时缓存的工位名
                 if (string.IsNullOrWhiteSpace(_cachedStationName))
                 {
-                    SetResultNG("无法获取任务树或工位名称".ToLanguage());
-                    return ExecutionResult.Error;
+                    return FailWithOutputs("无法获取任务树或工位名称".ToLanguage());
                 }
 
                 // 2. 使用构造时缓存的虚拟码重置项
                 if (_cachedResetItems == null || _cachedResetItems.Count == 0)
                 {
-                    SetResultNG($"未找到工位[{_cachedStationName}]的有效虚拟码变量");
-                    return ExecutionResult.Error;
+                    return FailWithOutputs($"未找到工位[{_cachedStationName}]的有效虚拟码变量".ToLanguage());
                 }
 
                 // 3. 直接重置每个虚拟码（无需重复查找）
@@ -121,15 +119,24 @@ namespace Samsun.SGamma.StationNode.Core
 
                 LogHelper.Debug($"工位[{_cachedStationName}]重置虚拟码完成，共 {resetCount} 个");
 
+                // 输出：返回信息=索引1(成功"成功！")
+                Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
                 SetResultOK();
                 return ExecutionResult.Success;
             }
             catch (Exception ex)
             {
                 LogHelper.Error($"重置虚拟码节点执行异常", ex);
-                SetResultNG($"执行异常: " + ex.Message);
-                return ExecutionResult.Error;
+                return FailWithOutputs($"执行异常: " + ex.Message);
             }
+        }
+
+        /// <summary>失败时统一设置 NG 状态并输出：返回信息=索引1(错误：原因！)，返回 Error</summary>
+        private ExecutionResult FailWithOutputs(string reason)
+        {
+            SetResultNG(reason);
+            Assign(1, new SwTextVariableValue($"错误：{reason}！"));
+            return ExecutionResult.Error;
         }
     }
 }

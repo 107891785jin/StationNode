@@ -21,6 +21,14 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _Label, value);
         }
 
+        private int _loopCount;
+        /// <summary>循环执行子节点次数（0 或 1 表示只执行一次）</summary>
+        public int LoopCount
+        {
+            get => _loopCount;
+            set => Set(ref _loopCount, value);
+        }
+
         public WinDetectionNodeVM()
         {
 
@@ -38,6 +46,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
             ToolName = vm.ToolName;
             Label = vm.Label;
+            LoopCount = vm.LoopCount;
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;

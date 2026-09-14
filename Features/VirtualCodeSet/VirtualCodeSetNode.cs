@@ -9,7 +9,7 @@ namespace Samsun.SGamma.StationNode.Models
     /// <summary>
     /// 设置全局变量节点定义
     /// </summary>
-    public class VirtualCodeSetNode : AElementNode
+    public class VirtualCodeSetNode : AElementNode, IScopeElement
     {
         /// <summary>节点类型标识</summary>
         public const string StrNodeType = "VirtualCodeSetNode";
@@ -22,11 +22,13 @@ namespace Samsun.SGamma.StationNode.Models
             DefaultName = NodeNames.VirtualCodeSet.ToLanguage();
             NodeType = StrNodeType;
             this.Name = DefaultName;
+            this.CanHasChildren = true;
             Inputs = new WinVirtualCodeSetNodeVM();
 
             OutputDefines = new VariableDefine[]
             {
-                new VariableDefine("执行状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("返回状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("返回信息".ToLanguage(), EnumVariableType.Text),
                 new VariableDefine("虚拟码状态".ToLanguage(), EnumVariableType.Boolean),
                 new VariableDefine("输出文本".ToLanguage(), EnumVariableType.Text)
             };

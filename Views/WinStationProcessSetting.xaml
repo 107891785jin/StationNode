@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Samsun.SGamma.StationNode.ViewModels"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:hc="https://handyorg.github.io/handycontrol"
         mc:Ignorable="d"
         Title="工位设置"
@@ -67,6 +68,7 @@
             </Style>
             <Style x:Key="GridRowStyle" TargetType="DataGridRow">
                 <Setter Property="Background" Value="{DynamicResource BrushBackground}" />
+                <Setter Property="DetailsVisibility" Value="Collapsed" />
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
                         <Setter Property="Background" Value="{DynamicResource BrushSecondaryRegion}" />
@@ -205,7 +207,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="产品数" Width="110">
+                                    <DataGridTemplateColumn Header="产品数" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <hc:NumericUpDown Value="{Binding ProductCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -214,7 +216,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="检测数" Width="110">
+                                    <DataGridTemplateColumn Header="检测数" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <hc:NumericUpDown Value="{Binding DetectionCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"

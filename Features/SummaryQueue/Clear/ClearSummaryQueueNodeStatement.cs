@@ -1,3 +1,4 @@
+using Samsun.SGamma.Language;
 using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
@@ -110,18 +111,14 @@ namespace Samsun.SGamma.StationNode.Core
                 if (string.IsNullOrWhiteSpace(_cachedGroupId))
                 {
                     outputMessage.Append("未找到汇总队列组");
-                    SetResultNG(outputMessage.ToString());
-                    Assign(1, new SwTextVariableValue(outputMessage.ToString()));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs(outputMessage.ToString());
                 }
 
                 // 2. 取消检测
                 if (Cancellation?.IsCancellationRequested == true)
                 {
                     outputMessage.Append("清空汇总队列被取消");
-                    SetResultNG(outputMessage.ToString());
-                    Assign(1, new SwTextVariableValue(outputMessage.ToString()));
-                    return ExecutionResult.Error;
+                    return FailWithOutputs(outputMessage.ToString());
                 }
 
                 // 3. 清空该工位的汇总队列组（全部检测列）
@@ -130,7 +127,9 @@ namespace Samsun.SGamma.StationNode.Core
                 outputMessage.Append($"已清空汇总队列: 工位={_cachedStationName}, 队列=[{_cachedStationName}]汇总队列");
                 LogHelper.Debug(outputMessage.ToString());
 
-                Assign(1, new SwTextVariableValue(outputMessage.ToString()));
+                // 输出：返回信息=索引1(成功"成功！")、输出文本=索引2
+                Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                Assign(2, new SwTextVariableValue(outputMessage.ToString()));
                 SetResultOK();
                 return ExecutionResult.Success;
             }
@@ -138,10 +137,17 @@ namespace Samsun.SGamma.StationNode.Core
             {
                 LogHelper.Error($"清空汇总队列节点执行异常", ex);
                 outputMessage.Append($"执行异常: {ex.Message}");
-                SetResultNG(outputMessage.ToString());
-                Assign(1, new SwTextVariableValue(outputMessage.ToString()));
-                return ExecutionResult.Error;
+                return FailWithOutputs(outputMessage.ToString());
             }
+        }
+
+        /// <summary>失败时统一设置 NG 状态并输出：返回信息=索引1(错误：原因！)、输出文本=索引2，返回 Error</summary>
+        private ExecutionResult FailWithOutputs(string reason)
+        {
+            SetResultNG(reason);
+            Assign(1, new SwTextVariableValue($"错误：{reason}！"));
+            Assign(2, new SwTextVariableValue(reason));
+            return ExecutionResult.Error;
         }
     }
 }
