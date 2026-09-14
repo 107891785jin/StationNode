@@ -217,13 +217,25 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Buffering
 
         /// <summary>
         /// 清空所有缓冲区与排序计数（ClearLogCache 使用）。
+        /// 缓冲区中的条目从未被刷盘写入队列，需将其已计入的待写入计数一并回减，避免 pending 计数漂移。
         /// </summary>
         public void ClearBuffers()
         {
+            int discardedCount;
+
             lock (_processLogBufferLock)
             {
+                discardedCount = _processLogBuffers
+                    .Values
+                    .Sum(x => x.Entries.Count);
+
                 _processLogBuffers.Clear();
                 _bufferSortOrderCounter = 0;
+            }
+
+            if (discardedCount > 0)
+            {
+                _sink.AddPendingEntryCount(-discardedCount);
             }
         }
     }

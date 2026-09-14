@@ -123,6 +123,7 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <summary>
         /// 清理已不存在的工位缓存：仅保留仍在任务列表（通过工位名提取）中出现的工位名，
         /// 其余从配置与缓存中删除（与 <see cref="StationDeviceHelper.PruneStaleRecords"/> 对齐）。
+        /// Copy-on-write：构建新映射后原子替换 _cache，不原地修改已发布的缓存，保证运行时并发只读安全。
         /// </summary>
         public static void PruneStaleRecords(IEnumerable<string> validStationNames)
         {
@@ -132,17 +133,24 @@ namespace Samsun.SGamma.StationNode.Helpers
                     validStationNames.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()),
                     StringComparer.OrdinalIgnoreCase);
 
-            var map = LoadRecords();
-            var removed = map.Keys.Where(name => !valid.Contains(name)).ToList();
-            if (removed.Count == 0)
-                return;
+            Dictionary<string, StationMqRecord> newMap;
 
-            foreach (var name in removed)
-                map.Remove(name);
+            lock (_lock)
+            {
+                var current = LoadRecords();
+                newMap = current
+                    .Where(x => valid.Contains(x.Key))
+                    .ToDictionary(
+                        x => x.Key,
+                        x => x.Value,
+                        StringComparer.OrdinalIgnoreCase);
+
+                _cache = newMap;
+            }
 
             var config = SdkServices.Config;
             if (config != null)
-                config.WriteConfig(Section, Key, JsonSerializer.Serialize(map));
+                config.WriteConfig(Section, Key, JsonSerializer.Serialize(newMap));
         }
 
         #region 运行时按工位名查询

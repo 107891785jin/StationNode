@@ -53,6 +53,11 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         private readonly ConcurrentDictionary<string, double> _mqWaitTimePerStation = new ConcurrentDictionary<string, double>();
         private int _isStopping;
 
+        /// <summary>日志生命周期状态：Running 时允许入队，Stopping/Stopped 时拒绝普通日志</summary>
+        private int _state = (int)LogManagerState.Stopped;
+
+        private LogManagerState State => (LogManagerState)Volatile.Read(ref _state);
+
         #endregion
 
         #region 属性
@@ -107,6 +112,15 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         /// </summary>
         public void Start()
         {
+            if (Interlocked.CompareExchange(
+                    ref _state,
+                    (int)LogManagerState.Running,
+                    (int)LogManagerState.Stopped)
+                != (int)LogManagerState.Stopped)
+            {
+                return;
+            }
+
             if (_dispatcher.Start())
                 AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
         }
@@ -120,6 +134,9 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             if (Interlocked.Exchange(ref _isStopping, 1) == 1)
                 return;
 
+            // 切换为 Stopping：后续普通日志调用直接拒绝，防止停止期间继续入队
+            Interlocked.Exchange(ref _state, (int)LogManagerState.Stopping);
+
             // 先设置关闭标志，阻止后续所有日志调用
             BackgroundThreadLog.IsShuttingDown = true;
 
@@ -130,6 +147,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             if (!_dispatcher.PrepareStop(out processingTasksToWait, out ctsToDispose))
             {
                 BackgroundThreadLog.IsShuttingDown = false;
+                Interlocked.Exchange(ref _state, (int)LogManagerState.Running);
                 Interlocked.Exchange(ref _isStopping, 0);
                 return;
             }
@@ -146,6 +164,17 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 
             // 清理资源
             ctsToDispose?.Dispose();
+
+            Interlocked.Exchange(ref _state, (int)LogManagerState.Stopped);
+        }
+
+        /// <summary>
+        /// 判断是否允许接收普通日志：仅 Running 且后台线程未在关闭时返回 true（生命周期末段及关闭中返回 false）。
+        /// </summary>
+        private bool CanAcceptNormalLog()
+        {
+            return State == LogManagerState.Running
+                && !BackgroundThreadLog.IsShuttingDown;
         }
 
         /// <summary>
@@ -153,6 +182,9 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         /// </summary>
         public void EnqueueExcelWrite(TimeIntervalExcelWriteRequest request)
         {
+            if (!CanAcceptNormalLog())
+                return;
+
             if (request == null || request.Rows == null || !request.Rows.Any())
             {
                 BackgroundThreadLog.Warning("[ExcelWriter] 请求为空或无数据，跳过");
@@ -169,6 +201,9 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         /// </summary>
         public void EnqueueTextLogWrite(LogWriteRequest request)
         {
+            if (!CanAcceptNormalLog())
+                return;
+
             if (request == null
                 || string.IsNullOrWhiteSpace(request.OutputRootDirectory)
                 || string.IsNullOrWhiteSpace(request.StationName)

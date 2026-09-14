@@ -3,12 +3,13 @@
 	<PropertyGroup>
 		<AssemblyName>Samsun.SGamma.StationNode</AssemblyName>
 		<TargetFramework>net10.0-windows7.0</TargetFramework>
-		<Version>3.2.1</Version>
-		<AssemblyVersion>3.2.1.0</AssemblyVersion>
-		<FileVersion>3.2.1.0</FileVersion>
+		<Version>4.1.1</Version>
+		<AssemblyVersion>4.1.1.0</AssemblyVersion>
+		<FileVersion>4.1.1.0</FileVersion>
 		<Nullable>disable</Nullable>
 		<UseWPF>true</UseWPF>
 		<ImplicitUsings>enable</ImplicitUsings>
+		<DeployDir>F:\项目\泰达\SGamma_V3.2.0_20260820143014\bin</DeployDir>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -62,7 +63,7 @@
 		<None Remove="MockResultOutputServer\**\*" />
 		<Page Remove="MockResultOutputServer\**\*" />
 	</ItemGroup>
-	<Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipXCopyPostBuild)' != 'true'">
-		<Exec Command="xcopy &quot;$(TargetPath)&quot; &quot;F:\项目\泰达\SGamma_V3.2.0_20260820143014 - 副本\bin\&quot; /Y" />
+	<Target Name="DeployStationNode" AfterTargets="Build" Condition="'$(DeployDir)' != ''">
+		<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployDir)" SkipUnchangedFiles="true" />
 	</Target>
 </Project>
