@@ -1,14 +1,16 @@
-using Samsun.SGamma.Common.UI.Extensions;
+﻿using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
 using Samsun.SGamma.Language;
+using Samsun.SGamma.StationNode.Features.Signals.SendBin;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Views
+
+namespace Samsun.SGamma.StationNode.Features.Signals.SendBin.Presentation
 {
     /// <summary>
     /// 发送分档信号节点属性面板交互逻辑

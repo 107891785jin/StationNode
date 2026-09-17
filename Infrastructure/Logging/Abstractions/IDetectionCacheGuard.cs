@@ -1,4 +1,4 @@
-namespace Samsun.SGamma.StationNode.Infrastructure.Logging
+﻿namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions
 {
     /// <summary>
     /// 检测事件缓存清理下行接口。用于解耦 <see cref="TriggerLogTracker"/> 与 <see cref="DetectionEventStore"/>：

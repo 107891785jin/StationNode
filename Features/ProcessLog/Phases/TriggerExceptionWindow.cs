@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.ProcessLog.Phases
 {
     /// <summary>
     /// 触发异常滑动窗口：内部使用 Queue 保存最近 N 轮异常状态，并通过锁保证线程安全。

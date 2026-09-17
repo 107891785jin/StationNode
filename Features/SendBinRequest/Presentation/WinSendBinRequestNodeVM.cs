@@ -1,7 +1,7 @@
-using Samsun.SGamma.FlowTools.Base;
+﻿using Samsun.SGamma.FlowTools.Base;
 using System.Collections.ObjectModel;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.SendBinRequest.Presentation
 {
     /// <summary>
     /// 虚拟码读取类型选项（显示名 + 设备数据类型）

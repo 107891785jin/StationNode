@@ -1,4 +1,4 @@
-using Samsun.SGamma.StationNode.Bootstrap;
+﻿using Samsun.SGamma.StationNode.Bootstrap;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Generation;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
@@ -6,6 +6,7 @@ using Samsun.SGamma.StationNode.Infrastructure.Logging.Writers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions;
 
 namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 {

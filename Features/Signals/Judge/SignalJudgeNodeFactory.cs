@@ -1,14 +1,14 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.Views;
+using Samsun.SGamma.StationNode.Features.Signals.Judge.Presentation;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System.Windows.Media;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.Signals.Judge
 {
     /// <summary>
     /// 信号判断节点工厂（合并判断开始/结束信号）

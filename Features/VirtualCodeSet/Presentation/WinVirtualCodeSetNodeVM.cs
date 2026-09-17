@@ -1,4 +1,4 @@
-using Samsun.SGamma.Common.UI.Extensions;
+﻿using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.FlowTools.Base;
 using Samsun.SGamma.StationNode.Helpers;
@@ -7,8 +7,9 @@ using Samsun.SGamma.SDK;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Samsun.SGamma.StationNode.Features.VirtualCodeSet.Models;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.VirtualCodeSet.Presentation
 {
     /// <summary>
     /// 虚拟码设置节点视图模型（仅承载数据和基础集合操作，事件由 View 处理）

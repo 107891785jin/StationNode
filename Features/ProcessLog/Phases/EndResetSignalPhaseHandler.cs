@@ -7,8 +7,10 @@ using Samsun.SGamma.Common;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.StationNode.Bootstrap;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
+using Samsun.SGamma.StationNode.Features.ProcessLog.Models;
+using Samsun.SGamma.StationNode.Features.ProcessLog.State;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.ProcessLog.Phases
 {
     /// <summary>
     /// 结束流程第2步（索引 1，重置结束信号）处理器：

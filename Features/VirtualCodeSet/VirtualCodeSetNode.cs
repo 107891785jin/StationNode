@@ -1,10 +1,11 @@
-using Samsun.SGamma.Language;
+﻿using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
-using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.StationNode.Features.VirtualCodeSet.Presentation;
 using System.Collections.Generic;
 using System.Linq;
+using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Models
+namespace Samsun.SGamma.StationNode.Features.VirtualCodeSet
 {
     /// <summary>
     /// 设置全局变量节点定义

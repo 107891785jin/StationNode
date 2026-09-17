@@ -1,9 +1,8 @@
-using Samsun.SGamma.Common.UI.Extensions;
+﻿using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.StationNode.Core;
+using Samsun.SGamma.StationNode.Features.VirtualCodeSet;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,8 +14,11 @@ using System.Windows.Media;
 using Samsun.SGamma.SDK.Extensions;
 using Samsun.SGamma.Utils;
 using Samsun.SGamma.Language;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Views
+using Samsun.SGamma.StationNode.Features.VirtualCodeSet.Models;
+
+namespace Samsun.SGamma.StationNode.Features.VirtualCodeSet.Presentation
 {
     /// <summary>
     /// 虚拟码设置节点属性面板交互逻辑（事件直接处理，不使用命令绑定）

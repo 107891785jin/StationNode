@@ -1,7 +1,7 @@
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Runtime.Execution
 {
     /// <summary>
     /// 工位类 Scope 的共享子节点执行基类。

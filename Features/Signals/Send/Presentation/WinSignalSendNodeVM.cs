@@ -1,11 +1,10 @@
-using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.Input;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.FlowTools.Base;
 using Samsun.SGamma.Language;
-using Samsun.SGamma.StationNode.Views;
 using System.Windows;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.Signals.Send.Presentation
 {
     /// <summary>
     /// 信号发送节点视图模型（发送开始/结束信号合并）。
@@ -75,9 +74,9 @@ namespace Samsun.SGamma.StationNode.ViewModels
             }
 
             // 通过 Window 的 DataContext 找到对应的 View 并保存
-            if (Application.Current.Windows.Count > 0)
+            if (System.Windows.Application.Current.Windows.Count > 0)
             {
-                foreach (var window in Application.Current.Windows)
+                foreach (var window in System.Windows.Application.Current.Windows)
                 {
                     if (window is WinSignalSendNode win && win.DataContext == this)
                     {

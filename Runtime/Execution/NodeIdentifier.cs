@@ -1,9 +1,10 @@
 using System.Linq;
 using Samsun.SGamma.Common;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Helpers
+namespace Samsun.SGamma.StationNode.Runtime.Execution
 {
     /// <summary>
     /// 节点身份标识：从任务树中一次性解析出节点所属工位、流程类型、同类节点次序索引与任务树名称。

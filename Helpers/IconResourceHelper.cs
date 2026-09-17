@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 
 namespace Samsun.SGamma.StationNode.Helpers
@@ -30,7 +30,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                     {
                         Source = new Uri("pack://application:,,,/Samsun.SGamma.StationNode;component/Resources/Icons.xaml", UriKind.Absolute)
                     };
-                    Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
+                    System.Windows.Application.Current.Resources.MergedDictionaries.Add(resourceDictionary);
                     _loaded = true;
                 }
                 catch

@@ -76,6 +76,31 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Generation
         }
 
         /// <summary>
+        /// 仅推进触发状态（触发计数、上一次触发时间），不生成任何日志内容。
+        /// 供 TriggerLogTracker 在锁内最小化临界区使用：锁内只改写状态，内容生成与入队放到锁外。
+        /// </summary>
+        public static (int NewCount, DateTime? NewLastTime) AdvanceTriggerState(
+            List<DateTime> triggerTimes, int currentCount, DateTime? lastTime)
+        {
+            int count = currentCount;
+            DateTime? newLast = lastTime;
+
+            if (triggerTimes != null)
+            {
+                foreach (var t in triggerTimes.Distinct().OrderBy(t => t))
+                {
+                    if (newLast.HasValue && t <= newLast.Value)
+                        continue;
+
+                    count++;
+                    newLast = t;
+                }
+            }
+
+            return (count, newLast);
+        }
+
+        /// <summary>
         /// 生成实时触发日志条目，维护跨调用的触发计数与上一次触发时间
         /// </summary>
         /// <param name="triggerTimes">本次采集到的触发时间列表</param>

@@ -1,8 +1,9 @@
-using Samsun.SGamma.Language;
+﻿using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
-using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.StationNode.Features.DebugLog.Presentation;
+using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Models
+namespace Samsun.SGamma.StationNode.Features.DebugLog
 {
     /// <summary>
     /// 调试日志节点定义

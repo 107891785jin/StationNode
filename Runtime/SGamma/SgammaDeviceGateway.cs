@@ -5,8 +5,9 @@ using Samsun.SGamma.Correspondence;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Expressions;
 using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Runtime.Abstractions;
 
-namespace Samsun.SGamma.StationNode.Runtime
+namespace Samsun.SGamma.StationNode.Runtime.SGamma
 {
     /// <summary>
     /// 基于 SGamma SDK 的设备访问网关默认实现。
@@ -14,13 +15,18 @@ namespace Samsun.SGamma.StationNode.Runtime
     /// </summary>
     internal sealed class SgammaDeviceGateway : IDeviceGateway
     {
-        private IDeviceDriverManager DeviceDriverManager => SdkServices.DeviceDriverManager;
+        private readonly IDeviceDriverManager _manager;
+
+        public SgammaDeviceGateway(IDeviceDriverManager manager)
+        {
+            _manager = manager ?? throw new ArgumentNullException(nameof(manager));
+        }
 
         public IReadOnlyList<string> GetDeviceNames()
         {
             try
             {
-                return DeviceDriverManager?.GetDeviceDriveInfos()?.Select(e => e.DeviceName).ToList()
+                return _manager?.GetDeviceDriveInfos()?.Select(e => e.DeviceName).ToList()
                     ?? new List<string>();
             }
             catch (Exception ex)
@@ -61,7 +67,7 @@ namespace Samsun.SGamma.StationNode.Runtime
                     return Array.Empty<IVariableValue>();
                 }
 
-                return DeviceDriverManager?.Read(item, item.Address) ?? Array.Empty<IVariableValue>();
+                return _manager?.Read(item, item.Address) ?? Array.Empty<IVariableValue>();
             }
             catch (Exception ex)
             {
@@ -79,7 +85,7 @@ namespace Samsun.SGamma.StationNode.Runtime
                     LogHelper.Warning($"设备未连接，跳过写入: 设备={item.DeviceDriveName}, 地址={item.Address}");
                     return false;
                 }
-                DeviceDriverManager?.Write(item, item.Address, value);
+                _manager?.Write(item, item.Address, value);
                 return true;
             }
             catch (Exception ex)
@@ -98,7 +104,7 @@ namespace Samsun.SGamma.StationNode.Runtime
                     LogHelper.Warning($"设备未连接，跳过写入: 设备={item.DeviceDriveName}, 地址={item.Address}");
                     return false;
                 }
-                DeviceDriverManager?.Write(item, item.Address, values);
+                _manager?.Write(item, item.Address, values);
                 return true;
             }
             catch (Exception ex)
@@ -118,11 +124,11 @@ namespace Samsun.SGamma.StationNode.Runtime
                 if (!GetDeviceNames().Contains(deviceName))
                     return false;
 
-                if (!DeviceDriverManager.IsConnect(deviceName))
+                if (!_manager.IsConnect(deviceName))
                 {
-                    DeviceDriverManager.Connect(DeviceDriverManager.GetDeviceDriveInfo(deviceName));
+                    _manager.Connect(_manager.GetDeviceDriveInfo(deviceName));
                 }
-                return DeviceDriverManager?.IsConnect(deviceName) ?? false;
+                return _manager?.IsConnect(deviceName) ?? false;
             }
             catch (Exception ex)
             {

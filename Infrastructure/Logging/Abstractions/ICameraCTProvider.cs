@@ -1,7 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
-namespace Samsun.SGamma.StationNode.Infrastructure.Logging
+namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions
 {
     /// <summary>
     /// 相机 CT 缓存读取/清除下行接口。解耦 <see cref="ProcessLogCacheStore"/> 与 <see cref="DetectionEventStore"/>：

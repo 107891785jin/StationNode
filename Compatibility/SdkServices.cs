@@ -1,11 +1,12 @@
 using Samsun.SGamma.Correspondence;
 using Samsun.SGamma.SDK;
-using Samsun.SGamma.StationNode.Runtime;
+using Samsun.SGamma.StationNode.Runtime.Abstractions;
+using Samsun.SGamma.StationNode.Runtime.SGamma;
 
-namespace Samsun.SGamma.StationNode.Helpers
+namespace Samsun.SGamma.StationNode.Compatibility
 {
     /// <summary>
-    /// SDK 服务定位器（兼容门面）。
+    /// SDK 服务定位器（Legacy compatibility facade. 新代码禁止依赖）。
     /// 内部统一委托 <see cref="IStationRuntime.Current"/>，由 StationRuntime 负责 Resolve 并缓存 SDK 服务。
     /// 老代码通过本类访问的服务行为保持不变；新代码应优先依赖 IStationRuntime，不再直接使用 SdkServices.xxx。
     /// </summary>

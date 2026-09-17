@@ -1,8 +1,9 @@
-using Samsun.SGamma.Language;
+﻿using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
-using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.StationNode.Features.TimingLog.Presentation;
+using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Models
+namespace Samsun.SGamma.StationNode.Features.TimingLog
 {
     /// <summary>
     /// 耗时日志节点定义

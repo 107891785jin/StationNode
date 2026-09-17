@@ -1,8 +1,8 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.StationNode.Features.ProcessLog;
 using Samsun.SGamma.SDK;
 using System;
 using System.Windows;
@@ -10,7 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Samsun.SGamma.Language;
 
-namespace Samsun.SGamma.StationNode.Views
+namespace Samsun.SGamma.StationNode.Features.ProcessLog.Presentation
 {
     /// <summary>
     /// WinProcessNode.xaml 的交互逻辑

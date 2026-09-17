@@ -1,7 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
-namespace Samsun.SGamma.StationNode.Infrastructure.Logging
+namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions
 {
     /// <summary>
     /// 触发日志所需的检测数据下行接口：清缓存（继承 <see cref="IDetectionCacheGuard"/>）+ 读取触发时间。

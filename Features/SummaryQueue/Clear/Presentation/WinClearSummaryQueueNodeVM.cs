@@ -1,6 +1,6 @@
-using Samsun.SGamma.FlowTools.Base;
+﻿using Samsun.SGamma.FlowTools.Base;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.SummaryQueue.Clear.Presentation
 {
     /// <summary>
     /// 清空汇总队列节点属性面板数据

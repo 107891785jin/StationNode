@@ -1,8 +1,8 @@
-using Samsun.SGamma.Common.UI.MVVM;
+﻿using Samsun.SGamma.Common.UI.MVVM;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.Language;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.VirtualCodeSet.Models
 {
     /// <summary>
     /// 虚拟码映射项（左列：节点输出，右列：目标变量）

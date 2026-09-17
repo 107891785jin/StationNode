@@ -1,8 +1,9 @@
-using Samsun.SGamma.Language;
+﻿using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
-using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.StationNode.Features.Signals.Judge.Presentation;
+using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Models
+namespace Samsun.SGamma.StationNode.Features.Signals.Judge
 {
     /// <summary>
     /// 信号判断节点（合并判断开始/结束信号）定义。

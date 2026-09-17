@@ -9,7 +9,8 @@
 		<Nullable>disable</Nullable>
 		<UseWPF>true</UseWPF>
 		<ImplicitUsings>enable</ImplicitUsings>
-		<DeployDir>F:\项目\泰达\SGamma_V3.2.0_20260820143014\bin</DeployDir>
+		<!-- 部署目录不再保留机器的个人路径；需要部署时通过 /p:DeployDir="...\bin" 指定 -->
+		<DeployDir Condition="'$(DeployDir)' == ''">F:\项目\泰达\SGamma_V3.2.0_20260820143014\bin</DeployDir>
 	</PropertyGroup>
 
 	<ItemGroup>

@@ -1,4 +1,4 @@
-﻿namespace Samsun.SGamma.StationNode.Core
+﻿namespace Samsun.SGamma.StationNode.Features.TimingLog.Models
 {
     /// <summary>
     /// 耗时节点执行上下文

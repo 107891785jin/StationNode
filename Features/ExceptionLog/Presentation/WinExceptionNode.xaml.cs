@@ -1,19 +1,19 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Extensions;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.Utils;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.Common;
+using Samsun.SGamma.StationNode.Features.ExceptionLog;
 
-namespace Samsun.SGamma.StationNode.Views
+namespace Samsun.SGamma.StationNode.Features.ExceptionLog.Presentation
 {
     public partial class WinExceptionNode : Window, IElementPropertyPanel
     {

@@ -1,14 +1,18 @@
-using Samsun.SGamma.StationNode.Helpers;
+﻿using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.Infrastructure.Logging;
+using Samsun.SGamma.StationNode.Application.Interlocks;
+using Samsun.SGamma.StationNode.Runtime.Execution;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Expressions;
 using Samsun.SGamma.Common.UI.Helpers;
 using System;
 using System.Collections.Generic;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Core
+
+namespace Samsun.SGamma.StationNode.Features.SetProcessStatus
 {
     /// <summary>
     /// 设置流程状态节点（统一）执行范围，参考信号判断/虚拟码设置节点的 Scope 模式。
@@ -30,9 +34,13 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>缓存的当前工位流程状态变量（非初始化流程时使用）</summary>
         private VariableDefine _cachedStatusVariable;
 
+        /// <summary>MQ 阶段卡控服务（业务互斥决策在 Application 层）</summary>
+        private readonly IStationInterlockService _interlockService;
+
         public SetProcessStatusNodeScope()
             : base()
         {
+            _interlockService = new MqStationInterlockService();
         }
 
         public SetProcessStatusNodeScope(AElementNode elementNode) : base(elementNode)
@@ -40,6 +48,7 @@ namespace Samsun.SGamma.StationNode.Core
             AlgElementNode = (SetProcessStatusNode)elementNode;
             _workflowDesigner = SdkServices.WorkflowDesigner;
             _globalVariableManager = SdkServices.GlobalVariableManager;
+            _interlockService = new MqStationInterlockService();
             ResolveCachedContext();
         }
 
@@ -141,8 +150,8 @@ namespace Samsun.SGamma.StationNode.Core
                     return FailWithOutputs($"未找到工位[{stationName}]的状态变量".ToLanguage());
                 }
 
-                // 5. MQ 卡控：目标为 1（开始流程）且当前工位为 MQ 类型
-                if (targetStatus == 1 && StationMqHelper.IsMq(stationName))
+                // 5. 目标为 1（开始流程）时执行互斥卡控；非 MQ 工位由服务返回 NotRequired 走普通路径
+                if (targetStatus == 1)
                 {
                     return RunMqCarding(stationName);
                 }
@@ -161,67 +170,40 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// MQ 阶段卡控：查询当前工位对应的被卡阶段工位，轮询其流程状态。
-        /// 被卡阶段 ≠1 → 把当前工位流程状态置 1 并正常返回（跳过子节点）；
-        /// 超时仍 =1 → 不置 1、执行子节点。
+        /// 互斥卡控入口：委托 Application 层 <see cref="IStationInterlockService"/> 完成 MQ 阶段卡控决策，
+        /// 本方法只负责把决策结果映射为 SGamma 输出与执行分支：
+        /// NotRequired / Passed → 置当前工位状态为 1，正常返回（跳过子节点）；
+        /// Timeout → 不置 1，执行子节点（子节点负责降级处理）；
+        /// Cancelled / Error → 不置 1、不执行子节点，返回错误。
         /// </summary>
         private ExecutionResult RunMqCarding(string stationName)
         {
-            // 当前工位状态变量
-            var selfVar = _cachedStatusVariable;
-            string blocked = StationMqHelper.GetBlockedStageName(stationName);
+            var result = _interlockService.WaitForEnter(stationName, Cancellation.Token);
 
-            // 无被卡阶段（非MQ阶段列表/少于2阶段/未命中自身）：按普通路径直接置 1
-            if (string.IsNullOrWhiteSpace(blocked))
+            switch (result.Status)
             {
-                return SetSelfToOne(selfVar, stationName);
-            }
+                case StationInterlockStatus.Passed:
+                    LogWriteManager.Instance.CacheMqWaitTime(stationName, result.WaitMilliseconds);
+                    LogHelper.Debug($"MQ卡控通过: 当前工位={stationName}");
+                    return SetSelfToOne(_cachedStatusVariable, stationName);
 
-            // 被卡工位的流程状态变量
-            var blockedVars = VariableHelper.FindGlobalVariables(blocked, "流程状态");
-            if (blockedVars.Length == 0)
-            {
-                LogHelper.Warning($"MQ卡控：被卡工位[{blocked}]未找到流程状态变量，直接置 1");
-                return SetSelfToOne(selfVar, stationName);
-            }
-
-            string blockedVarId = blockedVars[0].Id;
-            int timeoutMs = StationMqHelper.GetTimeoutMs(stationName);
-            long deadline = Environment.TickCount64 + timeoutMs;
-            long cardStart = Environment.TickCount64;
-
-            LogHelper.Debug($"MQ卡控开始: 当前工位={stationName}, 被卡工位={blocked}, 超时={timeoutMs}ms");
-
-            // 参考信号判断节点：循环内用 Cancellation 响应停止，取消时可立即唤醒退出
-            while (!Cancellation.IsCancellationRequested)
-            {
-                double value = VariableHelper.GetVariableNumberValue(blockedVarId);
-                if (!double.IsNaN(value) && value != 1.0)
-                {
-                    // 被卡阶段已完成（≠1），置当前工位状态为 1，正常退出（跳过子节点）
-                    LogHelper.Debug($"MQ卡控完成: 被卡工位[{blocked}]状态={value}, 置当前工位[{stationName}]=1");
-                    LogWriteManager.Instance.CacheMqWaitTime(stationName, Environment.TickCount64 - cardStart);
-                    return SetSelfToOne(selfVar, stationName);
-                }
-
-                if (Environment.TickCount64 >= deadline)
-                {
-                    // 超时仍 =1：不置当前工位为 1，执行子节点
-                    LogHelper.Warning($"MQ卡控超时: 当前工位={stationName}, 被卡工位={blocked} 状态一直为 1");
-                    LogWriteManager.Instance.CacheMqWaitTime(stationName, Environment.TickCount64 - cardStart);
-                    SetResultNG($"MQ阶段卡控超时：{blocked}".ToLanguage());
-                    Assign(1, new SwTextVariableValue($"错误：MQ阶段卡控超时：{blocked}（{timeoutMs / 1000}s）！".ToLanguage()));
+                case StationInterlockStatus.Timeout:
+                    LogWriteManager.Instance.CacheMqWaitTime(stationName, result.WaitMilliseconds);
+                    SetResultNG(result.Message.ToLanguage());
+                    Assign(1, new SwTextVariableValue($"错误：{result.Message.ToLanguage()}！"));
                     return ExecuteChildrenCore();
-                }
 
-                Cancellation.Token.WaitHandle.WaitOne(50);
+                case StationInterlockStatus.Cancelled:
+                    LogWriteManager.Instance.CacheMqWaitTime(stationName, result.WaitMilliseconds);
+                    SetResultNG(result.Message?.ToLanguage() ?? "中途退出");
+                    Assign(1, new SwTextVariableValue($"错误：{result.Message}！"));
+                    return ExecutionResult.Error;
+
+                case StationInterlockStatus.NotRequired:
+                default:
+                    // 非 MQ 工位或无需卡控：按普通路径写目标状态并正常返回
+                    return SetSelfToOne(_cachedStatusVariable, stationName);
             }
-
-            // 被取消：不置当前工位为 1，返回错误（不执行子节点）
-            LogWriteManager.Instance.CacheMqWaitTime(stationName, Environment.TickCount64 - cardStart);
-            SetResultNG("中途退出".ToLanguage());
-            Assign(1, new SwTextVariableValue("错误：中途退出！".ToLanguage()));
-            return ExecutionResult.Error;
         }
 
         /// <summary>将当前工位流程状态置 1，设置 OK 并正常返回（跳过子节点）</summary>

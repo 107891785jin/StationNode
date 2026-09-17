@@ -1,4 +1,4 @@
-using Samsun.SGamma.Language;
+﻿using Samsun.SGamma.Language;
 using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
@@ -7,8 +7,10 @@ using Samsun.SGamma.SDK;
 using System;
 using System.Linq;
 using System.Text;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Core
+
+namespace Samsun.SGamma.StationNode.Features.SummaryQueue.Clear
 {
     /// <summary>
     /// 清空汇总队列节点执行语句

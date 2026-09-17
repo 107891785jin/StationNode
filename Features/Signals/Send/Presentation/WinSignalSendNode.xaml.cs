@@ -1,13 +1,13 @@
-using Samsun.SGamma.Common.UI.Extensions;
+﻿using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
 using Samsun.SGamma.Language;
+using Samsun.SGamma.StationNode.Features.Signals.Send;
 
-namespace Samsun.SGamma.StationNode.Views
+namespace Samsun.SGamma.StationNode.Features.Signals.Send.Presentation
 {
     /// <summary>
     /// 信号发送节点属性面板交互逻辑（合并发送开始/结束信号）

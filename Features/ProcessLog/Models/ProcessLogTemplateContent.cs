@@ -1,6 +1,7 @@
 ﻿using Samsun.SGamma.Language;
+using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Models
+namespace Samsun.SGamma.StationNode.Features.ProcessLog.Models
 {
     public enum ProcessLogTemplateContent
     {

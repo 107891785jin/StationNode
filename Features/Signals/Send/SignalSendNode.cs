@@ -1,8 +1,9 @@
-using Samsun.SGamma.StationNode.ViewModels;
+﻿using Samsun.SGamma.StationNode.Features.Signals.Send.Presentation;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Models
+namespace Samsun.SGamma.StationNode.Features.Signals.Send
 {
     /// <summary>
     /// 信号发送节点（合并发送开始/结束信号）定义。

@@ -1,6 +1,6 @@
-using Samsun.SGamma.Common.UI.MVVM;
+﻿using Samsun.SGamma.Common.UI.MVVM;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.ResetProcess.Models
 {
     /// <summary>
     /// 流程任务勾选项

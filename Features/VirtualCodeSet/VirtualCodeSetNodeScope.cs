@@ -1,16 +1,19 @@
-using Samsun.SGamma.Common.UI.Extensions;
+﻿using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.StationNode.Runtime.Execution;
+using Samsun.SGamma.StationNode.Features.VirtualCodeSet.Models;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Expressions;
 using Samsun.SGamma.Language;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Core
+
+namespace Samsun.SGamma.StationNode.Features.VirtualCodeSet
 {
     /// <summary>
     /// 虚拟码设置节点执行范围（参考信号判断节点的 Scope 模式）。

@@ -1,12 +1,11 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.FlowTools.Base;
-using Samsun.SGamma.StationNode.Views;
 using Samsun.SGamma.Language;
 using System.Windows;
 using System.Windows.Input;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.Status.Presentation
 {
     /// <summary>
     /// 状态节点视图模型
@@ -63,9 +62,9 @@ namespace Samsun.SGamma.StationNode.ViewModels
             }
 
             // 通过 Window 的 DataContext 找到对应的 View 并保存
-            if (Application.Current.Windows.Count > 0)
+            if (System.Windows.Application.Current.Windows.Count > 0)
             {
-                foreach (var window in Application.Current.Windows)
+                foreach (var window in System.Windows.Application.Current.Windows)
                 {
                     if (window is WinStatusNode win && win.DataContext == this)
                     {

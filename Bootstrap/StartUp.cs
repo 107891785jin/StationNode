@@ -1,9 +1,11 @@
-using Samsun.SGamma.StationNode.Helpers;
+﻿using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Infrastructure.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.Views;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.StationNode.Compatibility;
+
 
 namespace Samsun.SGamma.StationNode.Bootstrap
 {
@@ -43,6 +45,12 @@ namespace Samsun.SGamma.StationNode.Bootstrap
             {
                 mainWin.StateBar.AddButton(new ButtonMenu() { Index = 0, Button = new StationSettingButton() });
             }
+
+            // Infrastructure 不直接弹 UI：由 Bootstrap 订阅日志积压阈值告警事件并负责 UI 提示
+            LogWriteManager.Instance.BufferEntryCountExceeded += count =>
+            {
+                Common.UI.Extensions.TipExtension.Info($"等待写入的日志条目总数超过{count},请考虑减少日志写入");
+            };
         }
 
         private void WorkflowDesigner_LoadProjectFinished(LoadProjectFinishedEventArgs arg)
@@ -52,7 +60,8 @@ namespace Samsun.SGamma.StationNode.Bootstrap
 
         private void WorkflowDesigner_Reset()
         {
-            LogWriteManager.Instance.ClearLogCache();
+            // 重置编排统一由 RuntimeResetCoordinator 负责：日志缓存清理 + 流程静态状态清理
+            CompositionRoot.RuntimeResetCoordinator.Reset();
         }
 
         private void WorkflowDesigner_ProjectSaving()

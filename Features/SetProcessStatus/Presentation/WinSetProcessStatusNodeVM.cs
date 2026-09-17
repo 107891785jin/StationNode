@@ -1,6 +1,6 @@
 ﻿using Samsun.SGamma.FlowTools.Base;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.SetProcessStatus.Presentation
 {
     /// <summary>
     /// 设置流程状态节点视图模型

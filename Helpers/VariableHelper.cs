@@ -1,4 +1,4 @@
-using Samsun.SGamma.Common.UI.Helpers;
+﻿using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.SDK;
@@ -6,6 +6,8 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
+using Samsun.SGamma.StationNode.Compatibility;
+
 
 namespace Samsun.SGamma.StationNode.Helpers
 {

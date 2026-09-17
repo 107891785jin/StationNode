@@ -1,14 +1,14 @@
-using Samsun.SGamma.Common.UI.Extensions;
+﻿using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Input;
 using HandyControl;
 using Samsun.SGamma.Language;
+using Samsun.SGamma.StationNode.Features.SetProcessStatus;
 
-namespace Samsun.SGamma.StationNode.Views
+namespace Samsun.SGamma.StationNode.Features.SetProcessStatus.Presentation
 {
     /// <summary>
     /// 设置流程状态节点属性面板交互逻辑

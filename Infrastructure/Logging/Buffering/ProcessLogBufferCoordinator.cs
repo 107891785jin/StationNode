@@ -1,4 +1,4 @@
-using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
+﻿using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Writers;
 using Samsun.SGamma.StationNode.Models;
@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions;
 
 namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Buffering
 {

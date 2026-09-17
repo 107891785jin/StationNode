@@ -1,7 +1,7 @@
-using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.Input;
 using Samsun.SGamma.FlowTools.Base;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.SummaryQueue.Send.Presentation
 {
     /// <summary>
     /// 发送汇总队列节点属性面板数据

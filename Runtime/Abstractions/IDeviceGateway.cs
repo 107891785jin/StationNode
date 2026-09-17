@@ -3,7 +3,7 @@ using Samsun.SGamma.Correspondence;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Expressions;
 
-namespace Samsun.SGamma.StationNode.Runtime
+namespace Samsun.SGamma.StationNode.Runtime.Abstractions
 {
     /// <summary>
     /// 设备访问网关：抽象 PLC 寄存器读写与设备列表获取。

@@ -3,8 +3,9 @@ using System.Threading;
 using Samsun.SGamma.Common;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Features.ProcessLog.Models;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.ProcessLog.Phases
 {
     /// <summary>
     /// 开始流程第3步（索引 2）处理器：追加当前工位的虚拟码信息。

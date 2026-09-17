@@ -1,8 +1,8 @@
-using Samsun.SGamma.FlowTools.Base;
+﻿using Samsun.SGamma.FlowTools.Base;
 using Samsun.SGamma.SDK;
 using System.Collections.Generic;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.ExceptionLog.Presentation
 {
     public class WinExceptionNodeVM : DataModelParaBase
     {

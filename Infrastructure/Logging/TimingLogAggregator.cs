@@ -1,6 +1,7 @@
-using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
+﻿using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
 using System;
 using System.Collections.Generic;
+using Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions;
 
 namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 {

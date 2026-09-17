@@ -1,7 +1,9 @@
-using Samsun.SGamma.Correspondence;
+﻿using Samsun.SGamma.Correspondence;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Runtime
+
+namespace Samsun.SGamma.StationNode.Runtime.Abstractions
 {
     /// <summary>
     /// 工位运行时边界：集中暴露插件所需的 SGamma SDK 核心服务。

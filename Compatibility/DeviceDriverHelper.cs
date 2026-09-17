@@ -1,13 +1,13 @@
 using Samsun.SGamma.Correspondence;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Expressions;
-using Samsun.SGamma.StationNode.Runtime;
+using Samsun.SGamma.StationNode.Runtime.SGamma;
 using System.Collections.Generic;
 
-namespace Samsun.SGamma.StationNode.Helpers
+namespace Samsun.SGamma.StationNode.Compatibility
 {
     /// <summary>
-    /// 设备驱动辅助类（静态兼容门面）。
+    /// 设备驱动辅助类（Legacy compatibility facade. 新代码禁止依赖）。
     /// 内部委托 <see cref="SgammaDeviceGateway"/> 完成 PLC 寄存器读写与设备列表获取，
     /// 保留原有 public 方法签名与行为，供既有节点继续调用；新代码应依赖 IDeviceGateway。
     /// </summary>
@@ -24,7 +24,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 {
                     lock (_sync)
                     {
-                        _gateway ??= new SgammaDeviceGateway();
+                        _gateway ??= new SgammaDeviceGateway(SdkServices.DeviceDriverManager);
                     }
                 }
                 return _gateway;

@@ -1,14 +1,14 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.Views;
+using Samsun.SGamma.StationNode.Features.ProcessLog.Presentation;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.ProcessLog
 {
     /// <summary>
     /// 需修改整个项目的名称，查询TestNode后整个切换成自己节点的名称

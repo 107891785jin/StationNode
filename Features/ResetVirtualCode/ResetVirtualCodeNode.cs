@@ -1,8 +1,9 @@
-using Samsun.SGamma.StationNode.ViewModels;
+﻿using Samsun.SGamma.StationNode.Features.ResetVirtualCode.Presentation;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Models
+namespace Samsun.SGamma.StationNode.Features.ResetVirtualCode
 {
     /// <summary>
     /// 重置虚拟码节点定义

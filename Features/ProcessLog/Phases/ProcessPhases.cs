@@ -2,9 +2,10 @@ using System.Threading;
 using Samsun.SGamma.Common;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.StationNode.Bootstrap;
+using Samsun.SGamma.StationNode.Features.ProcessLog.Models;
 using Samsun.SGamma.StationNode.Helpers;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.ProcessLog.Phases
 {
     /// <summary>结束流程 · 汇总阶段（索引 2-3）</summary>
     internal sealed class SummaryPhaseHandler : PhaseHandler

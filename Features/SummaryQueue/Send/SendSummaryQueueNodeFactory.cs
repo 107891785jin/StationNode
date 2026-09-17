@@ -1,14 +1,14 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.Views;
+using Samsun.SGamma.StationNode.Features.SummaryQueue.Send.Presentation;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System.Windows.Media;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.SummaryQueue.Send
 {
     /// <summary>
     /// 发送汇总队列节点工厂

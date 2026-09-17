@@ -1,8 +1,9 @@
-using Samsun.SGamma.StationNode.ViewModels;
+﻿using Samsun.SGamma.StationNode.Features.SetProcessStatus.Presentation;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Models
+namespace Samsun.SGamma.StationNode.Features.SetProcessStatus
 {
     /// <summary>
     /// 设置流程状态节点（统一）：根据所处流程类型与次序自动确定目标状态值。

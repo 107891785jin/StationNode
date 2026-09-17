@@ -1,8 +1,8 @@
-using Samsun.SGamma.Language;
+﻿using Samsun.SGamma.Language;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.StationNode.Features.SummaryQueue.Receive.Presentation;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.Common;
 using System;
@@ -10,8 +10,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Core
+
+namespace Samsun.SGamma.StationNode.Features.SummaryQueue.Receive
 {
     /// <summary>
     /// 接收汇总队列节点执行语句

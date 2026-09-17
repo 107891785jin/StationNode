@@ -1,16 +1,15 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.StationNode.Core;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.Views;
+using Samsun.SGamma.StationNode.Features.SetProcessStatus.Presentation;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Samsun.SGamma.StationNode.Factories
+namespace Samsun.SGamma.StationNode.Features.SetProcessStatus
 {
     /// <summary>
     /// 设置流程状态节点（统一）工厂

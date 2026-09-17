@@ -1,4 +1,4 @@
-using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
+﻿using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Writers;
 using System;
 using System.Collections.Concurrent;
@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions;
 
 namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 {
@@ -245,7 +246,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
                     try
                     {
                         BackgroundThreadLog.Warning($"[LogWriteManager] 等待写入的日志条目总数超过阈值: {total} > {BufferEntryCountThreshold}");
-                        Common.UI.Extensions.TipExtension.Info($"等待写入的日志条目总数超过{BufferEntryCountThreshold},请考虑减少日志写入");
+                        // Infrastructure 不直接弹 UI：超阈值提示由 Bootstrap 订阅 BufferEntryCountExceeded 事件展示
                         BufferEntryCountExceeded?.Invoke(total);
                     }
                     catch (Exception ex)

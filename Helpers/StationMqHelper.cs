@@ -1,8 +1,10 @@
-using Samsun.SGamma.SDK;
+﻿using Samsun.SGamma.SDK;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Samsun.SGamma.StationNode.Compatibility;
+
 
 namespace Samsun.SGamma.StationNode.Helpers
 {

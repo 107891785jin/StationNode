@@ -1,7 +1,10 @@
-using Samsun.SGamma.Correspondence;
+﻿using Samsun.SGamma.Correspondence;
 using Samsun.SGamma.SDK;
+using Samsun.SGamma.StationNode.Runtime.Abstractions;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Runtime
+
+namespace Samsun.SGamma.StationNode.Runtime.SGamma
 {
     /// <summary>
     /// 工位运行时的默认实现：真正负责从容器 Resolve SGamma SDK 服务。

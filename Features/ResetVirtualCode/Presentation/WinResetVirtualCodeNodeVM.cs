@@ -1,6 +1,6 @@
 ﻿using Samsun.SGamma.FlowTools.Base;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.ResetVirtualCode.Presentation
 {
     /// <summary>
     /// 重置虚拟码节点视图模型

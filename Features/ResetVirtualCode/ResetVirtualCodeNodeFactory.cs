@@ -1,16 +1,15 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.StationNode.Core;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.Views;
+using Samsun.SGamma.StationNode.Features.ResetVirtualCode.Presentation;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Samsun.SGamma.StationNode.Factories
+namespace Samsun.SGamma.StationNode.Features.ResetVirtualCode
 {
     /// <summary>
     /// 重置虚拟码节点工厂

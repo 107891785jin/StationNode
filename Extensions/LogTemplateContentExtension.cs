@@ -1,4 +1,5 @@
 ﻿using Samsun.SGamma.StationNode.Models;
+using Samsun.SGamma.StationNode.Features.ProcessLog.Models;
 using Samsun.SGamma.Language;
 
 namespace Samsun.SGamma.StationNode.Extensions

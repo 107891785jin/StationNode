@@ -1,4 +1,4 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Bootstrap;
@@ -12,6 +12,8 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Samsun.SGamma.StationNode.Compatibility;
+
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -151,22 +153,15 @@ namespace Samsun.SGamma.StationNode.Views
         /// <summary>
         /// 刷新主界面流程设计器的流程列表。
         /// 主程序只有在从其他界面切换回流程设计面板时才重新加载流程树，
-        /// 这里模拟“切到运行面板再切回流程设计面板”的动作来触发刷新，
+        /// 通过"切到运行面板再切回流程设计面板"的动作来触发刷新，
         /// 使新增/复制的流程能立即出现在流程列表中。
+        /// 刷新动作统一封装在 <see cref="CompositionRoot.WorkflowUiRefresher"/>。
         /// </summary>
         private void RefreshWorkflowDesignerList()
         {
             try
             {
-                var mainWin = SdkServices.SGammaMainWin;
-                if (mainWin == null)
-                    return;
-
-                // 先切到运行面板，再从流程设计面板切回，强制触发流程列表重新加载
-                mainWin.ShowRunPanel();
-
-                mainWin.ShowWorkflowDesignPanel();
-
+                CompositionRoot.WorkflowUiRefresher.Refresh();
             }
             catch (Exception ex)
             {

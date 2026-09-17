@@ -1,11 +1,15 @@
+﻿using Samsun.SGamma.StationNode.Application.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Generation;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
+using Samsun.SGamma.StationNode.Runtime.Abstractions;
+using Samsun.SGamma.StationNode.Runtime.SGamma;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions;
 
 namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 {
@@ -24,11 +28,15 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 
         private readonly ILogSink _sink;
         private readonly ITriggerLogSupport _support;
+        private readonly IClock _clock;
+        private readonly ILogPathProvider _logPathProvider;
 
-        internal TriggerLogTracker(ILogSink sink, ITriggerLogSupport support)
+        internal TriggerLogTracker(ILogSink sink, ITriggerLogSupport support, IClock clock = null, ILogPathProvider logPathProvider = null)
         {
             _sink = sink;
             _support = support;
+            _clock = clock ?? new SystemClock();
+            _logPathProvider = logPathProvider ?? new LogPathProvider();
         }
 
         /// <summary>
@@ -60,7 +68,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             var content = DetectionLogGenerator.GenerateStartLine(station, startTime);
             var request = new LogWriteRequest
             {
-                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                OutputRootDirectory = _logPathProvider.RootDirectory,
                 StationName = station,
                 LogType = LogTypeNames.TriggerLog,
                 DetectionName = detection,
@@ -76,6 +84,8 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         /// 实时入队触发日志条目（每次采集到触发时间时调用，维护触发计数与间隔）。
         /// 首次触发（count==0）时自动写入Start行 + 清除上一轮检测事件缓存。
         /// 检测日志不再实时写触发条目，统一在结果阶段结束后由缓存事件批量生成。
+        /// 锁范围最小化：锁内仅读取 trigger state、修改 Count、修改 LastTime；
+        /// ClearCachedEvents、内容生成与入队均在锁外执行，避免锁持有时间过长。
         /// </summary>
         /// <returns>首次触发时返回首个触发时间，供节点层按开关决定是否写"触发开始"流程日志；否则返回 null。</returns>
         public DateTime? EnqueueTriggerLogEntries(string station, string detection, List<DateTime> triggerTimes)
@@ -83,6 +93,10 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             if (triggerTimes == null || triggerTimes.Count == 0)
                 return null;
 
+            // —— 锁内：仅读取状态快照并推进 Count / LastTime ——
+            int snapshotCount;
+            DateTime? snapshotLastTime;
+            DateTime? firstTriggerTime;
             lock (_triggerLogStateLock)
             {
                 var key = (station, detection);
@@ -90,59 +104,62 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
                     ? state
                     : (0, (DateTime?)null);
 
-                // 首次触发：自动写入Start行 + 清除上一轮检测事件缓存
-                DateTime? firstTriggerTime = null;
-                bool isFirstTrigger = count == 0;
-                if (isFirstTrigger)
-                {
-                    firstTriggerTime = triggerTimes[0];
+                snapshotCount = count;
+                snapshotLastTime = lastTime;
+                firstTriggerTime = count == 0 ? triggerTimes[0] : (DateTime?)null;
 
-                    // 清除上一轮检测事件缓存，避免算法阶段CT累加两轮数据
-                    int removed = _support.ClearCachedEventsFor(station, detection);
-                    if (removed > 0)
-                    {
-                        BackgroundThreadLog.Info($"[DetectionLog] 首次触发，清除上一轮检测事件缓存: 工位={station}, 检测={detection}, 旧事件数={removed}");
-                    }
-
-                    // 写入触发日志Start行
-                    var startContent = DetectionLogGenerator.GenerateStartLine(station, firstTriggerTime.Value);
-                    var startRequest = new LogWriteRequest
-                    {
-                        OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
-                        StationName = station,
-                        LogType = LogTypeNames.TriggerLog,
-                        DetectionName = detection,
-                        Entries = new List<LogEntry>
-                        {
-                            new LogEntry { TimeValue = firstTriggerTime.Value, Content = startContent, SkipTimeStamp = true }
-                        }
-                    };
-                    _sink.Enqueue(startRequest);
-                }
-
-                var content = DetectionLogGenerator.GenerateTriggerLogEntries(
-                    triggerTimes, count, lastTime, out int newCount, out DateTime? newLastTime);
-
+                var (newCount, newLastTime) = DetectionLogGenerator.AdvanceTriggerState(triggerTimes, count, lastTime);
                 _triggerLogState[key] = (newCount, newLastTime);
+            }
 
-                if (!string.IsNullOrWhiteSpace(content))
+            // —— 锁外：清除缓存、生成内容、入队 ——
+
+            // 首次触发：自动写入Start行 + 清除上一轮检测事件缓存
+            if (firstTriggerTime.HasValue)
+            {
+                // 清除上一轮检测事件缓存，避免算法阶段CT累加两轮数据
+                int removed = _support.ClearCachedEventsFor(station, detection);
+                if (removed > 0)
                 {
-                    var request = new LogWriteRequest
-                    {
-                        OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
-                        StationName = station,
-                        LogType = LogTypeNames.TriggerLog,
-                        DetectionName = detection,
-                        Entries = new List<LogEntry>
-                        {
-                            new LogEntry { TimeValue = DateTime.Now, Content = content, SkipTimeStamp = true }
-                        }
-                    };
-                    _sink.Enqueue(request);
+                    BackgroundThreadLog.Info($"[DetectionLog] 首次触发，清除上一轮检测事件缓存: 工位={station}, 检测={detection}, 旧事件数={removed}");
                 }
 
-                return firstTriggerTime;
+                // 写入触发日志Start行
+                var startContent = DetectionLogGenerator.GenerateStartLine(station, firstTriggerTime.Value);
+                var startRequest = new LogWriteRequest
+                {
+                    OutputRootDirectory = _logPathProvider.RootDirectory,
+                    StationName = station,
+                    LogType = LogTypeNames.TriggerLog,
+                    DetectionName = detection,
+                    Entries = new List<LogEntry>
+                    {
+                        new LogEntry { TimeValue = firstTriggerTime.Value, Content = startContent, SkipTimeStamp = true }
+                    }
+                };
+                _sink.Enqueue(startRequest);
             }
+
+            var content = DetectionLogGenerator.GenerateTriggerLogEntries(
+                triggerTimes, snapshotCount, snapshotLastTime, out _, out _);
+
+            if (!string.IsNullOrWhiteSpace(content))
+            {
+                var request = new LogWriteRequest
+                {
+                    OutputRootDirectory = _logPathProvider.RootDirectory,
+                    StationName = station,
+                    LogType = LogTypeNames.TriggerLog,
+                    DetectionName = detection,
+                    Entries = new List<LogEntry>
+                    {
+                        new LogEntry { TimeValue = _clock.Now, Content = content, SkipTimeStamp = true }
+                    }
+                };
+                _sink.Enqueue(request);
+            }
+
+            return firstTriggerTime;
         }
 
         /// <summary>
@@ -191,13 +208,13 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 
             var request = new LogWriteRequest
             {
-                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                OutputRootDirectory = _logPathProvider.RootDirectory,
                 StationName = station,
                 LogType = LogTypeNames.StageLog,
                 DetectionName = detection,
                 Entries = new List<LogEntry>
                 {
-                    new LogEntry { TimeValue = DateTime.Now, Content = sb.ToString(), SkipTimeStamp = true }
+                    new LogEntry { TimeValue = _clock.Now, Content = sb.ToString(), SkipTimeStamp = true }
                 }
             };
             _sink.Enqueue(request);
@@ -211,7 +228,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             var stageContent = DetectionLogGenerator.GenerateEndLine(stageEndTime);
             var stageRequest = new LogWriteRequest
             {
-                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                OutputRootDirectory = _logPathProvider.RootDirectory,
                 StationName = station,
                 LogType = LogTypeNames.StageLog,
                 DetectionName = detection,
@@ -236,7 +253,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             var ctContent = DetectionLogGenerator.GenerateTriggerCTLog(allTriggers[0], allTriggers[^1]);
             var request = new LogWriteRequest
             {
-                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                OutputRootDirectory = _logPathProvider.RootDirectory,
                 StationName = station,
                 LogType = LogTypeNames.TriggerLog,
                 DetectionName = detection,
@@ -257,7 +274,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             var endContent = DetectionLogGenerator.GenerateEndLine(endTime);
             var request = new LogWriteRequest
             {
-                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                OutputRootDirectory = _logPathProvider.RootDirectory,
                 StationName = station,
                 LogType = LogTypeNames.TriggerLog,
                 DetectionName = detection,
@@ -277,7 +294,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             var content = DetectionLogGenerator.GenerateStageCTLog(totalDurationMs, displayTime);
             var request = new LogWriteRequest
             {
-                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                OutputRootDirectory = _logPathProvider.RootDirectory,
                 StationName = station,
                 LogType = LogTypeNames.StageLog,
                 DetectionName = detection,

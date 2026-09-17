@@ -4,7 +4,7 @@ using Samsun.SGamma.Common;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.ProcessLog.Models
 {
     /// <summary>
     /// 流程执行上下文，承载流程日志节点解析出的共享信息与单次执行的动态状态。

@@ -1,17 +1,17 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Extensions;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.Utils;
 using System.Windows;
 using System.Windows.Input;
 using Samsun.SGamma.Language;
+using Samsun.SGamma.StationNode.Features.DebugLog;
 
-namespace Samsun.SGamma.StationNode.Views
+namespace Samsun.SGamma.StationNode.Features.DebugLog.Presentation
 {
     public partial class WinDebugNode : Window, IElementPropertyPanel
     {

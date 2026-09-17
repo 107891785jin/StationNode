@@ -1,4 +1,4 @@
-using Samsun.SGamma.Common;
+﻿using Samsun.SGamma.Common;
 using Samsun.SGamma.Correspondence;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
@@ -6,15 +6,17 @@ using Samsun.SGamma.StationNode.Infrastructure.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
+using Samsun.SGamma.StationNode.Features.SendBinRequest.Presentation;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Core
+
+namespace Samsun.SGamma.StationNode.Features.SendBinRequest
 {
     /// <summary>
     /// 分档请求节点执行逻辑。

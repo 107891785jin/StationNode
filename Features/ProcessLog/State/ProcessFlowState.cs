@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using Samsun.SGamma.StationNode.Features.ProcessLog.Phases;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.ProcessLog.State
 {
     /// <summary>
     /// 流程日志处理器的跨执行静态状态。

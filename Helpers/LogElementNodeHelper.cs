@@ -1,4 +1,5 @@
-using Samsun.SGamma.StationNode.Bootstrap;
+﻿using Samsun.SGamma.StationNode.Bootstrap;
+using Samsun.SGamma.StationNode.Features.ProcessLog.Models;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
@@ -10,6 +11,8 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Samsun.SGamma.SDK.Extensions;
+using Samsun.SGamma.StationNode.Compatibility;
+
 
 namespace Samsun.SGamma.StationNode.Helpers
 {

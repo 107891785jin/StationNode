@@ -1,4 +1,4 @@
-using Samsun.SGamma.Common;
+﻿using Samsun.SGamma.Common;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.StationNode.Infrastructure.Logging;
@@ -8,8 +8,10 @@ using Samsun.SGamma.StationNode.Models;
 using System;
 using System.ComponentModel.Design;
 using System.Text;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Core
+
+namespace Samsun.SGamma.StationNode.Features.ResetProcess
 {
     /// <summary>
     /// 复位流程节点执行语句。

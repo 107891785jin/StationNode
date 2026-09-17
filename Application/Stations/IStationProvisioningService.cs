@@ -1,7 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Helpers
+
+namespace Samsun.SGamma.StationNode.Application.Stations
 {
     /// <summary>
     /// 工位参数编排服务的返回结果：明确区分"新增了哪些流程"，供 UI 判断是否需要刷新流程界面。

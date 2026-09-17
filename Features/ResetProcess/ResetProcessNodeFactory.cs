@@ -1,15 +1,14 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
-using Samsun.SGamma.StationNode.Core;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.Views;
+using Samsun.SGamma.StationNode.Features.ResetProcess.Presentation;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System.Windows.Media;
 
-namespace Samsun.SGamma.StationNode.Factories
+namespace Samsun.SGamma.StationNode.Features.ResetProcess
 {
     /// <summary>
     /// 复位流程节点工厂

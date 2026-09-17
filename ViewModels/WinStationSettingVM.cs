@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using CommunityToolkit.Mvvm.Input;
 using Samsun.SGamma.FlowTools.Base;
 using Samsun.SGamma.StationNode.Helpers;
@@ -6,6 +6,8 @@ using Samsun.SGamma.StationNode.Models;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Samsun.SGamma.StationNode.Compatibility;
+
 
 namespace Samsun.SGamma.StationNode.ViewModels
 {

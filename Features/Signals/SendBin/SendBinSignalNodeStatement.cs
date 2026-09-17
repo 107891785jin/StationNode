@@ -1,4 +1,4 @@
-using Samsun.SGamma.Common;
+﻿using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.StationNode.Helpers;
@@ -9,8 +9,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Samsun.SGamma.Correspondence;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Core
+
+namespace Samsun.SGamma.StationNode.Features.Signals.SendBin
 {
     /// <summary>
     /// 发送分档信号节点执行逻辑。

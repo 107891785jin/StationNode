@@ -1,13 +1,17 @@
+﻿using Samsun.SGamma.StationNode.Application.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Generation;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
+using Samsun.SGamma.StationNode.Runtime.Abstractions;
+using Samsun.SGamma.StationNode.Runtime.SGamma;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions;
 
 namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 {
@@ -28,10 +32,14 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, (double AlgoCT, double ResultCT)>> _perCameraCTCache = new();
 
         private readonly ILogSink _sink;
+        private readonly IClock _clock;
+        private readonly ILogPathProvider _logPathProvider;
 
-        internal DetectionEventStore(ILogSink sink)
+        internal DetectionEventStore(ILogSink sink, IClock clock = null, ILogPathProvider logPathProvider = null)
         {
             _sink = sink;
+            _clock = clock ?? new SystemClock();
+            _logPathProvider = logPathProvider ?? new LogPathProvider();
         }
 
         /// <summary>
@@ -81,13 +89,13 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
                 {
                     var request = new LogWriteRequest
                     {
-                        OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                        OutputRootDirectory = _logPathProvider.RootDirectory,
                         StationName = station,
                         LogType = LogTypeNames.DetectionLog,
                         DetectionName = detection,
                         Entries = new List<LogEntry>
                         {
-                            new LogEntry { TimeValue = DateTime.Now, Content = content, SkipTimeStamp = true }
+                            new LogEntry { TimeValue = _clock.Now, Content = content, SkipTimeStamp = true }
                         }
                     };
                     _sink.Enqueue(request);

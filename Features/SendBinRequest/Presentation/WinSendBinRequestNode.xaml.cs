@@ -1,13 +1,13 @@
-using Samsun.SGamma.Common.UI.Extensions;
+﻿using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.Language;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.StationNode.Features.SendBinRequest;
 
-namespace Samsun.SGamma.StationNode.Views
+namespace Samsun.SGamma.StationNode.Features.SendBinRequest.Presentation
 {
     /// <summary>
     /// 分档请求节点属性面板交互逻辑

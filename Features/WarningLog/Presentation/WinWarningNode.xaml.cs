@@ -1,17 +1,17 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.SDK.Extensions;
 using System.Windows;
 using System.Windows.Input;
 using Samsun.SGamma.Utils;
 using Samsun.SGamma.Language;
+using Samsun.SGamma.StationNode.Features.WarningLog;
 
-namespace Samsun.SGamma.StationNode.Views
+namespace Samsun.SGamma.StationNode.Features.WarningLog.Presentation
 {
     public partial class WinWarningNode : Window, IElementPropertyPanel
     {

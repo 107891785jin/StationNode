@@ -1,4 +1,4 @@
-﻿namespace Samsun.SGamma.StationNode.Core
+﻿namespace Samsun.SGamma.StationNode.Features.DebugLog.Models
 {
     /// <summary>
     /// 调试节点执行上下文

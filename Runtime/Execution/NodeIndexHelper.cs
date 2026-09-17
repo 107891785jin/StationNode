@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Samsun.SGamma.Common;
 using Samsun.SGamma.SDK;
 
-namespace Samsun.SGamma.StationNode.Helpers
+namespace Samsun.SGamma.StationNode.Runtime.Execution
 {
     /// <summary>
     /// 节点次序索引计算工具。

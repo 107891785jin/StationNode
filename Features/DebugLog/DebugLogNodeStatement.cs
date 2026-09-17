@@ -1,5 +1,6 @@
-using Samsun.SGamma.Common.UI.Helpers;
+﻿using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Extensions;
+using Samsun.SGamma.StationNode.Features.DebugLog.Models;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.Bootstrap;
@@ -10,8 +11,10 @@ using Samsun.SGamma.Common;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Samsun.SGamma.StationNode.Compatibility;
 
-namespace Samsun.SGamma.StationNode.Core
+
+namespace Samsun.SGamma.StationNode.Features.DebugLog
 {
     /// <summary>
     /// 调试日志节点执行语句，负责调试日志的生成与写入。

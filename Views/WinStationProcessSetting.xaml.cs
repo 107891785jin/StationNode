@@ -1,6 +1,7 @@
-using Samsun.SGamma.Common;
+﻿using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
+using Samsun.SGamma.StationNode.Bootstrap;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.ViewModels;
 using System.Collections.Generic;
@@ -8,6 +9,8 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Samsun.SGamma.StationNode.Compatibility;
+
 
 namespace Samsun.SGamma.StationNode.Views
 {
@@ -156,11 +159,7 @@ namespace Samsun.SGamma.StationNode.Views
         {
             try
             {
-                var mainWin = SdkServices.SGammaMainWin;
-                if (mainWin == null)
-                    return;
-                mainWin.ShowRunPanel();
-                mainWin.ShowWorkflowDesignPanel();
+                CompositionRoot.WorkflowUiRefresher.Refresh();
             }
             catch (System.Exception ex)
             {

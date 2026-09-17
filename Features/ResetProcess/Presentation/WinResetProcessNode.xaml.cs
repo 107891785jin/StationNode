@@ -1,14 +1,14 @@
-using Samsun.SGamma.Common.UI.Extensions;
+﻿using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.Language;
 using System.Windows;
 using System.Windows.Input;
+using Samsun.SGamma.StationNode.Features.ResetProcess;
 
-namespace Samsun.SGamma.StationNode.Views
+namespace Samsun.SGamma.StationNode.Features.ResetProcess.Presentation
 {
     /// <summary>
     /// 复位流程节点属性面板交互逻辑

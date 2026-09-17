@@ -1,4 +1,3 @@
-using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using System.Collections.Generic;
 
@@ -10,9 +9,10 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Models
     public class LogWriteRequest
     {
         /// <summary>
-        /// 日志根目录
+        /// 日志根目录。为空时由 LogWriteManager 在入队前通过 ILogPathProvider 填充默认值，
+        /// 避免 Models 层直接依赖 LogElementNodeHelper 静态路径。
         /// </summary>
-        public string OutputRootDirectory { get; set; } = LogElementNodeHelper.LogRootDirectory;
+        public string OutputRootDirectory { get; set; }
 
         /// <summary>
         /// 工位名称

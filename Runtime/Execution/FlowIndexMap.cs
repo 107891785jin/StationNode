@@ -1,6 +1,6 @@
 using Samsun.SGamma.StationNode.Models;
 
-namespace Samsun.SGamma.StationNode.Helpers
+namespace Samsun.SGamma.StationNode.Runtime.Execution
 {
     /// <summary>
     /// 按流程位置(流程类型, 节点索引) → 目标值的索引映射表。

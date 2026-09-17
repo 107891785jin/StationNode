@@ -1,16 +1,15 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
-using Samsun.SGamma.StationNode.ViewModels;
-using Samsun.SGamma.StationNode.Views;
+using Samsun.SGamma.StationNode.Features.DetectionLog.Presentation;
 using Samsun.SGamma.ImageControl;
 using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Samsun.SGamma.StationNode.Core
+namespace Samsun.SGamma.StationNode.Features.DetectionLog
 {
     /// <summary>
     /// 检测日志节点工厂，通过 IElementFactoryInterface 约定式自动发现注册

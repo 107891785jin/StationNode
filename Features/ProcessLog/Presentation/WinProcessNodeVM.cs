@@ -1,6 +1,6 @@
-using Samsun.SGamma.FlowTools.Base;
+﻿using Samsun.SGamma.FlowTools.Base;
 
-namespace Samsun.SGamma.StationNode.ViewModels
+namespace Samsun.SGamma.StationNode.Features.ProcessLog.Presentation
 {
     /// <summary>
     /// 流程日志节点属性面板数据

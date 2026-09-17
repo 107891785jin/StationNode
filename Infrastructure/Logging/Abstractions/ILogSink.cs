@@ -1,7 +1,7 @@
-using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
+﻿using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Writers;
 
-namespace Samsun.SGamma.StationNode.Infrastructure.Logging
+namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions
 {
     /// <summary>
     /// 日志下发下行接口。所有组件需要写日志时依赖本接口，而非具体的 <see cref="LogWriteManager"/>。

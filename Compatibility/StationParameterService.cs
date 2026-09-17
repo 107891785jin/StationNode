@@ -1,6 +1,7 @@
+using Samsun.SGamma.StationNode.Application.Stations;
 using System.Collections.Generic;
 
-namespace Samsun.SGamma.StationNode.Helpers
+namespace Samsun.SGamma.StationNode.Compatibility
 {
     /// <summary>
     /// 工位配置（去重后），携带该工位独立的产品数与检测数
@@ -13,7 +14,7 @@ namespace Samsun.SGamma.StationNode.Helpers
     }
 
     /// <summary>
-    /// 工位参数服务（静态兼容门面）。
+    /// 工位参数服务（Legacy compatibility facade. 新代码禁止依赖）。
     /// 委托 <see cref="IStationProvisioningService"/> 完成变量/队列/流程编排，
     /// 保留原 public 方法与签名，供既有调用方（参数设置窗体/测试）继续使用；
     /// 新代码应依赖 IStationProvisioningService。

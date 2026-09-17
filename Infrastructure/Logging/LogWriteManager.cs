@@ -1,7 +1,7 @@
+﻿using Samsun.SGamma.StationNode.Application.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Writers;
-using Samsun.SGamma.StationNode.Core;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Infrastructure.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Buffering;
@@ -11,6 +11,9 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using Samsun.SGamma.StationNode.Compatibility;
+
+using Samsun.SGamma.StationNode.Infrastructure.Logging.Abstractions;
 
 namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 {
@@ -36,6 +39,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             _processLogCacheStore = new ProcessLogCacheStore(this, _detectionEventStore);
             _triggerLogTracker = new TriggerLogTracker(this, _detectionEventStore);
             _timingAggregator = new TimingLogAggregator();
+            _logPathProvider = new LogPathProvider();
         }
 
         #endregion
@@ -48,6 +52,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         private readonly DetectionEventStore _detectionEventStore;
         private readonly TriggerLogTracker _triggerLogTracker;
         private readonly TimingLogAggregator _timingAggregator;
+        private readonly ILogPathProvider _logPathProvider;
 
         /// <summary>各工位最近一轮的 MQ 卡控等待时长（毫秒），供生成时间日志时输出互斥等待CT</summary>
         private readonly ConcurrentDictionary<string, double> _mqWaitTimePerStation = new ConcurrentDictionary<string, double>();
@@ -205,13 +210,18 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
                 return;
 
             if (request == null
-                || string.IsNullOrWhiteSpace(request.OutputRootDirectory)
                 || string.IsNullOrWhiteSpace(request.StationName)
                 || string.IsNullOrWhiteSpace(request.LogType)
                 || request.Entries == null || request.Entries.Count == 0)
             {
                 BackgroundThreadLog.Warning("[TextLogWriter] 请求参数不完整，跳过");
                 return;
+            }
+
+            // 对未显式指定日志根目录的请求统一填充默认路径，避免依赖 Models 层的静态路径
+            if (string.IsNullOrWhiteSpace(request.OutputRootDirectory))
+            {
+                request.OutputRootDirectory = _logPathProvider.RootDirectory;
             }
 
             // 流程日志统一走缓冲区（生命周期条目除外），解决多源并发时序错乱
@@ -275,7 +285,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
                 {
                     var request = new LogWriteRequest
                     {
-                        OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                        OutputRootDirectory = _logPathProvider.RootDirectory,
                         StationName = station,
                         LogType = LogTypeNames.ProcessLog,
                         Entries = new List<LogEntry>
@@ -294,6 +304,8 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
 
         /// <summary>
         /// 清空流程日志缓存（用于测试或异常恢复），同时清除触发去重记录、触发日志状态、检测日志缓存和流程日志缓冲区。
+        /// 注意：流程静态状态（ProcessFlowState）不再由本类清理，交由 Application 层 RuntimeResetCoordinator 统一编排，
+        /// 避免 Infrastructure 反向依赖 Feature。
         /// </summary>
         public void ClearLogCache()
         {
@@ -302,9 +314,6 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             _triggerLogTracker.ClearState();
             _timingAggregator.ClearCache();
             _detectionEventStore.ClearCache();
-
-            // 清理 ProcessLogNodeStatement 的静态状态
-            ProcessLogNodeStatement.ClearStaticCache();
 
             BackgroundThreadLog.Info("[LogWriteManager] 流程日志、检测日志缓存及缓冲区已清空");
         }
@@ -367,7 +376,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         {
             var request = new LogWriteRequest
             {
-                OutputRootDirectory = LogElementNodeHelper.LogRootDirectory,
+                OutputRootDirectory = _logPathProvider.RootDirectory,
                 StationName = stationName,
                 LogType = LogTypeNames.ProcessLog,
                 Entries = new List<LogEntry>
