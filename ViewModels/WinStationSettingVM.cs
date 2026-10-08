@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using CommunityToolkit.Mvvm.Input;
 using Samsun.SGamma.FlowTools.Base;
 using Samsun.SGamma.StationNode.Helpers;
@@ -21,7 +21,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
         public ObservableCollection<StationInfo> Stations { get; set; } = new ObservableCollection<StationInfo>();
 
-        /// <summary>项目已有工位名（供 MQ 阶段工位下拉候选）</summary>
+        /// <summary>项目已有工位名（供 MQ 互斥流程下拉候选）</summary>
         public ObservableCollection<string> ExistingStationOptions { get; set; } = new ObservableCollection<string>();
 
         /// <summary>可选设备列表（由窗体加载时填充，供"参数"界面工位设备配置使用）</summary>
@@ -230,8 +230,8 @@ namespace Samsun.SGamma.StationNode.ViewModels
         }
 
         /// <summary>
-        /// 收集工位设备配置中每行的 MQ 配置（类型/阶段/超时），用于持久化到工位MQ配置。
-        /// 对全部工位生成记录，使类型变更（MQ↔飞拍）亦能正确持久化。
+        /// 收集工位设备配置中每行的 MQ 配置（类型/互斥流程/超时），用于持久化到工位MQ配置。
+        /// 对全部工位生成记录，使类型变更（MQ↔其他类型）亦能正确持久化。
         /// </summary>
         internal List<StationMqRecord> CollectMqConfigs()
         {
@@ -245,7 +245,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
                 result.Add(new StationMqRecord
                 {
                     StationName = name,
-                    Type = string.IsNullOrWhiteSpace(sd.StationType) ? "飞拍" : sd.StationType.Trim(),
+                    Type = string.IsNullOrWhiteSpace(sd.StationType) ? "直线飞拍" : sd.StationType.Trim(),
                     NextStationName = sd.NextStationName?.Trim() ?? string.Empty,
                     TimeoutMs = (int)(sd.MqTimeoutSec * 1000)
                 });
@@ -317,7 +317,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
             StationDeviceHelper.PruneStaleRecords(stationNames);
             StationMqHelper.PruneStaleRecords(stationNames);
 
-            // 加载已保存的工位 MQ 配置（类型/阶段/超时），按工位名读取
+            // 加载已保存的工位 MQ 配置（类型/互斥流程/超时），按工位名读取
             var mqRecords = StationMqHelper.GetAllRecords();
 
             StationDevices.Clear();
@@ -334,12 +334,88 @@ namespace Samsun.SGamma.StationNode.ViewModels
                     Device = !string.IsNullOrWhiteSpace(rec?.Device) ? rec.Device : defaultDevice,
                     MonitorTimeMs = rec != null ? Math.Max(1, rec.MonitorTimeMs) : 1,
                     DeviceList = DeviceList,
-                    StationType = string.IsNullOrWhiteSpace(mqRec?.Type) ? "飞拍" : mqRec.Type.Trim(),
+                    StationType = NormalizeStationType(mqRec?.Type),
                     MqTimeoutSec = mqRec != null && mqRec.TimeoutMs > 0 ? Math.Round(mqRec.TimeoutMs / 1000.0, 1) : 5,
                     NextStationName = mqRec?.NextStationName?.Trim() ?? string.Empty
                 };
+                // 加载完成后订阅互斥流程变更事件（初始化赋值不触达成对同步，仅在用户选择时同步）
+                deviceInfo.MutualExclusionChanged += OnMutualExclusionChanged;
                 StationDevices.Add(deviceInfo);
             }
+        }
+
+        /// <summary>工位类型显示名迁移：旧类型名「飞拍」对应新名「直线飞拍」；未配置时默认「直线飞拍」</summary>
+        private static string NormalizeStationType(string type)
+        {
+            if (string.IsNullOrWhiteSpace(type))
+                return "直线飞拍";
+            type = type.Trim();
+            return type == "飞拍" ? "直线飞拍" : type;
+        }
+
+        /// <summary>互斥流程成对同步进行中标志（防止级联设置再次触发同步）</summary>
+        private bool _SyncingMutualExclusion;
+
+        /// <summary>
+        /// 互斥流程变更的成对同步：选择某工位为互斥流程后，对方的互斥流程自动回选本工位；
+        /// 变更或清除时同步解除双方原有配对，保证任一时刻互斥关系保持成对。
+        /// </summary>
+        private void OnMutualExclusionChanged(StationDeviceInfo station, string oldPartner, string newPartner)
+        {
+            if (_SyncingMutualExclusion)
+                return;
+
+            _SyncingMutualExclusion = true;
+            try
+            {
+                string selfName = station.Name?.Trim();
+
+                // 不允许选择自身为互斥流程：回退为原值
+                if (!string.IsNullOrEmpty(newPartner) && string.Equals(newPartner, selfName, StringComparison.OrdinalIgnoreCase))
+                {
+                    station.NextStationName = oldPartner;
+                    return;
+                }
+
+                // 解除旧互斥对象的回选（仅当对方确实回选本工位时）
+                if (!string.IsNullOrEmpty(oldPartner))
+                {
+                    var oldInfo = FindDevice(oldPartner);
+                    if (oldInfo != null && string.Equals(oldInfo.NextStationName, selfName, StringComparison.OrdinalIgnoreCase))
+                        oldInfo.NextStationName = string.Empty;
+                }
+
+                if (string.IsNullOrEmpty(newPartner))
+                    return;
+
+                var partnerInfo = FindDevice(newPartner);
+                if (partnerInfo == null)
+                    return;
+
+                // 解除新互斥对象原有配对的回选
+                string partnerOld = partnerInfo.NextStationName;
+                if (!string.IsNullOrEmpty(partnerOld) && !string.Equals(partnerOld, selfName, StringComparison.OrdinalIgnoreCase))
+                {
+                    var partnerOldInfo = FindDevice(partnerOld);
+                    if (partnerOldInfo != null && string.Equals(partnerOldInfo.NextStationName, newPartner, StringComparison.OrdinalIgnoreCase))
+                        partnerOldInfo.NextStationName = string.Empty;
+                }
+
+                // 对方自动回选本工位（成对卡控）
+                partnerInfo.NextStationName = selfName;
+            }
+            finally
+            {
+                _SyncingMutualExclusion = false;
+            }
+        }
+
+        /// <summary>按工位名查找"参数"界面的工位设备配置行（忽略大小写）</summary>
+        private StationDeviceInfo FindDevice(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return null;
+            return StationDevices.FirstOrDefault(s => string.Equals(s.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
@@ -395,8 +471,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
                 return;
 
             model.ProcessLogEnabled = ProcessLogEnabled;
-            // 检测日志跟随流程日志总开关：确保检测节点执行时读取的开关与界面一致
-            model.DetectionLogEnabled = ProcessLogEnabled;
+            // 触发/阶段/检测日志统一由流程日志开关控制（无独立检测日志开关）
             model.DebugLogEnabled = DebugLogEnabled;
             model.TimingLogEnabled = TimingLogEnabled;
             model.SummaryTimeout = SummaryTimeout;

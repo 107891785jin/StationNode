@@ -12,6 +12,7 @@ namespace Samsun.SGamma.StationNode.Models
         public const string DisplayStationPrefix = "[工位] ";
 
         public const string ProcessLog = "流程节点";
+        public const string ProcessStage = "流程阶段";
         public const string DetectionStage = "检测阶段";
         public const string StatusJudge = "流程状态判断";
         public const string StatusSet = "流程状态设置";

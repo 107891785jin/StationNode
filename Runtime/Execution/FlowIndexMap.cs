@@ -24,9 +24,23 @@ namespace Samsun.SGamma.StationNode.Runtime.Execution
         };
 
         /// <summary>
-        /// 信号发送节点的发送值：第1个=3，第2个=4，第3个=2，其他=0。
+        /// 信号发送节点的发送值（开始流程）：按次序 第1个=3，第2个=4，第3个=5，第4个=6，第5个=2，其他=0。
         /// </summary>
-        public static double SignalSendValue(int index) => index switch
+        public static double SignalSendValueStart(int index) => index switch
+        {
+            0 => 3,
+            1 => 4,
+            2 => 5,
+            3 => 6,
+            4 => 2,
+            _ => 0
+        };
+
+        /// <summary>
+        /// 信号发送节点的发送值（结束流程前3个）：按次序 第1个=3，第2个=4，第3个=2，其他=0。
+        /// 结束流程第4个及以后走完成信号分支（值 1），不经过本映射。
+        /// </summary>
+        public static double SignalSendValueEnd(int index) => index switch
         {
             0 => 3,
             1 => 4,

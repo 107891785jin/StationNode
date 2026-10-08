@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.StationNode.Bootstrap;
+using Samsun.SGamma.StationNode.Bootstrap;
 using Samsun.SGamma.StationNode.Features.ProcessLog.Models;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.Language;
@@ -209,14 +209,6 @@ namespace Samsun.SGamma.StationNode.Helpers
                 {
                     ProcessLogTemplateContent.ReceiveEndSignal,
                     ProcessLogTemplateContent.ResetEndSignal,
-                    ProcessLogTemplateContent.SummaryStart,
-                    ProcessLogTemplateContent.SummaryEnd,
-                    ProcessLogTemplateContent.MesStart,
-                    ProcessLogTemplateContent.MesEnd,
-                    ProcessLogTemplateContent.GradeStart,
-                    ProcessLogTemplateContent.GradeEnd,
-                    ProcessLogTemplateContent.OutputStart,
-                    ProcessLogTemplateContent.OutputEnd,
                     ProcessLogTemplateContent.EndMark,
                 },
                 ProcessType.Detect => new List<ProcessLogTemplateContent>(),

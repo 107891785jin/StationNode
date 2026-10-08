@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Bootstrap;
@@ -51,7 +51,7 @@ namespace Samsun.SGamma.StationNode.Views
             // 设备列表由窗体加载时统一填充
             VM.DeviceList = DeviceDriverHelper.GetDeviceNames();
 
-            // MQ 阶段工位下拉候选（项目已有工位）
+            // MQ 互斥流程下拉候选（项目已有工位）
             try
             {
                 var existing = StationParameterService.GetStationsWithProcesses();
@@ -201,7 +201,7 @@ namespace Samsun.SGamma.StationNode.Views
         }
 
         /// <summary>
-        /// 持久化工位 MQ 配置（类型/后段流程/超时）到 IConfig
+        /// 持久化工位 MQ 配置（类型/互斥流程/超时）到 IConfig
         /// 数据来源："参数"界面工位设备配置中的 MQ 行
         /// </summary>
         private void SaveMqConfigs()
@@ -236,7 +236,14 @@ namespace Samsun.SGamma.StationNode.Views
             if (config == null)
                 return;
 
-            StartUp.ParamModel?.WriteTo(config);
+            var model = StartUp.ParamModel;
+            if (model == null)
+                return;
+
+            model.WriteTo(config);
+
+            // 同步运行内存，使流程日志开关保存后立即生效（无需重启程序）
+            model.ProcessLogEnabled = VM.ProcessLogEnabled;
         }
 
         /// <summary>

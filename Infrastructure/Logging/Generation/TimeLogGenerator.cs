@@ -41,9 +41,8 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Generation
             var tp = ExtractTimePoints(entries);
             var startContent = BuildStartContent(entries);
 
-            // MQ 且实际启用卡控（阶段列表≥2 且当前工位在列表中）：输出 MQ 互斥等待CT
+            // 配置了互斥流程（所有工位类型均可参与卡控）：输出互斥等待CT
             bool isMqCard = !string.IsNullOrWhiteSpace(stationName)
-                && StationMqHelper.IsMq(stationName)
                 && !string.IsNullOrWhiteSpace(StationMqHelper.GetBlockedStageName(stationName));
             double? mqWaitMs = LogWriteManager.Instance.GetMqWaitTime(stationName);
 
@@ -213,7 +212,7 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Generation
             // （1）MQ互斥等待CT：仅当为 MQ 且启用了卡流程时输出，等待时长由卡控节点记录
             if (isMqCard)
             {
-                logs.Add(Skip($"（1）MQ前后段拍照的互斥等待CT：{FormatIntervalValue(mqWaitMs)}"));
+                logs.Add(Skip($"（1）互斥等待CT：{FormatIntervalValue(mqWaitMs)}"));
             }
             logs.Add(BlankLine());
 

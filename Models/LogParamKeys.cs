@@ -16,7 +16,6 @@ namespace Samsun.SGamma.StationNode.Models
         public const string TriggerMonitorTotalRounds = "触发监控轮次";
         public const string TriggerMonitorExceptionThreshold = "触发监控阈值";
         public const string ProcessLogEnabled = "流程日志启用";
-        public const string DetectionLogEnabled = "检测日志启用";
         public const string TimingLogEnabled = "耗时日志启用";
         public const string DebugLogEnabled = "调试日志启用";
     }

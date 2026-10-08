@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common;
+using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Bootstrap;
@@ -76,10 +76,19 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
         {
             try
             {
-                // 检查是否启用检测日志打印
-                if (StartUp.ParamModel != null && !StartUp.ParamModel.DetectionLogEnabled)
+                // 循环次数为 0：整个检测阶段不执行（不执行子节点、不写任何阶段/触发日志）
+                if (GetEffectiveLoopCount() == 0)
                 {
-                    LogHelper.Debug($"检测日志打印已禁用，跳过日志写入");
+                    Assign(2, new SwNumberVariableValue(0));
+                    Assign(1, new SwTextVariableValue("成功！".ToLanguage()));
+                    SetResultOK();
+                    return ExecutionResult.Success;
+                }
+
+                // 流程日志总开关：关闭时本阶段不再生成触发/阶段/检测日志，仅执行子节点
+                if (StartUp.ParamModel != null && !StartUp.ParamModel.ProcessLogEnabled)
+                {
+                    LogHelper.Debug($"流程日志已关闭，跳过检测日志写入");
                     return ExecuteChildrenOnly();
                 }
 
@@ -91,14 +100,29 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
                     return ExecutionResult.Error;
                 }
 
-                // 2. 执行子节点（重置本轮运行时检测状态，子节点执行中在首个图像节点执行完毕时捕获开始时间/触发时间）
+                // 2. 执行子节点（重置本轮运行时检测状态，子节点执行中在首个图像节点执行完毕时捕获采集时间输出）
                 outputMessage.Clear();
                 _runtimeCollectionDefine = null;
                 _capturedStageStart = null;
                 var childResult = ExecuteChildrenWithLoop();
 
-                // 3. 算法开始时间：优先使用子节点中首个图像节点执行完毕时捕获的时刻，否则用执行完成时刻
-                var startTime = _capturedStageStart ?? DateTime.Now;
+                // 3.5 每个算法阶段：先采集触发时间并打印（阻塞等待相机触发，触发后才返回）
+                //     触发时间取自子节点中首个接收图像/图像采集节点输出的"采集时间"；结果阶段不采集
+                DateTime? firstTriggerTime = null;
+                if (!ctx.IsResultStage)
+                {
+                    firstTriggerTime = CollectAndLogTrigger(ctx);
+
+                    // 最后一个算法阶段：采集完所有触发时间后，写"触发结束"流程日志 + 写入触发CT
+                    if (IsLastNonResultScope(ctx))
+                    {
+                        WriteTriggerCTAndEnd(ctx);
+                    }
+                }
+
+                // 3. 算法开始时间：以首次有效触发时间为准（等待取景/触发的空档不计入阶段耗时，避免阶段提前进入），
+                //    否则回退到子节点中首个图像节点执行完毕时刻 / 当前时刻
+                var startTime = firstTriggerTime ?? _capturedStageStart ?? DateTime.Now;
                 var stageStartEvent = new DetectionEvent
                 {
                     Time = startTime,
@@ -107,20 +131,6 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
                     StageName = ctx.StageName
                 };
                 LogWriteManager.Instance.CacheDetectionEvent(ctx.ToDetectionContext(), new List<DetectionEvent> { stageStartEvent });
-
-                // 3.5 每个算法阶段：子节点执行完毕后采集触发时间并打印
-                //     触发时间取自子节点中首个接收图像/图像采集节点执行完毕后输出的"采集时间"
-                //     结果阶段不采集触发时间
-                if (!ctx.IsResultStage)
-                {
-                    CollectAndLogTrigger(ctx);
-
-                    // 最后一个算法阶段：采集完所有触发时间后，写"触发结束"流程日志 + 写入触发CT
-                    if (IsLastNonResultScope(ctx))
-                    {
-                        WriteTriggerCTAndEnd(ctx);
-                    }
-                }
 
                 // 4. 记录阶段结束时间
                 var endTime = DateTime.Now;
@@ -179,17 +189,18 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
         }
 
         /// <summary>
-        /// 获取有效循环执行次数（LoopCount≤1 时按 1 处理）
+        /// 获取有效循环执行次数。默认 1 次；0 表示不执行（由 Run 提前返回跳过）；
+        /// 负数按 1 次处理（UI 最小值为 0，正常不会出现）。
         /// </summary>
         private int GetEffectiveLoopCount()
         {
-            int loopCount = AlgElementNode.Inputs?.LoopCount ?? 0;
-            return loopCount < 1 ? 1 : loopCount;
+            int loopCount = AlgElementNode.Inputs?.LoopCount ?? 1;
+            return loopCount < 0 ? 1 : loopCount;
         }
 
         /// <summary>
         /// 按"循环次数"执行子节点：循环 LoopCount 次，逐次执行启用子节点。
-        /// LoopCount≤1 时只执行一次；任一轮失败即返回失败并停止后续循环。
+        /// LoopCount≤0 时不执行（Run 已提前返回，此处仅兜底）；任一轮失败即返回失败并停止后续循环。
         /// </summary>
         private ExecutionResult ExecuteChildrenWithLoop(bool checkSkipOnce = true)
         {
@@ -267,10 +278,10 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
         #region 触发时间采集
 
         /// <summary>
-        /// 采集触发时间并写入触发日志/检测日志触发条目 + 缓存触发事件
-        /// 触发时间取自子节点执行中捕获的首个图像节点输出的"采集时间"
+        /// 采集触发时间并打印触发日志（首次触发时自动写 Start 行、"触发开始"流程日志）。
+        /// 阻塞等待图像节点"采集时间"输出可用；返回本轮首次触发时间（非首次返回 null），供阶段开始时间使用。
         /// </summary>
-        private void CollectAndLogTrigger(DetectionScopeContext ctx)
+        private DateTime? CollectAndLogTrigger(DetectionScopeContext ctx)
         {
             // 1. 采集触发时间（读取子节点执行中捕获的图像节点“采集时间”输出变量）
             var triggerTime = CollectNearestImageReceiveTime();
@@ -288,7 +299,7 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
             if (firstTriggerTime != null)
                 EnqueueDetectionProcessLog(ctx, $"\t<{ctx.DetectionName}>触发开始", firstTriggerTime.Value);
 
-            // 3. 缓存触发事件（供检测日志生成使用）
+            // 4. 缓存触发事件（供检测日志生成使用）
             var triggerEvent = new DetectionEvent
             {
                 Time = triggerTime,
@@ -306,6 +317,8 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
                 IsLastPair = false
             };
             LogWriteManager.Instance.CacheDetectionEvent(detCtx, new List<DetectionEvent> { triggerEvent });
+
+            return firstTriggerTime;
         }
 
         /// <summary>

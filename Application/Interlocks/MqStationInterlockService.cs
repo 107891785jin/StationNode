@@ -6,8 +6,9 @@ using System.Threading;
 namespace Samsun.SGamma.StationNode.Application.Interlocks
 {
     /// <summary>
-    /// MQ 阶段卡控服务默认实现：
-    /// 判断是否 MQ → 获取被卡阶段工位 → 轮询其流程状态直至 !=1、超时或取消。
+    /// 工位互斥卡控服务默认实现：
+    /// 判断是否配置互斥流程 → 获取互斥工位 → 轮询其流程状态直至 !=1、超时或取消。
+    /// 所有工位类型（手动机/直线搬运/直线飞拍/MQ）均参与卡控等待。
     /// 只负责互斥决策，不负责 SGamma 输出写入与子节点执行。
     /// </summary>
     internal sealed class MqStationInterlockService : IStationInterlockService
@@ -24,14 +25,13 @@ namespace Samsun.SGamma.StationNode.Application.Interlocks
         /// <inheritdoc/>
         public StationInterlockResult WaitForEnter(string stationName, CancellationToken cancellationToken)
         {
-            // 非 MQ 工位：无需卡控
-            if (string.IsNullOrWhiteSpace(stationName) || !StationMqHelper.IsMq(stationName))
+            // 未配置互斥流程的工位：无需卡控（所有类型均可配置互斥流程）
+            if (string.IsNullOrWhiteSpace(stationName))
                 return new StationInterlockResult(StationInterlockStatus.NotRequired, null, 0, null);
 
-            // 无被卡阶段（非MQ阶段列表/少于2阶段/未命中自身）：按普通路径直接通过
             string blocked = StationMqHelper.GetBlockedStageName(stationName);
             if (string.IsNullOrWhiteSpace(blocked))
-                return new StationInterlockResult(StationInterlockStatus.Passed, null, 0, null);
+                return new StationInterlockResult(StationInterlockStatus.NotRequired, null, 0, null);
 
             // 被卡工位的流程状态变量
             var blockedVars = VariableHelper.FindGlobalVariables(blocked, "流程状态");

@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.SDK;
+using Samsun.SGamma.SDK;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +9,7 @@ using Samsun.SGamma.StationNode.Compatibility;
 namespace Samsun.SGamma.StationNode.Helpers
 {
     /// <summary>
-    /// 工位MQ配置记录：以工位名称为主键，存储该工位的类型(飞拍/MQ)、MQ阶段工位列表与阶段超时。
+    /// 工位MQ配置记录：以工位名称为主键，存储该工位的类型(手动机/直线搬运/直线飞拍/MQ)、互斥流程与阶段超时。
     /// 同一工位名可能出现在多个任务（TaskId 不同）中，均视为同一工位，共用一份MQ配置。
     /// </summary>
     internal class StationMqRecord
@@ -17,10 +17,10 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <summary>工位名称（主键）</summary>
         public string StationName { get; set; }
 
-        /// <summary>工位类型：飞拍 / MQ</summary>
-        public string Type { get; set; } = "飞拍";
+        /// <summary>工位类型：手动机 / 直线搬运 / 直线飞拍 / MQ</summary>
+        public string Type { get; set; } = "直线飞拍";
 
-        /// <summary>后段流程（本工位卡控的目标工位名，两两直接卡控）</summary>
+        /// <summary>互斥流程（与本工位成对互卡的工位名）</summary>
         public string NextStationName { get; set; }
 
         /// <summary>MQ 阶段超时时间（毫秒），默认 5 秒</summary>
@@ -28,8 +28,8 @@ namespace Samsun.SGamma.StationNode.Helpers
     }
 
     /// <summary>
-    /// 工位MQ配置辅助类：以工位名为 key 持久化 类型/阶段/超时 配置。
-    /// 设置流程状态节点在 MQ 卡控时按工位名查询被卡阶段工位与超时时间。
+    /// 工位MQ配置辅助类：以工位名为 key 持久化 类型/互斥流程/超时 配置。
+    /// 设置流程状态节点在互斥卡控时按工位名查询互斥工位与超时时间（所有工位类型均参与）。
     /// </summary>
     internal static class StationMqHelper
     {
@@ -101,7 +101,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                     map[r.StationName] = new StationMqRecord
                     {
                         StationName = r.StationName.Trim(),
-                        Type = string.IsNullOrWhiteSpace(r.Type) ? "飞拍" : r.Type.Trim(),
+                        Type = string.IsNullOrWhiteSpace(r.Type) ? "直线飞拍" : r.Type.Trim(),
                         NextStationName = string.IsNullOrWhiteSpace(r.NextStationName)
                             ? string.Empty
                             : r.NextStationName.Trim(),
@@ -158,16 +158,7 @@ namespace Samsun.SGamma.StationNode.Helpers
         #region 运行时按工位名查询
 
         /// <summary>
-        /// 判断指定工位是否为 MQ 类型
-        /// </summary>
-        public static bool IsMq(string stationName)
-        {
-            var record = Lookup(stationName);
-            return record != null && "MQ".Equals(record.Type, StringComparison.OrdinalIgnoreCase);
-        }
-
-        /// <summary>
-        /// 获取指定 MQ 工位的阶段超时时间（毫秒）；未配置或非MQ时返回默认值 5000
+        /// 获取指定工位的互斥等待超时时间（毫秒）；未配置时返回默认值 5000
         /// </summary>
         public static int GetTimeoutMs(string stationName)
         {
@@ -176,11 +167,12 @@ namespace Samsun.SGamma.StationNode.Helpers
         }
 
         /// <summary>
-        /// 查询当前工位配置的「后段流程」工位名称（两两直接卡控）：
-        /// MQ 工位在配置了后段流程时，运行期直接卡其后段流程工位；未配置返回 null（无卡控）。
+        /// 查询当前工位配置的「互斥流程」工位名称（成对互卡）：
+        /// 工位在配置了互斥流程时，运行期卡其互斥流程工位（对方亦卡本工位），所有工位类型均参与；
+        /// 未配置返回 null（无卡控）。
         /// </summary>
         /// <param name="currentStationName">当前工位名称</param>
-        /// <returns>后段流程工位名称；无卡控时返回 null</returns>
+        /// <returns>互斥流程工位名称；无卡控时返回 null</returns>
         public static string GetBlockedStageName(string currentStationName)
         {
             if (string.IsNullOrWhiteSpace(currentStationName))

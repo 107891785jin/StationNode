@@ -5,7 +5,7 @@ namespace Samsun.SGamma.StationNode.Application.Interlocks
     /// </summary>
     public enum StationInterlockStatus
     {
-        /// <summary>非 MQ 工位或无需卡控</summary>
+        /// <summary>未配置互斥流程或无需卡控</summary>
         NotRequired,
 
         /// <summary>被卡阶段已完成（!=1），允许进入</summary>

@@ -27,7 +27,9 @@
                 <ResourceDictionary Source="pack://application:,,,/Samsun.SGamma.FlowTools.Base;component/Resource/Style.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <x:Array Type="{x:Type sys:String}" x:Key="StationTypes">
-                <sys:String>飞拍</sys:String>
+                <sys:String>手动机</sys:String>
+                <sys:String>直线搬运</sys:String>
+                <sys:String>直线飞拍</sys:String>
                 <sys:String>MQ</sys:String>
             </x:Array>
             <Style x:Key="LabelStyle" TargetType="TextBlock">
@@ -446,44 +448,29 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="后段流程" Width="140">
+                                            <DataGridTemplateColumn Header="互斥流程" Width="140">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <hc:ComboBox x:Name="MqFlowCmb"
-                                                                     ItemsSource="{Binding DataContext.ExistingStationOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        <hc:ComboBox ItemsSource="{Binding DataContext.ExistingStationOptions, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                      SelectedItem="{Binding NextStationName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                     IsEnabled="False"
                                                                      Foreground="{DynamicResource TextBrush}"
                                                                      hc:BorderElement.CornerRadius="3"
                                                                      Height="28" Margin="4,0"
                                                                      HorizontalAlignment="Stretch"
                                                                      VerticalContentAlignment="Center" />
-                                                        <DataTemplate.Triggers>
-                                                            <DataTrigger Binding="{Binding StationType}" Value="MQ">
-                                                                <Setter TargetName="MqFlowCmb" Property="IsEnabled" Value="True" />
-                                                            </DataTrigger>
-                                                        </DataTemplate.Triggers>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
                                             <DataGridTemplateColumn Header="阶段超时(秒)" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <hc:NumericUpDown x:Name="MqTimeoutCmb"
-                                                                          Value="{Binding MqTimeoutSec, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                          IsEnabled="False"
+                                                        <hc:NumericUpDown Value="{Binding MqTimeoutSec, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                                           Foreground="{DynamicResource TextBrush}"
                                                                           Minimum="1" Maximum="3600"
                                                                           hc:BorderElement.CornerRadius="3"
                                                                           Height="28"
                                                                           Margin="4,0"
-                                                                          HorizontalAlignment="Stretch">
-                                                        </hc:NumericUpDown>
-                                                        <DataTemplate.Triggers>
-                                                            <DataTrigger Binding="{Binding StationType}" Value="MQ">
-                                                                <Setter TargetName="MqTimeoutCmb" Property="IsEnabled" Value="True" />
-                                                            </DataTrigger>
-                                                        </DataTemplate.Triggers>
+                                                                          HorizontalAlignment="Stretch" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
@@ -599,13 +586,14 @@
 
                                     <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
                                         <Expander.Header>
-                                            <TextBlock Text="V4.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
+                                            <TextBlock Text="V4.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
                                             <TextBlock Text="新增：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
                                             <TextBlock Text="• 参数界面工位配置增加流程类型设置" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="• 工位类型为MQ时，可选择指定工位卡控流程" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="• 检测阶段节点增加循环次数设置" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 新增流程阶段节点：结束流程中按放置顺序自动识别为汇总、Mes、分档、输出，自动打印阶段开始/结束日志，可替换流程日志节点中手动添加的对应开始/结束节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="修改：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,2" />
                                             <TextBlock Text="• 节点输出统一前两项为返回状态、返回信息" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="• 收到开始信号日志增加流程监控状态打印" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
@@ -613,6 +601,16 @@
                                             <TextBlock Text="• 流程状态设置节点改为阶段类型" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="• 虚拟码设置节点改为阶段类型" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="• 检测阶段节点调整触发时机获取时间" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 卡控改为成对互斥卡控：后段流程改为互斥流程，选择互斥流程后对方自动回选本工位，所有工位类型均可参与互相卡控" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 工位类型增加手动机、直线搬运，飞拍更名为直线飞拍" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 流程日志节点输出增加触发状态信息、连续触发异常信息；连续触发异常改为连续异常状态；打印内容仅输出日志内容" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 流程日志节点End序列精简为 收到结束信号/重置结束信号/-----End，阶段开始/结束打印由流程阶段节点接管" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 开始流程信号发送节点发送值按次序 3、4、5、6、2；结束流程保持 3、4、2" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 检测阶段节点循环次数默认 1 次，0 表示不执行该检测阶段" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 去除独立检测日志开关，触发/阶段/检测日志统一由流程日志开关控制；关闭后检测阶段不再生成触发/阶段/检测日志" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 工位参数中流程日志开关保存后立即生效（同步运行内存，无需重启）；关闭后缓冲残留一并丢弃，不再落盘" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 检测阶段开始时间改为以首次有效触发时间为准，等待相机触发的空档不再计入阶段耗时" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• -----关闭 生命周期日志改为同步落盘，进程关闭阶段不再因日志管线停止而丢失" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 

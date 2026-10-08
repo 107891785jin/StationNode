@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.Runtime.Execution;
 using Samsun.SGamma.Language;
@@ -15,7 +15,7 @@ namespace Samsun.SGamma.StationNode.Features.Signals.Send
     /// <summary>
     /// 信号发送节点（合并发送开始/结束/完成信号）执行逻辑。
     /// 自动识别流程类型与节点次序确定发送目的地与值：
-    ///  - 开始流程：全部发到开始信号地址，值按次序 3/4/2/0。
+    ///  - 开始流程：全部发到开始信号地址，值按次序 3/4/5/6/2/0。
     ///  - 结束流程：前3个发到结束信号地址（值 3/4/2），第4个及以后发到完成信号地址（值 1）。
     /// 非开始/结束流程时跳过执行。
     /// </summary>
@@ -66,9 +66,9 @@ namespace Samsun.SGamma.StationNode.Features.Signals.Send
 
                 if (processType == ProcessType.Start)
                 {
-                    // 开始流程：全部发开始信号，值按次序 3/4/2/0
+                    // 开始流程：全部发开始信号，值按次序 3/4/5/6/2/0
                     addressKeyword = "开始信号地址".ToLanguage();
-                    sendValue = ResolveSendValue(_cachedCurrentIndex);
+                    sendValue = ResolveSendValue(processType.Value, _cachedCurrentIndex);
                     nodeName = "开始信号发送".ToLanguage() + sendValue;
                 }
                 else if (processType == ProcessType.End)
@@ -84,7 +84,7 @@ namespace Samsun.SGamma.StationNode.Features.Signals.Send
                     {
                         // 结束流程前3个发结束信号，值按次序 3/4/2
                         addressKeyword = "结束信号地址".ToLanguage();
-                        sendValue = ResolveSendValue(_cachedCurrentIndex);
+                        sendValue = ResolveSendValue(processType.Value, _cachedCurrentIndex);
                         nodeName = "结束信号发送".ToLanguage() + sendValue;
                     }
                 }
@@ -211,12 +211,14 @@ namespace Samsun.SGamma.StationNode.Features.Signals.Send
         }
 
         /// <summary>
-        /// 根据节点次序确定发送值
-        /// 第1个(index=0)=3，第2个(index=1)=4，第3个(index=2)=2，其他=0
+        /// 根据流程类型与节点次序确定发送值：
+        /// 开始流程 = 3/4/5/6/2；结束流程 = 3/4/2。
         /// </summary>
-        private static double ResolveSendValue(int currentIndex)
+        private static double ResolveSendValue(ProcessType processType, int currentIndex)
         {
-            return FlowIndexMap.SignalSendValue(currentIndex);
+            return processType == ProcessType.Start
+                ? FlowIndexMap.SignalSendValueStart(currentIndex)
+                : FlowIndexMap.SignalSendValueEnd(currentIndex);
         }
 
     }

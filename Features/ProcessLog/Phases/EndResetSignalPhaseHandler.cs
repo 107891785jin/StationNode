@@ -81,7 +81,7 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog.Phases
             return $"（触发状态：{stateDesc}）";
         }
 
-        /// <summary>面向用户的输出消息（不追加 logContent，只输出触发状态与详情）</summary>
+        /// <summary>构建「触发状态信息」输出（只输出触发状态与详情，不含日志内容）</summary>
         public override void BuildOutputMessage(StringBuilder sb, string logContent)
         {
             string stateDesc = Ctx.TriggeredState == 1 ? "正常" : "异常";
@@ -126,6 +126,7 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog.Phases
             if (window.Record(isException, totalRounds, threshold))
             {
                 Ctx.ContinuousExceptionAlarm = true;
+                Ctx.ContinuousExceptionMessage = $"最近{totalRounds}轮内触发异常{threshold}次，达到阈值，触发连续异常报警！";
                 windows.TryRemove(stationName, out _);
             }
         }

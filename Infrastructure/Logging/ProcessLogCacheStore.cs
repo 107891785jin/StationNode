@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.StationNode.Bootstrap;
+using Samsun.SGamma.StationNode.Bootstrap;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Generation;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
@@ -123,11 +123,11 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             var hasEnd = entries.Any(e => e.Content?.Contains("-----End") == true);
             if (hasEnd)
             {
-                // 流程日志或检测日志禁用时不生成时间日志
+                // 流程日志关闭时不生成时间日志
                 var paramModel = StartUp.ParamModel;
-                if (paramModel != null && (!paramModel.ProcessLogEnabled || !paramModel.DetectionLogEnabled))
+                if (paramModel != null && !paramModel.ProcessLogEnabled)
                 {
-                    BackgroundThreadLog.Info($"[TimeLogGenerator] 流程日志或检测日志已禁用，跳过时间日志生成: 工位={stationName}");
+                    BackgroundThreadLog.Info($"[TimeLogGenerator] 流程日志已禁用，跳过时间日志生成: 工位={stationName}");
                     _processLogCache.Remove(stationName);
                 }
                 // 触发异常时不生成时间日志

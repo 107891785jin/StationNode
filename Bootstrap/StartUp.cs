@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Infrastructure.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Models;
@@ -83,7 +83,9 @@ namespace Samsun.SGamma.StationNode.Bootstrap
 
         public void Stop()
         {
-            LogWriteManager.Instance.WriteLifecycleLogToAllStations("-----关闭");
+            // 同步写入生命周期日志：即使日志管线已进入停止状态（如 ProcessExit/重复 Stop），
+            // -----关闭 也必须可靠落盘，不受 CanAcceptNormalLog 拦截
+            LogWriteManager.Instance.WriteLifecycleLogToAllStationsSync("-----关闭");
             BackgroundThreadLog.IsShuttingDown = true;
             LogWriteManager.Instance.Stop();
         }

@@ -54,6 +54,9 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog.Models
         /// <summary>连续异常报警标志</summary>
         public bool ContinuousExceptionAlarm { get; set; }
 
+        /// <summary>连续异常报警描述信息（触发报警时生成，未报警为空）</summary>
+        public string ContinuousExceptionMessage { get; set; } = string.Empty;
+
         /// <summary>每个任务的触发详情：(任务名, 状态, 次数)，状态 2=多触发 3=漏触发</summary>
         public List<(string TaskName, int Status, int Count)> TriggerDetails { get; set; } = new();
 

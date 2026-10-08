@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common;
+using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Bootstrap;
@@ -31,6 +31,7 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog
     internal class ProcessLogNodeStatement : BaseStatement
     {
         private ProcessLogNode AlgElementNode { get; set; }
+        /// <summary>「触发状态信息」输出内容（结束复位信号阶段填充触发状态与详情，其余阶段为空）</summary>
         private StringBuilder outputMessage = new StringBuilder();
         private IVariableScope _variableScope;
         private IWorkflowDesigner _workflowDesigner;
@@ -186,7 +187,7 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog
                 // 7. 阶段超时检测：记录开始时间或检查结束超时
                 CheckPhaseTimeout(context, logTime);
 
-                AssignOutputs(context);
+                AssignOutputs(context, logContent);
 
                 return ExecutionResult.Success;
             }
@@ -208,6 +209,7 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog
             outputMessage.Clear();
             context.TriggeredState = 1;
             context.ContinuousExceptionAlarm = false;
+            context.ContinuousExceptionMessage = string.Empty;
             context.TriggerDetails.Clear();
         }
 
@@ -249,11 +251,8 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog
             // 追加处理器专属后缀（虚拟码 / 触发状态 / 分档结果等）
             logContent += _phaseHandler?.BuildLogSuffix();
 
-            // 构建输出消息（结束流程第2步等特殊位置由处理器自行决定输出内容）
-            if (_phaseHandler != null)
-                _phaseHandler.BuildOutputMessage(outputMessage, logContent);
-            else
-                outputMessage.AppendLine(logContent);
+            // 构建触发状态信息（结束流程第2步由处理器输出触发状态与详情，其余阶段为空）
+            _phaseHandler?.BuildOutputMessage(outputMessage, logContent);
 
             return logContent;
         }
@@ -330,8 +329,10 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog
         #region 阶段超时检测
 
         /// <summary>
-        /// 结束流程各阶段的起止索引与超时配置由处理器（PhaseHandler）集中管理：
-        /// End 序列: [0]收到结束信号 [1]重置结束信号 [2]汇总开始 [3]汇总结束 [4]Mes开始 [5]Mes结束 [6]分档开始 [7]分档结束 [8]输出开始 [9]输出结束 [10]-----End
+        /// 结束流程各阶段的起止索引与超时配置由处理器（PhaseHandler）集中管理。
+        /// 原 End 序列 [2]汇总开始 [3]汇总结束 [4]Mes开始 [5]Mes结束 [6]分档开始 [7]分档结束 [8]输出开始 [9]输出结束
+        /// 已由流程阶段节点自动打印接管，流程日志节点仅保留:
+        /// End 序列: [0]收到结束信号 [1]重置结束信号 [2]-----End
         /// </summary>
         private void CheckPhaseTimeout(ProcessContext context, DateTime logTime)
         {
@@ -351,13 +352,15 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog
         #endregion
 
         /// <summary>
-        /// 分配节点输出变量：执行状态、触发状态、输出文本
+        /// 分配节点输出变量：触发状态、触发状态信息、连续异常状态、连续触发异常信息、打印内容（仅日志内容）
         /// </summary>
-        private void AssignOutputs(ProcessContext context)
+        private void AssignOutputs(ProcessContext context, string logContent)
         {
-            Assign(2, new SwBooleanVariableValue(context.TriggeredState == 1 ? true : false));
-            Assign(3, new SwBooleanVariableValue(context.ContinuousExceptionAlarm));
-            Assign(4, new SwTextVariableValue(outputMessage.ToString()));
+            Assign(2, new SwBooleanVariableValue(context.TriggeredState == 1));
+            Assign(3, new SwTextVariableValue(outputMessage.ToString()));
+            Assign(4, new SwBooleanVariableValue(context.ContinuousExceptionAlarm));
+            Assign(5, new SwTextVariableValue(context.ContinuousExceptionMessage));
+            Assign(6, new SwTextVariableValue(logContent));
         }
 
         #endregion

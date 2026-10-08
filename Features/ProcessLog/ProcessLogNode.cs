@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Language;
+using Samsun.SGamma.Language;
 using Samsun.SGamma.SDK;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.Features.ProcessLog.Presentation;
@@ -27,8 +27,10 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog
             {
                 new VariableDefine("返回状态".ToLanguage(), EnumVariableType.Boolean),
                 new VariableDefine("返回信息".ToLanguage(), EnumVariableType.Text),
-                new VariableDefine("触发状态".ToLanguage(), EnumVariableType.Boolean ),
-                new VariableDefine("连续触发异常".ToLanguage(), EnumVariableType.Boolean ),
+                new VariableDefine("触发状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("触发状态信息".ToLanguage(), EnumVariableType.Text),
+                new VariableDefine("连续异常状态".ToLanguage(), EnumVariableType.Boolean),
+                new VariableDefine("连续触发异常信息".ToLanguage(), EnumVariableType.Text),
                 new VariableDefine("打印内容".ToLanguage(), EnumVariableType.Text)
             };
         }

@@ -44,6 +44,41 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
+    <!-- 流程阶段图标：圆角矩形外框 + 上下分隔线 + 中间向下箭头，表示阶段开始/结束 -->
+    <DrawingImage x:Key="Image_ProcessStage">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <!-- 圆角矩形外框（浅蓝背景） -->
+                <GeometryDrawing Geometry="M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z">
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#90CAF9" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.6" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 上边界线（阶段开始） -->
+                <GeometryDrawing Geometry="M6 8.5 H18">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 向下箭头（流程推进到下一阶段） -->
+                <GeometryDrawing Geometry="M12 10 L12 15.5 M9 12.5 L12 15.5 L15 12.5">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <!-- 下边界线（阶段结束） -->
+                <GeometryDrawing Geometry="M6 17.5 H18">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="Black" Thickness="1.8" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
     <!-- 警告日志图标：三角形 + 内部感叹号，淡黄背景 -->
     <Geometry x:Key="Geometry_WarningLog">M12 3 L21 19 H3 Z M12 8 V14 M11 8 H13 M11 15 H13</Geometry>
     <DrawingImage x:Key="Image_WarningLog">

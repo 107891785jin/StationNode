@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.FlowTools.Base;
+using Samsun.SGamma.FlowTools.Base;
 
 namespace Samsun.SGamma.StationNode.Features.DetectionLog.Presentation
 {
@@ -21,8 +21,8 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog.Presentation
             set => Set(ref _Label, value);
         }
 
-        private int _loopCount;
-        /// <summary>循环执行子节点次数（0 或 1 表示只执行一次）</summary>
+        private int _loopCount = 1;
+        /// <summary>循环执行子节点次数（默认 1 次；0 表示不执行该检测阶段）</summary>
         public int LoopCount
         {
             get => _loopCount;

@@ -71,9 +71,9 @@ namespace Samsun.SGamma.StationNode.ViewModels
             }
         }
 
-        private string _StationType = "飞拍";
+        private string _StationType = "直线飞拍";
         /// <summary>
-        /// 工位类型：飞拍 / MQ（MQ 时启用阶段卡控配置）
+        /// 工位类型：手动机 / 直线搬运 / 直线飞拍 / MQ（所有类型均可配置互斥卡控）
         /// </summary>
         public string StationType
         {
@@ -88,22 +88,31 @@ namespace Samsun.SGamma.StationNode.ViewModels
             }
         }
 
-        private string _NextStationName;
+        private string _NextStationName = string.Empty;
         /// <summary>
-        /// 后段流程（本工位卡控的目标工位名），从已有工位中选择单个
+        /// 互斥流程（与本工位成对互卡的工位名），从已有工位中选择单个；
+        /// 选择后由 VM 自动让对方的互斥流程回选本工位（成对卡控）。
         /// </summary>
         public string NextStationName
         {
             get => _NextStationName;
             set
             {
-                if (_NextStationName != value)
+                var v = string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+                if (_NextStationName != v)
                 {
-                    _NextStationName = value;
+                    string old = _NextStationName;
+                    _NextStationName = v;
                     OnPropertyChanged();
+                    MutualExclusionChanged?.Invoke(this, old, v);
                 }
             }
         }
+
+        /// <summary>
+        /// 互斥流程变更通知（参数：本工位、旧互斥工位名、新互斥工位名），供 VM 做成对同步。
+        /// </summary>
+        internal event System.Action<StationDeviceInfo, string, string> MutualExclusionChanged;
 
         private double _MqTimeoutSec = 5;
         /// <summary>

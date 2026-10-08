@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.StationNode.Helpers;
+using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.Infrastructure.Logging;
 using Samsun.SGamma.StationNode.Application.Interlocks;
@@ -17,8 +17,8 @@ namespace Samsun.SGamma.StationNode.Features.SetProcessStatus
     /// <summary>
     /// 设置流程状态节点（统一）执行范围，参考信号判断/虚拟码设置节点的 Scope 模式。
     /// 开始流程：设置为 1；结束流程：第 1 个设置为 2，后续设置为 0；其他流程：设置为 0。
-    /// 当目标状态为 1（开始流程）且当前工位为 MQ 类型时，执行环形阶段卡控：
-    /// 轮询被卡阶段工位的流程状态，直到其 ≠1 才把当前工位流程状态置为 1 并跳过子节点；
+    /// 当目标状态为 1（开始流程）且当前工位配置了互斥流程时，执行成对互斥卡控（所有工位类型均参与）：
+    /// 轮询互斥流程工位的流程状态，直到其 ≠1 才把当前工位流程状态置为 1 并跳过子节点；
     /// 若在阶段超时时间内一直 =1，则不置 1、执行子节点。
     /// </summary>
     public class SetProcessStatusNodeScope : StationScopeBase
@@ -150,7 +150,7 @@ namespace Samsun.SGamma.StationNode.Features.SetProcessStatus
                     return FailWithOutputs($"未找到工位[{stationName}]的状态变量".ToLanguage());
                 }
 
-                // 5. 目标为 1（开始流程）时执行互斥卡控；非 MQ 工位由服务返回 NotRequired 走普通路径
+                // 5. 目标为 1（开始流程）时执行互斥卡控；未配置互斥流程的工位由服务返回 NotRequired 走普通路径
                 if (targetStatus == 1)
                 {
                     return RunMqCarding(stationName);
@@ -201,7 +201,7 @@ namespace Samsun.SGamma.StationNode.Features.SetProcessStatus
 
                 case StationInterlockStatus.NotRequired:
                 default:
-                    // 非 MQ 工位或无需卡控：按普通路径写目标状态并正常返回
+                    // 未配置互斥流程或无需卡控：按普通路径写目标状态并正常返回
                     return SetSelfToOne(_cachedStatusVariable, stationName);
             }
         }

@@ -21,10 +21,8 @@ namespace Samsun.SGamma.StationNode.Models
         public int TriggerMonitorTotalRounds { get; set; } = 5;
         /// <summary>触发异常监控阈值</summary>
         public int TriggerMonitorExceptionThreshold { get; set; } = 3;
-        /// <summary>流程日志打印开关</summary>
+        /// <summary>流程日志打印开关（统一控制流程/触发/阶段/检测日志输出）</summary>
         public bool ProcessLogEnabled { get; set; } = true;
-        /// <summary>检测日志打印开关</summary>
-        public bool DetectionLogEnabled { get; set; } = true;
         /// <summary>耗时日志打印开关</summary>
         public bool TimingLogEnabled { get; set; } = true;
         /// <summary>调试日志打印开关</summary>
@@ -46,8 +44,7 @@ namespace Samsun.SGamma.StationNode.Models
             TriggerMonitorTotalRounds = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorTotalRounds, TriggerMonitorTotalRounds);
             TriggerMonitorExceptionThreshold = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorExceptionThreshold, TriggerMonitorExceptionThreshold);
             ProcessLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.ProcessLogEnabled, ProcessLogEnabled);
-            // 检测日志跟随流程日志总开关；耗时/调试日志保留独立开关（时间日志由流程+检测日志生成，无需独立开关）
-            DetectionLogEnabled = ProcessLogEnabled;
+            // 触发/阶段/检测日志统一由流程日志开关控制（无独立检测日志开关）
             TimingLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.TimingLogEnabled, TimingLogEnabled);
             DebugLogEnabled = config.ReadConfig(LogParamKeys.Section, LogParamKeys.DebugLogEnabled, DebugLogEnabled);
         }
@@ -68,8 +65,7 @@ namespace Samsun.SGamma.StationNode.Models
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorTotalRounds, TriggerMonitorTotalRounds);
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.TriggerMonitorExceptionThreshold, TriggerMonitorExceptionThreshold);
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.ProcessLogEnabled, ProcessLogEnabled);
-            // 检测日志跟随流程日志总开关
-            config.WriteConfig(LogParamKeys.Section, LogParamKeys.DetectionLogEnabled, ProcessLogEnabled);
+            // 触发/阶段/检测日志统一跟随流程日志开关，不再单独持久化
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.TimingLogEnabled, TimingLogEnabled);
             config.WriteConfig(LogParamKeys.Section, LogParamKeys.DebugLogEnabled, DebugLogEnabled);
         }

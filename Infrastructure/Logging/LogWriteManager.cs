@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.StationNode.Application.Logging;
+using Samsun.SGamma.StationNode.Application.Logging;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Writers;
@@ -206,7 +206,14 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
         /// </summary>
         public void EnqueueTextLogWrite(LogWriteRequest request)
         {
-            if (!CanAcceptNormalLog())
+            // 生命周期条目（-----打开/-----关闭）必须始终可写，豁免停止状态拦截，
+            // 保证关闭/开启工程的生命周期记录不因日志管线停止而丢失
+            bool isLifecycle = request?.Entries != null
+                && request.Entries.Any(e =>
+                    e.Content?.Contains("-----打开") == true ||
+                    e.Content?.Contains("-----关闭") == true);
+
+            if (!isLifecycle && !CanAcceptNormalLog())
                 return;
 
             if (request == null
@@ -227,10 +234,6 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             // 流程日志统一走缓冲区（生命周期条目除外），解决多源并发时序错乱
             if (request.LogType == LogTypeNames.ProcessLog && request.StationName != LogTypeNames.CommonStation)
             {
-                bool isLifecycle = request.Entries.Any(e =>
-                    e.Content?.Contains("-----打开") == true ||
-                    e.Content?.Contains("-----关闭") == true);
-
                 if (!isLifecycle)
                 {
                     _bufferCoordinator.BufferProcessLogEntries(request);
@@ -299,6 +302,38 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging
             catch (Exception ex)
             {
                 BackgroundThreadLog.Error($"写入生命周期日志异常: {content}", ex);
+            }
+        }
+
+        /// <summary>
+        /// 同步向所有工位的流程日志写入生命周期日志（如 -----关闭）。
+        /// 直接同步落盘、绕过日志管线停止状态与队列，确保进程关闭阶段的生命周期记录必然写入。
+        /// </summary>
+        public void WriteLifecycleLogToAllStationsSync(string content)
+        {
+            try
+            {
+                var stationNames = StationParameterService.GetStationsWithProcesses();
+                var now = DateTime.Now;
+
+                foreach (var station in stationNames)
+                {
+                    var request = new LogWriteRequest
+                    {
+                        OutputRootDirectory = _logPathProvider.RootDirectory,
+                        StationName = station,
+                        LogType = LogTypeNames.ProcessLog,
+                        Entries = new List<LogEntry>
+                        {
+                            new LogEntry { TimeValue = now, Content = $"\n\n\n{content}" }
+                        }
+                    };
+                    WriteTextLogSync(request);
+                }
+            }
+            catch (Exception ex)
+            {
+                BackgroundThreadLog.Error($"同步写入生命周期日志异常: {content}", ex);
             }
         }
 

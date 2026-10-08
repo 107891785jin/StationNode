@@ -1,7 +1,8 @@
-﻿using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
+using Samsun.SGamma.StationNode.Infrastructure.Logging.Diagnostics;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Models;
 using Samsun.SGamma.StationNode.Infrastructure.Logging.Writers;
 using Samsun.SGamma.StationNode.Models;
+using Samsun.SGamma.StationNode.Bootstrap;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,6 +42,13 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Buffering
         {
             if (request.Entries == null || request.Entries.Count == 0)
                 return;
+
+            // 流程日志总开关已关闭：丢弃新条目，避免入队后仍被刷盘落盘（关闭开关后的首次执行不再产生任何流程日志）
+            if (StartUp.ParamModel != null && !StartUp.ParamModel.ProcessLogEnabled)
+            {
+                BackgroundThreadLog.Info($"[ProcessLogBuffer] 流程日志已关闭，丢弃缓冲条目: 工位={request.StationName}, 条目数={request.Entries.Count}");
+                return;
+            }
 
             var stationName = request.StationName;
             var outputRoot = request.OutputRootDirectory;
@@ -187,9 +195,18 @@ namespace Samsun.SGamma.StationNode.Infrastructure.Logging.Buffering
 
         /// <summary>
         /// 刷新所有工位的缓冲区（停止/结束时调用）。
+        /// 流程日志开关关闭时丢弃缓冲中的残留条目（不清盘），避免停止/复位时仍落盘一次。
         /// </summary>
         public void FlushAll()
         {
+            // 流程日志关闭：丢弃缓冲残留，不再落盘
+            if (StartUp.ParamModel != null && !StartUp.ParamModel.ProcessLogEnabled)
+            {
+                BackgroundThreadLog.Info($"[ProcessLogBuffer] 流程日志已关闭，FlushAll 丢弃缓冲残留: 工位数={_processLogBuffers.Count}");
+                ClearBuffers();
+                return;
+            }
+
             List<string> stations;
 
             lock (_processLogBufferLock)

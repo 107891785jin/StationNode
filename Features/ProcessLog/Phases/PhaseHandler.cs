@@ -61,10 +61,12 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog.Phases
         /// <summary>追加附加日志行（已含主行，如 SG/Ai 保存、触发异常详情）</summary>
         public virtual void BuildExtraEntries(IList<LogEntry> entries, DateTime logTime) { }
 
-        /// <summary>构建面向用户的输出消息（默认追加 logContent）</summary>
+        /// <summary>
+        /// 构建「触发状态信息」输出（默认为空；结束复位信号等阶段覆写以输出触发状态与详情）。
+        /// 日志内容由「打印内容」输出单独承载，不在此追加。
+        /// </summary>
         public virtual void BuildOutputMessage(StringBuilder sb, string logContent)
         {
-            sb.AppendLine(logContent);
         }
 
         #endregion
