@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
@@ -40,7 +40,7 @@ namespace Samsun.SGamma.StationNode.Features.WarningLog.Presentation
         public WinWarningNode()
         {
             InitializeComponent();
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.Warning} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.Warning} " + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
             VM = DataContext as WinWarningNodeVM;
             Loaded += OnLoaded;

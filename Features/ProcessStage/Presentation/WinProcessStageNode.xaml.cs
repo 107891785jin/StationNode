@@ -44,7 +44,7 @@ namespace Samsun.SGamma.StationNode.Features.ProcessStage.Presentation
         {
             InitializeComponent();
 
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.ProcessStage} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.ProcessStage} " + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinProcessStageNodeVM;

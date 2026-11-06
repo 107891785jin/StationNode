@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
@@ -35,7 +35,7 @@ namespace Samsun.SGamma.StationNode.Features.SummaryQueue.Send.Presentation
         public WinSendSummaryQueueNode()
         {
             InitializeComponent();
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.SendSummaryQueue} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.SendSummaryQueue} " + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
             VM = DataContext as WinSendSummaryQueueNodeVM;
             Loaded += OnLoaded;

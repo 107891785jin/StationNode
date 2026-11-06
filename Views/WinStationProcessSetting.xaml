@@ -124,8 +124,8 @@
                     <!-- 模板工位 -->
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel>
-                            <TextBlock Text="模板工位" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="新增工位复制流程的模板："
+                            <TextBlock x:Name="TxtTemplateTitle" Text="模板工位" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock x:Name="TxtTemplateDesc" Text="新增工位复制流程的模板："
                                        FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" Margin="0,0,0,8" />
                             <hc:ComboBox x:Name="TemplateComboBox" Height="32"
                                          hc:BorderElement.CornerRadius="4"
@@ -144,12 +144,12 @@
                                     <ColumnDefinition Width="auto" />
                                     <ColumnDefinition Width="auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="工位管理" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock x:Name="TxtMgmtTitle" Grid.Column="0" Text="工位管理" Style="{StaticResource SectionTitleStyle}" />
                                 <Button Grid.Column="2" Width="70" Height="28" Margin="0,0,8,0"
                                         x:Name="AddStationButton" Click="BtnAddStation_Click" Content="新增"
                                         Style="{StaticResource ButtonPrimary}" FontSize="11"
                                         hc:BorderElement.CornerRadius="4" />
-                                <Button Grid.Column="3" Width="70" Height="28"
+                                <Button x:Name="BtnDeleteStations" Grid.Column="3" Width="70" Height="28"
                                         Command="{Binding RemoveStationsCommand}"
                                         CommandParameter="{Binding SelectedItems, ElementName=StationGrid}"
                                         Content="删除" Style="{StaticResource ButtonDanger}"
@@ -190,14 +190,14 @@
                                     <Style TargetType="DataGridRow" BasedOn="{StaticResource GridRowStyle}" />
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="序号" Width="60" IsReadOnly="True">
+                                    <DataGridTemplateColumn x:Name="ColIndex" Header="序号" Width="60" IsReadOnly="True">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding Index}" TextAlignment="Center" VerticalAlignment="Center" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="工位名称" Width="*">
+                                    <DataGridTemplateColumn x:Name="ColName" Header="工位名称" Width="*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <hc:TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
@@ -207,7 +207,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="产品数" Width="100">
+                                    <DataGridTemplateColumn x:Name="ColProduct" Header="产品数" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <hc:NumericUpDown Value="{Binding ProductCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -216,7 +216,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="检测数" Width="100">
+                                    <DataGridTemplateColumn x:Name="ColDetect" Header="检测数" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <hc:NumericUpDown Value="{Binding DetectionCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -227,7 +227,7 @@
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <TextBlock Text="每个工位独立配置产品数（虚拟码个数）与检测数（检测流程个数）；&#10;工位名称作为全局变量和队列组的前缀（如 [工位A]开始信号地址）；&#10;新增工位将按模板工位复制开始/结束/检测流程。"
+                            <TextBlock x:Name="TxtGridDesc" Text="每个工位独立配置产品数（虚拟码个数）与检测数（检测流程个数）；&#10;工位名称作为全局变量和队列组的前缀（如 [工位A]开始信号地址）；&#10;新增工位将按模板工位复制开始/结束/检测流程。"
                                        FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
@@ -242,9 +242,9 @@
                         <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
+                    <Button x:Name="BtnCancel" Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
                             FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
-                    <Button Grid.Column="2" Content="添加" Width="85" Height="32"
+                    <Button x:Name="BtnConfirmAdd" Grid.Column="2" Content="添加" Width="85" Height="32"
                             FontSize="13" hc:BorderElement.CornerRadius="4"
                             Style="{StaticResource ButtonPrimary}" IsDefault="True" Click="BtnUpdate_Click" />
                 </Grid>

@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.SDK;
@@ -43,7 +43,7 @@ namespace Samsun.SGamma.StationNode.Features.Signals.Judge.Presentation
         {
             InitializeComponent();
 
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.SignalJudge} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.SignalJudge} " + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinSignalJudgeNodeVM;

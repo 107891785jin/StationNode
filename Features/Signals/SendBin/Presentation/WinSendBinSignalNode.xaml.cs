@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
@@ -84,7 +84,7 @@ namespace Samsun.SGamma.StationNode.Features.Signals.SendBin.Presentation
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
                 VM.DeviceName = node.Inputs?.DeviceName;
-                VM.WindowTitle = $"{NodeNames.DisplayStationPrefix}{NodeNames.SendBinSignal} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+                VM.WindowTitle = $"{NodeNames.DisplayStationPrefix}{NodeNames.SendBinSignal} " + NodeVersionInfo.NodeVersion;
 
                 // 加载设备列表
                 VM.DeviceList.Clear();

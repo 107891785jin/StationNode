@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
@@ -44,7 +44,7 @@ namespace Samsun.SGamma.StationNode.Features.ResetProcess.Presentation
         {
             InitializeComponent();
 
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.ResetProcess} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.ResetProcess} " + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinResetProcessNodeVM;

@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.StationNode.Helpers;
@@ -42,7 +42,7 @@ namespace Samsun.SGamma.StationNode.Features.TimingLog.Presentation
         {
             InitializeComponent();
 
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.Timing} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.Timing} " + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinTimingNodeVM;

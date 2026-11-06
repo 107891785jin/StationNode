@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.SDK;
@@ -79,7 +79,7 @@ namespace Samsun.SGamma.StationNode.Features.SendBinRequest.Presentation
                 VM.ToolName = node.Name;
                 VM.Label = node.Label;
                 node.Inputs ??= VM;
-                VM.WindowTitle = $"{NodeNames.DisplayStationPrefix}{NodeNames.SendBinRequest} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+                VM.WindowTitle = $"{NodeNames.DisplayStationPrefix}{NodeNames.SendBinRequest} " + NodeVersionInfo.NodeVersion;
 
                 VM.FlagAddress = node.Inputs?.FlagAddress ?? "DM100";
                 VM.FlagIntervalMs = node.Inputs?.FlagIntervalMs ?? 50;

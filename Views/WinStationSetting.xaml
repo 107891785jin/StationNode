@@ -234,7 +234,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="工位参数" VerticalAlignment="Center"
+                <TextBlock x:Name="TitleText" Grid.Column="0" Text="工位参数" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"
@@ -254,20 +254,20 @@
                     </TabControl.ItemsPanel>
 
                     <!-- 日志参数 Tab -->
-                    <TabItem Header="参数" Style="{StaticResource CustomTabItemStyle}">
+                    <TabItem x:Name="TabParam" Header="参数" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
 
                             <!-- 日志开关 -->
                             <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="日志开关" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock x:Name="TxtLogSwitchTitle" Text="日志开关" Style="{StaticResource SectionTitleStyle}" />
                                     <StackPanel Orientation="Horizontal">
-                                        <CheckBox Content="流程日志" IsChecked="{Binding ProcessLogEnabled}" Margin="0,0,32,0" />
-                                        <CheckBox Content="耗时日志" IsChecked="{Binding TimingLogEnabled}" Margin="0,0,32,0" />
-                                        <CheckBox Content="调试日志" IsChecked="{Binding DebugLogEnabled}" />
+                                        <CheckBox x:Name="ChkProcessLog" Content="流程日志" IsChecked="{Binding ProcessLogEnabled}" Margin="0,0,32,0" />
+                                        <CheckBox x:Name="ChkTimingLog" Content="耗时日志" IsChecked="{Binding TimingLogEnabled}" Margin="0,0,32,0" />
+                                        <CheckBox x:Name="ChkDebugLog" Content="调试日志" IsChecked="{Binding DebugLogEnabled}" />
                                     </StackPanel>
 
-                                    <Button Content="日志目录" Width="85" Height="32" HorizontalAlignment="Left" Margin="0,20,32,0"
+                                    <Button x:Name="BtnLogDir" Content="日志目录" Width="85" Height="32" HorizontalAlignment="Left" Margin="0,20,32,0"
                                             FontSize="12" hc:BorderElement.CornerRadius="4"
                                             Click="BtnOpenLogDir_Click" />
                                 </StackPanel>
@@ -276,7 +276,7 @@
                             <!-- 阶段超时设置 -->
                             <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="阶段超时设置（毫秒）" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock x:Name="TxtTimeoutTitle" Text="阶段超时设置（毫秒）" Style="{StaticResource SectionTitleStyle}" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -288,22 +288,22 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,6">
-                                            <TextBlock Text="汇总超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtSummaryTimeout" Text="汇总超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding SummaryTimeout}" Minimum="0" Maximum="3600000"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,6">
-                                            <TextBlock Text="Mes超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtMesTimeout" Text="Mes超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding MesTimeout}" Minimum="0" Maximum="3600000"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="1" Grid.Column="0">
-                                            <TextBlock Text="分档超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtGradeTimeout" Text="分档超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding GradeTimeout}" Minimum="0" Maximum="3600000"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="1" Grid.Column="2">
-                                            <TextBlock Text="输出超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtOutputTimeout" Text="输出超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding OutputTimeout}" Minimum="0" Maximum="3600000"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
@@ -314,8 +314,8 @@
                             <!-- 触发异常监控 -->
                             <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="连续触发异常监控" Style="{StaticResource SectionTitleStyle}" />
-                                    <CheckBox Content="启用" IsChecked="{Binding TriggerMonitorEnabled}" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="TxtMonitorTitle" Text="连续触发异常监控" Style="{StaticResource SectionTitleStyle}" />
+                                    <CheckBox x:Name="ChkMonitorEnable" Content="启用" IsChecked="{Binding TriggerMonitorEnabled}" Margin="0,0,0,8" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -323,12 +323,12 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="监控轮次" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtMonitorRounds" Text="监控轮次" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding TriggerMonitorTotalRounds}" Minimum="1" Maximum="99"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="异常阈值" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtMonitorThreshold" Text="异常阈值" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding TriggerMonitorExceptionThreshold}" Minimum="1" Maximum="99"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
@@ -339,7 +339,7 @@
                             <!-- 工位设备配置 -->
                             <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="工位设备配置" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock x:Name="TxtDeviceCfgTitle" Text="工位设备配置" Style="{StaticResource SectionTitleStyle}" />
                                     <DataGrid x:Name="DeviceConfigGrid"
                                               ItemsSource="{Binding StationDevices}"
                                               SelectedItem="{Binding SelectedDevice}"
@@ -376,7 +376,7 @@
                                             <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridSharedRowStyle}" />
                                         </DataGrid.RowStyle>
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Header="序号" Width="40">
+                                            <DataGridTemplateColumn x:Name="ColDevIndex" Header="序号" Width="40">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:TextBox Text="{Binding Index, Mode=OneWay}"
@@ -393,7 +393,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="工位名称" Width="130">
+                                            <DataGridTemplateColumn x:Name="ColDevName" Header="工位名称" Width="130">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:TextBox Text="{Binding Name, Mode=OneWay}"
@@ -410,7 +410,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="类型" Width="90">
+                                            <DataGridTemplateColumn x:Name="ColDevType" Header="类型" Width="90">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <ComboBox ItemsSource="{StaticResource StationTypes}"
@@ -421,7 +421,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="设备" Width="120">
+                                            <DataGridTemplateColumn x:Name="ColDevDevice" Header="设备" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:ComboBox ItemsSource="{Binding DeviceList}"
@@ -435,7 +435,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="信号监控(ms)" Width="100">
+                                            <DataGridTemplateColumn x:Name="ColDevMonitor" Header="信号监控(ms)" Width="100">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:NumericUpDown Value="{Binding MonitorTimeMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -448,7 +448,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="互斥流程" Width="140">
+                                            <DataGridTemplateColumn x:Name="ColDevMutual" Header="互斥流程" Width="140">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:ComboBox ItemsSource="{Binding DataContext.ExistingStationOptions, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -461,7 +461,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="阶段超时(秒)" Width="120">
+                                            <DataGridTemplateColumn x:Name="ColDevTimeout" Header="阶段超时(秒)" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:NumericUpDown Value="{Binding MqTimeoutSec, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -476,7 +476,7 @@
                                             </DataGridTemplateColumn>
                                         </DataGrid.Columns>
                                     </DataGrid>
-                                    <TextBlock Text="提示：为各工位指定设备后，对应工位中的信号交互节点将直接读取该设备，无需在节点上单独选择；信号监控延时（毫秒）由信号判断节点直接读取，也不在节点上单独配置。"
+                                    <TextBlock x:Name="TxtDeviceTip" Text="提示：为各工位指定设备后，对应工位中的信号交互节点将直接读取该设备，无需在节点上单独选择；信号监控延时（毫秒）由信号判断节点直接读取，也不在节点上单独配置。"
                                                FontSize="11" Foreground="{DynamicResource TextBrushSecondary}"
                                                Margin="0,8,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -488,7 +488,7 @@
                     <!-- 管理 Tab -->
 
                     <!-- 说明 Tab -->
-                    <TabItem Header="说明" Style="{StaticResource CustomTabItemStyle}">
+                    <TabItem x:Name="TabDoc" Header="说明" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
                             <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
                                 <Expander.Header>
@@ -629,9 +629,9 @@
                         <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
+                    <Button x:Name="BtnCancel" Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
                             FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
-                    <Button Grid.Column="2" Content="保存" Width="85" Height="32"
+                    <Button x:Name="BtnSave" Grid.Column="2" Content="保存" Width="85" Height="32"
                             FontSize="13" hc:BorderElement.CornerRadius="4"
                             Style="{StaticResource ButtonPrimary}" IsDefault="True" Click="BtnSave_Click"
                             FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />

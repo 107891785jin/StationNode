@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Features.VirtualCodeSet;
 using Samsun.SGamma.StationNode.Helpers;
@@ -55,7 +55,7 @@ namespace Samsun.SGamma.StationNode.Features.VirtualCodeSet.Presentation
         {
             InitializeComponent();
 
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.VirtualCodeSet} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.VirtualCodeSet} " + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
 
             VM = DataContext as WinVirtualCodeSetNodeVM;

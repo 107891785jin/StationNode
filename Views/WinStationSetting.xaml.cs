@@ -13,6 +13,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Samsun.SGamma.StationNode.Compatibility;
+using Samsun.SGamma.Language;
 
 
 namespace Samsun.SGamma.StationNode.Views
@@ -28,7 +29,8 @@ namespace Samsun.SGamma.StationNode.Views
         {
             InitializeComponent();
 
-            Title = $"工位设置 {NodeVersionInfo.NodeVersion}";
+            RefreshUITexts();
+            LocalizationManager.CultureChanged += OnCultureChanged;
 
             VM = DataContext as WinStationSettingVM;
             Loaded += OnLoaded;
@@ -36,15 +38,87 @@ namespace Samsun.SGamma.StationNode.Views
             Unloaded += OnUnloaded;
         }
 
+        /// <summary>
+        /// 刷新界面文字（构造时与语言切换回调共用）：标题/页签/区块标题/字段标签/表头统一取 NodeNames（每次访问实时翻译）。
+        /// </summary>
+        private void RefreshUITexts()
+        {
+            Title = $"{NodeNames.StationParam} {NodeVersionInfo.NodeVersion}";
+            ApplyLocalizedText();
+        }
+
+        /// <summary>
+        /// 界面静态文字语言适配：页签/区块标题/字段标签/表头统一走 ToLanguage()，随语言字典切换。
+        /// </summary>
+        private void ApplyLocalizedText()
+        {
+            TitleText.Text = NodeNames.StationParam;
+            TabParam.Header = NodeNames.TabParameter;
+            TabDoc.Header = NodeNames.TabDoc;
+
+            TxtLogSwitchTitle.Text = NodeNames.LogSwitchTitle;
+            ChkProcessLog.Content = NodeNames.ProcessLogSwitch;
+            ChkTimingLog.Content = NodeNames.TimingLogSwitch;
+            ChkDebugLog.Content = NodeNames.DebugLogSwitch;
+            BtnLogDir.Content = NodeNames.OpenLogDir;
+
+            TxtTimeoutTitle.Text = NodeNames.TimeoutSectionTitle;
+            TxtSummaryTimeout.Text = NodeNames.SummaryTimeoutText;
+            TxtMesTimeout.Text = NodeNames.MesTimeoutText;
+            TxtGradeTimeout.Text = NodeNames.GradeTimeoutText;
+            TxtOutputTimeout.Text = NodeNames.OutputTimeoutText;
+
+            TxtMonitorTitle.Text = NodeNames.TriggerMonitorTitle;
+            ChkMonitorEnable.Content = NodeNames.Enable;
+            TxtMonitorRounds.Text = NodeNames.MonitorRounds;
+            TxtMonitorThreshold.Text = NodeNames.MonitorThreshold;
+
+            TxtDeviceCfgTitle.Text = NodeNames.DeviceConfigTitle;
+            TxtDeviceTip.Text = NodeNames.DeviceConfigTip;
+            ColDevIndex.Header = NodeNames.IndexColumn;
+            ColDevName.Header = NodeNames.StationNameColumn;
+            ColDevType.Header = NodeNames.TypeColumn;
+            ColDevDevice.Header = NodeNames.DeviceColumn;
+            ColDevMonitor.Header = NodeNames.SignalMonitorColumn;
+            ColDevMutual.Header = NodeNames.MutualFlowColumn;
+            ColDevTimeout.Header = NodeNames.StageTimeoutColumn;
+            BtnCancel.Content = NodeNames.Cancel;
+            BtnSave.Content = NodeNames.Save;
+        }
+
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            LocalizationManager.CultureChanged -= OnCultureChanged;
+
             Owner = null;
             DataContext = null;
             VM = null;
         }
 
+        /// <summary>
+        /// 语言切换回调：就地刷新全部界面文字。宿主逐个调用订阅者且各自捕获异常，本处理器异常不影响其他订阅者。
+        /// </summary>
+        private void OnCultureChanged(object sender, EventArgs e)
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+
+            if (dispatcher.CheckAccess())
+            {
+                RefreshUITexts();
+            }
+            else
+            {
+                dispatcher.Invoke(RefreshUITexts);
+            }
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            // 首次显示时再刷一次界面文字，覆盖"构造→显示"之间发生的语言切换
+            RefreshUITexts();
+
             // 加载日志参数
             VM.LoadLogParamsFromModel(StartUp.ParamModel);
 

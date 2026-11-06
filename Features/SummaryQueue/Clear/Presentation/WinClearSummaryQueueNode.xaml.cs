@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
+using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Models;
 using Samsun.SGamma.SDK;
@@ -32,7 +32,7 @@ namespace Samsun.SGamma.StationNode.Features.SummaryQueue.Clear.Presentation
         public WinClearSummaryQueueNode()
         {
             InitializeComponent();
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.ClearSummaryQueue} ".ToLanguage() + NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.ClearSummaryQueue} " + NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
             VM = DataContext as WinClearSummaryQueueNodeVM;
             Loaded += OnLoaded;

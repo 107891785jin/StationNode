@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.SDK;
@@ -38,7 +38,7 @@ namespace Samsun.SGamma.StationNode.Features.DebugLog.Presentation
         public WinDebugNode()
         {
             InitializeComponent();
-            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.Debug} ".ToLanguage()+ NodeVersionInfo.NodeVersion;
+            Title = $"{NodeNames.DisplayStationPrefix}{NodeNames.Debug} "+ NodeVersionInfo.NodeVersion;
             WindowTitleText.Text = Title;
             VM = DataContext as WinDebugNodeVM;
             Loaded += OnLoaded;

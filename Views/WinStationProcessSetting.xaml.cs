@@ -1,4 +1,4 @@
-﻿using Samsun.SGamma.Common;
+using Samsun.SGamma.Common;
 using Samsun.SGamma.Common.UI.Extensions;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Bootstrap;
@@ -10,6 +10,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Samsun.SGamma.StationNode.Compatibility;
+using Samsun.SGamma.StationNode.Models;
+using Samsun.SGamma.Language;
 
 
 namespace Samsun.SGamma.StationNode.Views
@@ -25,6 +27,10 @@ namespace Samsun.SGamma.StationNode.Views
         public WinStationProcessSetting()
         {
             InitializeComponent();
+
+            RefreshUITexts();
+            LocalizationManager.CultureChanged += OnCultureChanged;
+
             VM = DataContext as WinStationSettingVM;
             Loaded += OnLoaded;
             // 回车默认执行"添加"，退出当前单元格编辑时例外（此时回车先提交单元格）；
@@ -44,15 +50,67 @@ namespace Samsun.SGamma.StationNode.Views
             Unloaded += OnUnloaded;
         }
 
+        /// <summary>
+        /// 界面静态文字语言适配：区块标题/按钮/表头/模板提示统一走 ToLanguage()。
+        /// </summary>
+        private void ApplyLocalizedText()
+        {
+            TxtTemplateTitle.Text = NodeNames.TemplateStation;
+            TxtTemplateDesc.Text = NodeNames.TemplateDesc;
+            TxtMgmtTitle.Text = NodeNames.StationManage;
+            AddStationButton.Content = NodeNames.Add;
+            BtnDeleteStations.Content = NodeNames.Delete;
+            ColIndex.Header = NodeNames.IndexColumn;
+            ColName.Header = NodeNames.StationNameColumn;
+            ColProduct.Header = NodeNames.ProductCountColumn;
+            ColDetect.Header = NodeNames.DetectionCountColumn;
+            TxtGridDesc.Text = NodeNames.StationGridDesc;
+            BtnCancel.Content = NodeNames.Cancel;
+            BtnConfirmAdd.Content = NodeNames.AddConfirm;
+        }
+
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            LocalizationManager.CultureChanged -= OnCultureChanged;
+
             Owner = null;
             DataContext = null;
             VM = null;
         }
 
+        /// <summary>
+        /// 刷新界面文字（构造时与语言切换回调共用）：标题/区块标题/按钮/表头统一取 NodeNames（每次访问实时翻译）。
+        /// </summary>
+        private void RefreshUITexts()
+        {
+            Title = $"{NodeNames.StationSetting} {NodeVersionInfo.NodeVersion}";
+            ApplyLocalizedText();
+        }
+
+        /// <summary>
+        /// 语言切换回调：就地刷新全部界面文字。宿主逐个调用订阅者且各自捕获异常，本处理器异常不影响其他订阅者。
+        /// </summary>
+        private void OnCultureChanged(object sender, EventArgs e)
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+
+            if (dispatcher.CheckAccess())
+            {
+                RefreshUITexts();
+            }
+            else
+            {
+                dispatcher.Invoke(RefreshUITexts);
+            }
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            // 首次显示时再刷一次界面文字，覆盖"构造→显示"之间发生的语言切换
+            RefreshUITexts();
+
             // 已有工位（紧凑文本展示）
             var stations = StationParameterService.GetStationsWithProcesses();
             ExistingStationText.Text = stations.Count == 0
