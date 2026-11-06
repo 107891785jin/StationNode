@@ -1063,6 +1063,23 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         }
 
         /// <summary>
+        /// 清除指定检测上一轮的残留事件（新一轮首个检测阶段开始、缓存本轮StageStart之前调用）。
+        /// 必须早于本轮首个 StageStart 入缓存，否则会把本轮第一个算法阶段的开始事件一并清掉，
+        /// 导致检测日志缺失"算法阶段1"（其StageEnd变成孤儿事件）。
+        /// </summary>
+        internal void ResetDetectionEvents(string station, string detection)
+        {
+            if (!_detectionLogCache.TryGetValue(station, out var byDetection))
+                return;
+
+            if (byDetection.TryGetValue(detection, out var existing) && !existing.IsDefaultOrEmpty)
+            {
+                BackgroundThreadLog.Info($"[DetectionLog] 新一轮开始，清除上一轮检测事件缓存: 工位={station}, 检测={detection}, 旧事件数={existing.Length}");
+                byDetection[detection] = ImmutableArray<DetectionEvent>.Empty;
+            }
+        }
+
+        /// <summary>
         /// 入队触发日志 Start 行（第一阶段开始时调用）
         /// 重新Start时清除上一轮的触发状态、检测事件缓存，避免触发计数/间隔/CT计算错乱
         /// </summary>
@@ -1133,15 +1150,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                 {
                     firstTriggerTime = triggerTimes[0];
 
-                    // 清除上一轮检测事件缓存，避免算法阶段CT累加两轮数据
-                    if (_detectionLogCache.TryGetValue(station, out var byDetection))
-                    {
-                        if (byDetection.TryGetValue(detection, out var existing) && !existing.IsDefaultOrEmpty)
-                        {
-                            BackgroundThreadLog.Info($"[DetectionLog] 首次触发，清除上一轮检测事件缓存: 工位={station}, 检测={detection}, 旧事件数={existing.Length}");
-                            byDetection[detection] = ImmutableArray<DetectionEvent>.Empty;
-                        }
-                    }
+                    // 注意：此处不能再清检测事件缓存——本轮第一个阶段的 StageSta缺rt 已在此之前入缓存，
+                    // 清缓存会导致"算法阶段1"失。上一轮残留事件改由新一轮首个阶段开始时 ResetDetectionEvents 清理。
 
                     // 写入触发日志Start行
                     var startContent = DetectionLogGenerator.GenerateStartLine(station, firstTriggerTime.Value);
