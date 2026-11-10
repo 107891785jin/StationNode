@@ -1,3 +1,4 @@
+using Samsun.SGamma.Common;
 using Samsun.SGamma.StationNode.Bootstrap;
 using Samsun.SGamma.StationNode.Features.ProcessLog.Models;
 using Samsun.SGamma.StationNode.Models;
@@ -483,16 +484,39 @@ namespace Samsun.SGamma.StationNode.Helpers
         public static string GetRecentBinResult(AElementNode elementNode)
         {
             var workflowDesigner = SdkServices.WorkflowDesigner;
-            var taskTree = workflowDesigner.GetTaskTree(elementNode);
+            var taskTree = workflowDesigner?.GetTaskTree(elementNode);
             if (taskTree == null)
                 return null;
+
+            // 1. 优先在当前节点自身子树内查找（分档信号发送节点已作为分档阶段的子节点）
+            var selfTree = ReferenceEquals(taskTree.Data, elementNode)
+                ? taskTree
+                : taskTree.FindPostorder(node => ReferenceEquals(node, elementNode));
+
+            if (selfTree != null)
+            {
+                string inside = FindBinResult(selfTree, null);
+                if (!string.IsNullOrEmpty(inside))
+                    return inside;
+            }
+
+            // 2. 兼容旧布局：当前节点之前最近的发送分档信号节点
+            return FindBinResult(taskTree, elementNode);
+        }
+
+        /// <summary>
+        /// 在指定子树内查找发送分档信号节点的"分档结果"输出；stopAt 不为空时遍历到该节点即停止（取节点之前的部分）。
+        /// </summary>
+        private static string FindBinResult(BoTree<AElementNode> root, AElementNode stopAt)
+        {
             string result = string.Empty;
-            taskTree.Preorder(r =>
+
+            root.Preorder(r =>
             {
                 if (r == null)
                     return true;
 
-                if (r.Equals(elementNode))
+                if (stopAt != null && r.Equals(stopAt))
                     return false;
 
                 if (r.NodeType == "SendBinSignalNode")
@@ -501,8 +525,6 @@ namespace Samsun.SGamma.StationNode.Helpers
                      .Where(d => d.Name == "分档结果")
                      .Select(d => d.GetValue().ValueToString().result)
                      .FirstOrDefault();
-
-                    return true;
                 }
 
                 return true;
@@ -523,14 +545,35 @@ namespace Samsun.SGamma.StationNode.Helpers
             if (taskTree == null)
                 return new List<double>();
 
+            // 1. 优先在当前节点自身子树内查找（分档相关节点可能配置在阶段内部）
+            var selfTree = ReferenceEquals(taskTree.Data, elementNode)
+                ? taskTree
+                : taskTree.FindPostorder(node => ReferenceEquals(node, elementNode));
+
+            if (selfTree != null)
+            {
+                var inside = FindBinValues(selfTree, null);
+                if (inside.Count > 0)
+                    return inside;
+            }
+
+            // 2. 兼容旧布局：当前节点之前最近的复合分档节点
+            return FindBinValues(taskTree, elementNode);
+        }
+
+        /// <summary>
+        /// 在指定子树内查找复合分档节点的分档数值；stopAt 不为空时遍历到该节点即停止（取节点之前的部分）。
+        /// </summary>
+        private static List<double> FindBinValues(BoTree<AElementNode> root, AElementNode stopAt)
+        {
             var binValues = new List<double>();
 
-            taskTree.Preorder(r =>
+            root.Preorder(r =>
             {
                 if (r == null)
                     return true;
 
-                if (r.Equals(elementNode))
+                if (stopAt != null && r.Equals(stopAt))
                     return false;
 
                 if (r.NodeType == "CompositeBinningNode")
@@ -550,8 +593,8 @@ namespace Samsun.SGamma.StationNode.Helpers
                              return (double)value.ToDecimal();
                          })
                     );
-                    return true;
                 }
+
                 return true;
             });
 

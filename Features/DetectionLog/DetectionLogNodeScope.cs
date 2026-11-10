@@ -36,6 +36,12 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
         /// <summary>子节点执行中捕获的首个接收图像/图像采集节点的"采集时间"输出变量（运行时检测）</summary>
         private VariableDefine _runtimeCollectionDefine;
 
+        /// <summary>首个图像节点执行完毕时即时读取到的触发时间（用于触发日志实时打印）</summary>
+        private DateTime? _runtimeTriggerTime;
+
+        /// <summary>首个图像节点执行完毕时即时入队触发日志的返回值：首次触发返回首个触发时间，否则为 null</summary>
+        private DateTime? _runtimeFirstTriggerTime;
+
         /// <summary>子节点执行中捕获的阶段开始时间（首个图像节点执行完毕时记录）</summary>
         private DateTime? _capturedStageStart;
 
@@ -103,6 +109,8 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
                 // 2. 执行子节点（重置本轮运行时检测状态，子节点执行中在首个图像节点执行完毕时捕获采集时间输出）
                 outputMessage.Clear();
                 _runtimeCollectionDefine = null;
+                _runtimeTriggerTime = null;
+                _runtimeFirstTriggerTime = null;
                 _capturedStageStart = null;
                 var childResult = ExecuteChildrenWithLoop();
 
@@ -283,21 +291,26 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
         /// </summary>
         private DateTime? CollectAndLogTrigger(DetectionScopeContext ctx)
         {
-            // 1. 采集触发时间（读取子节点执行中捕获的图像节点“采集时间”输出变量）
-            var triggerTime = CollectNearestImageReceiveTime();
+            // 1. 采集触发时间：优先使用图像节点执行完毕时即时读取的值（已在 OnChildExecuted 中实时入队触发日志），
+            //    钩子未捕获时再补读一次
+            var triggerTime = _runtimeTriggerTime ?? CollectNearestImageReceiveTime();
             if (triggerTime == DateTime.MaxValue)
             {
                 LogHelper.Warning($"检测节点未采集到触发时间: 工位={ctx.StationName}, 检测={ctx.DetectionName}");
                 triggerTime = DateTime.Now;
             }
 
-            // 2. 写入触发日志条目（首次触发时内部自动写Start行 + 清缓存），并返回首次触发时间
-            var firstTriggerTime = LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName,
-                new List<DateTime> { triggerTime });
+            DateTime? firstTriggerTime = _runtimeFirstTriggerTime;
+            if (_runtimeTriggerTime == null)
+            {
+                // 2. 钩子未捕获（图像节点嵌套在子层等）：执行完子节点后补写触发日志条目
+                firstTriggerTime = LogWriteManager.Instance.EnqueueTriggerLogEntries(ctx.StationName, ctx.DetectionName,
+                    new List<DateTime> { triggerTime });
 
-            // 3. 首次触发时写"触发开始"流程日志（供时间日志生成器提取触发开始时间），受流程日志开关控制
-            if (firstTriggerTime != null)
-                EnqueueDetectionProcessLog(ctx, $"\t<{ctx.DetectionName}>触发开始", firstTriggerTime.Value);
+                // 3. 首次触发时写"触发开始"流程日志（供时间日志生成器提取触发开始时间），受流程日志开关控制
+                if (firstTriggerTime != null)
+                    EnqueueDetectionProcessLog(ctx, $"\t<{ctx.DetectionName}>触发开始", firstTriggerTime.Value);
+            }
 
             // 4. 缓存触发事件（供检测日志生成使用）
             var triggerEvent = new DetectionEvent
@@ -341,32 +354,107 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
                 {
                     _runtimeCollectionDefine = output;
                     _capturedStageStart = DateTime.Now;
+
+                    // 图像节点执行完毕的这一刻即触发时刻：立即读取采集时间并实时打印触发日志与"触发开始"，
+                    // 避免检测算法执行较慢时，触发事件要等整条检测流程结束才出现在日志中
+                    var ctx = _cachedContext;
+                    if (ctx != null && !ctx.IsResultStage)
+                    {
+                        var triggerTime = CollectNearestImageReceiveTime();
+                        if (triggerTime != DateTime.MaxValue)
+                        {
+                            _runtimeTriggerTime = triggerTime;
+
+                            DateTime? firstTriggerTime = LogWriteManager.Instance.EnqueueTriggerLogEntries(
+                                ctx.StationName, ctx.DetectionName, new List<DateTime> { triggerTime });
+                            if (firstTriggerTime != null)
+                            {
+                                _runtimeFirstTriggerTime = firstTriggerTime;
+                                EnqueueDetectionProcessLog(ctx, $"\t<{ctx.DetectionName}>触发开始", firstTriggerTime.Value);
+                            }
+                        }
+                    }
                 }
             }
         }
 
         /// <summary>
         /// 读取子节点执行中捕获的采集时间变量，直接获取变量返回其值。
-        /// 若未捕获（子节点中无图像节点），返回 DateTime.MaxValue 由调用侧回退。
+        /// 若子节点钩子未捕获（图像节点未作为直接子节点），兜底遍历本节点子树再取一次。
+        /// 仍未找到则返回 DateTime.MaxValue 由调用侧回退。
         /// </summary>
         private DateTime CollectNearestImageReceiveTime()
         {
-            if (_runtimeCollectionDefine == null)
+            var define = _runtimeCollectionDefine ?? ResolveCollectionDefineFromChildren();
+            if (define == null)
                 return DateTime.MaxValue;
+
+            // 节点输出变量以 Id（NodeOutputId）作为引用键，RefId 常为空，打印时做回退便于排查
+            string refId = !string.IsNullOrWhiteSpace(define.RefId) ? define.RefId : define.Id;
 
             try
             {
-                var datetimeValue = _variableScope.WaitVariable(Cancellation, _runtimeCollectionDefine, 1) as SwDatetimeValue;
+                var datetimeValue = _variableScope.WaitVariable(Cancellation, define, 1) as SwDatetimeValue;
                 if (datetimeValue != null)
+                {
+                    // 打印 refId 与采集时间/读取时刻，便于排查运行期变量标识与采集延迟
+                    LogHelper.Info($"检测节点采集时间: refId={refId}, 采集时间={datetimeValue.Result:yyyy-MM-dd HH:mm:ss.fff}, 读取时刻={DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}");
                     return datetimeValue.Result;
+                }
             }
             catch (Exception ex)
             {
-                LogHelper.Warning($"检测节点读取触发时间异常: {ex.Message}");
+                LogHelper.Warning($"检测节点读取触发时间异常: refId={refId}, {ex.Message}");
             }
 
-            LogHelper.Warning($"检测节点未能从图像节点读取触发时间: 变量refId={_runtimeCollectionDefine.RefId}");
+            LogHelper.Warning($"检测节点未能从图像节点读取触发时间: 变量refId={refId}");
             return DateTime.MaxValue;
+        }
+
+        /// <summary>
+        /// 兜底解析：执行完子节点后遍历检测节点自身子树，取首个启用图像节点（相机/图像接收）的"采集时间"输出。
+        /// 用于图像采集节点未作为检测节点直接子节点、OnChildExecuted 钩子未捕获到的场景。
+        /// </summary>
+        private VariableDefine ResolveCollectionDefineFromChildren()
+        {
+            try
+            {
+                var taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
+                if (taskTree == null)
+                    return null;
+
+                var selfTree = ReferenceEquals(taskTree.Data, ElementNode)
+                    ? taskTree
+                    : taskTree.FindPostorder(node => ReferenceEquals(node, ElementNode));
+                if (selfTree == null)
+                    return null;
+
+                VariableDefine found = null;
+                selfTree.Preorder(r =>
+                {
+                    if (found != null)
+                        return false;
+
+                    if (r == null || !r.IsEnable)
+                        return true;
+
+                    if (r.NodeType == "ReceiveImageElementNode" || r.NodeType == "CameraElementNode")
+                    {
+                        found = r.GetOutputs()?.FirstOrDefault(o => o.Name == "采集时间");
+                        if (found != null)
+                            return false;
+                    }
+
+                    return true;
+                });
+
+                return found;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Warning($"检测节点解析采集时间变量失败: {ex.Message}");
+                return null;
+            }
         }
 
         #endregion

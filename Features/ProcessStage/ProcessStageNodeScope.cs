@@ -188,29 +188,49 @@ namespace Samsun.SGamma.StationNode.Features.ProcessStage
         }
 
         /// <summary>
-        /// 从阶段子节点中获取最近分档结果（取最后一个启用的分档信号节点输出，与流程日志节点取法一致）
+        /// 从阶段子节点树中获取最近分档结果：在本节点子树内深度优先遍历，取最后一个启用分档信号节点的输出。
+        /// 不直接遍历 Statements——分档信号节点可能被嵌套在复合分档节点、分档判断异常等多层容器内部。
         /// </summary>
         private string GetBinResultFromChildren()
         {
-            string result = string.Empty;
-            foreach (var item in Statements)
+            try
             {
-                var node = item?.ElementNode;
-                if (node == null || !node.IsEnable)
-                    continue;
+                var taskTree = _workflowDesigner?.GetTaskTree(ElementNode);
+                if (taskTree == null)
+                    return string.Empty;
 
-                if (node.NodeType == "SendBinSignalNode")
+                var selfTree = ReferenceEquals(taskTree.Data, ElementNode)
+                    ? taskTree
+                    : taskTree.FindPostorder(node => ReferenceEquals(node, ElementNode));
+                if (selfTree == null)
+                    return string.Empty;
+
+                string result = string.Empty;
+                selfTree.Preorder(r =>
                 {
-                    var binValue = node.GetOutputs()
-                        .Where(d => d.Name == "分档结果")
-                        .Select(d => d.GetValue().ValueToString().result)
-                        .FirstOrDefault();
-                    if (!string.IsNullOrWhiteSpace(binValue))
-                        result = binValue;
-                }
-            }
+                    if (r == null || !r.IsEnable)
+                        return true;
 
-            return result;
+                    if (r.NodeType == "SendBinSignalNode")
+                    {
+                        var binValue = r.GetOutputs()
+                            .Where(d => d.Name == "分档结果")
+                            .Select(d => d.GetValue().ValueToString().result)
+                            .FirstOrDefault();
+                        if (!string.IsNullOrWhiteSpace(binValue))
+                            result = binValue; // 后遍历到的覆盖前者，取最后一个
+                    }
+
+                    return true;
+                });
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Warning($"流程阶段（分档）获取分档结果失败: {ex.Message}");
+                return string.Empty;
+            }
         }
 
         /// <summary>
