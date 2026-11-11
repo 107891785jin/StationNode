@@ -518,13 +518,22 @@
                                         </StackPanel>
                                     </Expander>
 
-                                    <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
+                                    <Expander Style="{StaticResource SectionExpander}">
                                         <Expander.Header>
-                                            <TextBlock Text="V3.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
+                                            <TextBlock Text="V3.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
                                             <TextBlock Text="• 增加分档请求节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="• 分离工位参数与工位设置界面" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Expander>
+
+                                    <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
+                                        <Expander.Header>
+                                            <TextBlock Text="V3.2.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
+                                        </Expander.Header>
+                                        <StackPanel Orientation="Vertical" Margin="0">
+                                            <TextBlock Text="• 修复触发时间打印问题" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 
