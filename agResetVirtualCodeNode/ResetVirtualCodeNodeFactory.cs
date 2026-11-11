@@ -1,4 +1,4 @@
-using HandyControl.Tools;
+﻿using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Core;
 using Samsun.SGamma.StationNode.Helpers;
@@ -67,7 +67,7 @@ namespace Samsun.SGamma.StationNode.Factories
 
         public object GetGroupIcon()
         {
-            return null;
+            return ResourceHelper.GetResource<Geometry>("Geometry_ApplicationTool");
         }
 
         public int GetIndex()

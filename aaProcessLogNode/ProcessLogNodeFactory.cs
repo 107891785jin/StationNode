@@ -81,7 +81,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// <returns></returns>
         public object GetGroupIcon()
         {
-            return ResourceHelper.GetResource<DrawingImage>("Image_ApplicationTool");
+            return ResourceHelper.GetResource<Geometry>("Geometry_ApplicationTool");
         }
 
 
