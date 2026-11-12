@@ -1,0 +1,206 @@
+using Samsun.SGamma.FlowTools.Base;
+using System.Collections.ObjectModel;
+
+namespace Samsun.SGamma.StationNode.ViewModels
+{
+    /// <summary>
+    /// 分档校验节点视图模型。
+    /// 参数分组：基本参数(名称)、产品参数(数量)、线程参数(循环间隔/超时时间)、虚拟码参数(首地址/类型/字符长度)、
+    /// 标志位参数(地址/读取数值/写入数值)、排料参数(首地址)。
+    /// </summary>
+    public class WinSendBinCheckNodeVM : DataModelParaBase
+    {
+        // ---------- 基本参数 ----------
+        private string _ToolName = string.Empty;
+        public string ToolName
+        {
+            get => _ToolName;
+            set => Set(ref _ToolName, value);
+        }
+
+        private string _Label = string.Empty;
+        public string Label
+        {
+            get => _Label;
+            set => Set(ref _Label, value);
+        }
+
+        private string _WindowTitle = string.Empty;
+        public string WindowTitle
+        {
+            get => _WindowTitle;
+            set => Set(ref _WindowTitle, value);
+        }
+
+        // ---------- 标志位：判定是否有分档校验请求 ----------
+        private string _FlagAddress = "100";
+        public string FlagAddress
+        {
+            get => _FlagAddress;
+            set => Set(ref _FlagAddress, value);
+        }
+
+        // ---------- 线程参数：标志位轮询 ----------
+        private int _FlagIntervalMs = 100;
+        public int FlagIntervalMs
+        {
+            get => _FlagIntervalMs;
+            set => Set(ref _FlagIntervalMs, value);
+        }
+
+        // ---------- 产品参数：虚拟码从首地址按类型连续读取 n 个 ----------
+        private string _VirtualCodeAddress = "200";
+        public string VirtualCodeAddress
+        {
+            get => _VirtualCodeAddress;
+            set => Set(ref _VirtualCodeAddress, value);
+        }
+
+        private int _VirtualCodeCount = 12;
+        public int VirtualCodeCount
+        {
+            get => _VirtualCodeCount;
+            set => Set(ref _VirtualCodeCount, value);
+        }
+
+        private string _VirtualCodeType = "short";
+        /// <summary>虚拟码读取类型（设备数据类型：ushort/short/uint/int/string）</summary>
+        public string VirtualCodeType
+        {
+            get => _VirtualCodeType;
+            set
+            {
+                Set(ref _VirtualCodeType, value);
+                OnPropertyChanged(nameof(IsStringType));
+            }
+        }
+
+        /// <summary>是否为字符串类型（控制字符串长度输入框显隐）</summary>
+        public bool IsStringType => string.Equals(VirtualCodeType, "string", System.StringComparison.OrdinalIgnoreCase);
+
+        private int _VirtualCodeLength = 4;
+        /// <summary>字符串类型的字符长度</summary>
+        public int VirtualCodeLength
+        {
+            get => _VirtualCodeLength;
+            set => Set(ref _VirtualCodeLength, value);
+        }
+
+        /// <summary>虚拟码读取类型选项列表（值对齐 DeviceReadItem.DataType：有/无符号整型/字符串）</summary>
+        public ObservableCollection<VirtualCodeTypeOption> VirtualCodeTypeOptions { get; } = new ObservableCollection<VirtualCodeTypeOption>
+        {
+            new VirtualCodeTypeOption { DisplayName = "无符号短整型", TypeValue = "ushort" },
+            new VirtualCodeTypeOption { DisplayName = "有符号短整型", TypeValue = "short" },
+            new VirtualCodeTypeOption { DisplayName = "无符号整型", TypeValue = "uint" },
+            new VirtualCodeTypeOption { DisplayName = "有符号整型", TypeValue = "int" },
+            new VirtualCodeTypeOption { DisplayName = "字符串", TypeValue = "string" }
+        };
+
+        private VirtualCodeTypeOption _SelectedVirtualCodeType;
+        /// <summary>当前选中的虚拟码读取类型选项</summary>
+        public VirtualCodeTypeOption SelectedVirtualCodeType
+        {
+            get => _SelectedVirtualCodeType;
+            set
+            {
+                Set(ref _SelectedVirtualCodeType, value);
+                if (value != null)
+                    VirtualCodeType = value.TypeValue;
+            }
+        }
+
+        // ---------- 排料参数：从首地址连续读取 n 个产品的排料结果 ----------
+        private string _DischargeAddress = "300";
+        public string DischargeAddress
+        {
+            get => _DischargeAddress;
+            set => Set(ref _DischargeAddress, value);
+        }
+
+        // ---------- 标志位参数：协议读写数值 ----------
+        private int _FlagReadValue = 1;
+        /// <summary>标志位读取数值，等于该值表示有分档校验请求</summary>
+        public int FlagReadValue
+        {
+            get => _FlagReadValue;
+            set => Set(ref _FlagReadValue, value);
+        }
+
+        private int _FlagOkValue = 2;
+        /// <summary>排料结果与分档结果一致时回写的标志位数值</summary>
+        public int FlagOkValue
+        {
+            get => _FlagOkValue;
+            set => Set(ref _FlagOkValue, value);
+        }
+
+        private int _FlagNgValue = 3;
+        /// <summary>排料结果与分档结果不一致时回写的标志位数值</summary>
+        public int FlagNgValue
+        {
+            get => _FlagNgValue;
+            set => Set(ref _FlagNgValue, value);
+        }
+
+        private int _FlagAbnormalValue = 4;
+        /// <summary>规定时间内访问异常（获取分档超时）时回写的标志位数值</summary>
+        public int FlagAbnormalValue
+        {
+            get => _FlagAbnormalValue;
+            set => Set(ref _FlagAbnormalValue, value);
+        }
+
+        // ---------- 线程参数：读取标志位后等待数据的超时时间 ----------
+        private int _BinResolveTimeoutMs = 5000;
+        /// <summary>读取标志位后等待虚拟码/排料结果/分档结果的超时时间（毫秒），超时按访问异常回写标志位</summary>
+        public int BinResolveTimeoutMs
+        {
+            get => _BinResolveTimeoutMs;
+            set => Set(ref _BinResolveTimeoutMs, value);
+        }
+
+        public WinSendBinCheckNodeVM()
+        {
+        }
+
+        public WinSendBinCheckNodeVM(WinSendBinCheckNodeVM vm)
+        {
+            if (vm == null)
+            {
+                return;
+            }
+            ToolName = vm.ToolName;
+            Label = vm.Label;
+            WindowTitle = vm.WindowTitle;
+            FlagAddress = vm.FlagAddress;
+            FlagIntervalMs = vm.FlagIntervalMs;
+            VirtualCodeAddress = vm.VirtualCodeAddress;
+            VirtualCodeCount = vm.VirtualCodeCount;
+            VirtualCodeType = vm.VirtualCodeType;
+            VirtualCodeLength = vm.VirtualCodeLength;
+            DischargeAddress = vm.DischargeAddress;
+            FlagReadValue = vm.FlagReadValue;
+            FlagOkValue = vm.FlagOkValue;
+            FlagNgValue = vm.FlagNgValue;
+            FlagAbnormalValue = vm.FlagAbnormalValue;
+            BinResolveTimeoutMs = vm.BinResolveTimeoutMs;
+            ImageSourceString = vm.ImageSourceString;
+            Order = vm.Order;
+            IsShows = vm.IsShows;
+        }
+
+        /// <summary>根据当前类型值同步选中的虚拟码类型选项</summary>
+        public void SyncSelectedType()
+        {
+            foreach (var opt in VirtualCodeTypeOptions)
+            {
+                if (string.Equals(opt.TypeValue, VirtualCodeType, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    _SelectedVirtualCodeType = opt;
+                    OnPropertyChanged(nameof(SelectedVirtualCodeType));
+                    return;
+                }
+            }
+        }
+    }
+}

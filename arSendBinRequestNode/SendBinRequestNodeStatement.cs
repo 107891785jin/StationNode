@@ -17,13 +17,18 @@ using System.Text.Json;
 namespace Samsun.SGamma.StationNode.Core
 {
     /// <summary>
-    /// 分档请求节点执行逻辑。
-    /// 1) 轮询标志位地址，值 &gt; 0 表示有分档请求，否则按间隔延时重读（参考信号判断节点）；
-    /// 2) 有请求后按指定类型从虚拟码首地址连续读取 n 个产品的虚拟码；
-    /// 3) 向分档首地址连续写入 n 个产品的分档信号（当前暂全写 1，分档信号读取逻辑后续补充）。
+    /// 分档请求节点执行逻辑（运控写虚拟码并置标志位读取数值 → 软件取分档结果并回写标志位）。
+    /// 1) 轮询标志位地址，值等于"读取数值"表示有分档请求，否则按循环间隔延时重读；
+    /// 2) 有请求后在超时窗口内读取虚拟码并轮询结果缓存获取分档值（虚拟码读取失败也在窗口内重试）；
+    /// 3) 取全后写正常分档并回写"写入数值（正常）"；超时未取全则缺失项按可配置的 NG 分档值写入并回写"写入数值（异常）"；
+    ///    标志位的后续重置（含近5轮3轮为异常值时的停机报警）由运控处理，软件不参与。
     /// </summary>
     internal class SendBinRequestNodeStatement : BaseStatement
     {
+        private const int DEFAULT_FLAG_INTERVAL_MS = 100;
+        private const int DEFAULT_RESOLVE_TIMEOUT_MS = 5000;
+        private const int DEFAULT_NG_BIN_VALUE = 2;
+
         private SendBinRequestNode AlgElementNode { get; set; }
         private IWorkflowDesigner _workflowDesigner;
 
@@ -92,7 +97,7 @@ namespace Samsun.SGamma.StationNode.Core
                     return FailWithOutputs();
                 }
 
-                // 3. 标志位：判定是否有分档请求（值 > 0 有效），否则按间隔延时重读
+                // 3. 标志位：判定是否有分档请求（值等于"读取数值"有效），否则按间隔延时重读
                 if (!WaitForBinRequest(deviceName, out double flagValue))
                 {
                     SetResultNG("等待分档请求被取消".ToLanguage());
@@ -106,32 +111,37 @@ namespace Samsun.SGamma.StationNode.Core
                 if (productCount < 1)
                     productCount = 1;
 
-                // 4. 虚拟码：按指定类型从首地址连续读取 n 个产品的虚拟码
-                var virtualCodes = ReadVirtualCodes(deviceName, inputs, productCount);
-                var vcEnd = DateTime.Now;
+                // 4-5. 在超时窗口内轮询：读取虚拟码 → 以虚拟码为 key 读取分档结果；
+                //      虚拟码读取为空/未读全、分档结果未取全均在本窗口内重试；
+                //      取全后写正常分档并回写"写入数值（正常）"，超时仍失败则缺失项按NG分档值写入并回写"写入数值（异常）"（不判节点失败，交由运控按标志位处置）
+                int resolveTimeoutMs = inputs.BinResolveTimeoutMs > 0 ? inputs.BinResolveTimeoutMs : DEFAULT_RESOLVE_TIMEOUT_MS;
+                double ngBinValue = inputs.BinNgValue >= 0 ? inputs.BinNgValue : DEFAULT_NG_BIN_VALUE;
+                var resolveContext = WaitForCodeAndBin(deviceName, inputs, productCount, resolveTimeoutMs);
+                var virtualCodes = resolveContext.VirtualCodes;
+                var binValues = resolveContext.BinValues;
+                var vcEnd = resolveContext.VirtualCodeEnd;
+                var resolveEnd = resolveContext.ResolveEnd;
                 var virtualCodeText = string.Join("、", virtualCodes);
+                // 虚拟码与分档值按下标一一对应，全部取到才算取全
+                bool binResolved = binValues.Count >= productCount && binValues.Take(productCount).All(v => v.HasValue);
+                int flagResult = binResolved ? inputs.FlagNormalValue : inputs.FlagAbnormalValue;
 
-                // 5. 分档：以读取到的虚拟码作为 key 从结果缓存读取各产品的分档结果，并用"连续数组值"方式写入
-                var binValues = ResolveBinValues(virtualCodes);
-                var resolveEnd = DateTime.Now;
+                // 写入数组按下标与虚拟码顺序一一对应，未取到的产品补 NG 分档值，避免 PLC 残留上一轮分档值
+                var writeBinValues = new double[productCount];
+                for (int i = 0; i < productCount; i++)
+                    writeBinValues[i] = i < binValues.Count && binValues[i].HasValue ? binValues[i].Value : ngBinValue;
+
                 bool writeOk = true;
                 if (!string.IsNullOrWhiteSpace(inputs.BinAddress))
                 {
-                    if (binValues.Count == 0)
-                    {
-                        LogHelper.Warning($"未获取到分档结果: 工位={stationName}, 虚拟码=[{virtualCodeText}]");
-                        SetResultNG("未获取到分档结果".ToLanguage());
-                        return FailWithOutputs(virtualCodeText);
-                    }
-
                     // 向 PLC 寄存器写入连续数组类型值（从分档首地址起连续写入 n 个产品的分档值）
                     var writeItem = new DeviceWriteItem
                     {
                         DeviceDriveName = deviceName,
                         Address = inputs.BinAddress,
-                        DataType = inputs.BinType
+                        DataType = "ushort"
                     };
-                    var writeValues = binValues
+                    var writeValues = writeBinValues
                         .Select(v => (IVariableValue)new SwNumberVariableValue(v))
                         .ToArray();
                     writeOk = DeviceDriverHelper.WriteRegister(writeItem, writeValues);
@@ -143,18 +153,33 @@ namespace Samsun.SGamma.StationNode.Core
                     }
                 }
 
+                // 6. 回写标志位结果：正常值=已写入正常分档，异常值=超时未取到（缺失项已按 NG 分档写入）；后续由运控重置标志位
+                WriteFlag(deviceName, inputs.FlagAddress, flagResult, stationName);
+
+                if (!binResolved)
+                {
+                    if (virtualCodes.Count == 0)
+                    {
+                        LogHelper.Warning($"虚拟码读取失败(超时{resolveTimeoutMs}ms内未读到): 工位={stationName}, 已写NG分档{ngBinValue}, 标志位={flagResult}");
+                    }
+                    else
+                    {
+                        LogHelper.Warning($"分档结果获取异常(超时{resolveTimeoutMs}ms): 工位={stationName}, 虚拟码=[{virtualCodeText}], 已获取={binValues.Count(v => v.HasValue)}/{productCount}, 缺失项已写NG分档{ngBinValue}, 标志位={flagResult}");
+                    }
+                }
+
                 string binResultText = writeOk
-                    ? $"（分档信号：起始地址={inputs.BinAddress}，分档结果={string.Join("、", binValues.Select(v => v.ToString("0")))}）"
+                    ? $"（分档信号：起始地址={inputs.BinAddress}，分档结果={string.Join("、", writeBinValues.Select(v => v.ToString("0")))}，标志位={flagResult}）"
                     : "（分档信号：未写入）";
                 var binEnd = DateTime.Now;
 
-                LogHelper.Debug($"分档请求处理完成: 工位={stationName}, 标志位值={flagValue}, 虚拟码=[{virtualCodeText}], 分档数量={productCount}");
+                LogHelper.Debug($"分档请求处理完成: 工位={stationName}, 标志位值={flagValue}, 虚拟码=[{virtualCodeText}], 虚拟码数量={virtualCodes.Count(c => !string.IsNullOrWhiteSpace(c))}/{productCount}, 分档超时={resolveTimeoutMs}ms, 获取数量={binValues.Count(v => v.HasValue)}/{productCount}, NG分档值={ngBinValue}, 标志位={flagResult}");
 
-                // 6. 写入分档请求运行日志（时间列表首元素为收到标志位时刻，其余为各阶段结束时刻，耗时由相邻时间刻在函数内计算）
+                // 7. 写入分档请求运行日志（时间列表首元素为收到标志位时刻，其余为各阶段结束时刻，耗时由相邻时间刻在函数内计算）
                 var logTimes = new List<DateTime> { flagReceiveTime, vcEnd, resolveEnd, binEnd };
-                SubmitRunLog(stationName, virtualCodeText, binValues, logTimes);
+                SubmitRunLog(stationName, virtualCodeText, writeBinValues, logTimes);
 
-                // 7. 输出：执行状态由 SetResultOK/NG 写入索引0；虚拟码=索引1、分档结果=索引2
+                // 8. 输出：执行状态由 SetResultOK/NG 写入索引0；虚拟码=索引1、分档结果=索引2
                 Assign(1, new SwTextVariableValue(virtualCodeText));
                 Assign(2, new SwTextVariableValue(binResultText));
                 SetResultOK();
@@ -169,44 +194,106 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 轮询标志位地址：值 &gt; 0 表示有分档请求；失败或值 ≤ 0 时按间隔延时后重读，直到有请求或取消。
+        /// 轮询标志位地址：值等于"读取数值"表示有分档请求；读取失败或值不匹配时按循环间隔延时后重读，直到有请求或取消。
+        /// 此处只读取不清除，分档处理完成后回写正常/异常数值，标志位重置由运控处理。
         /// </summary>
         private bool WaitForBinRequest(string deviceName, out double flagValue)
         {
             flagValue = 0;
-            string address = AlgElementNode.Inputs?.FlagAddress;
+            var inputs = AlgElementNode.Inputs;
+            string address = inputs?.FlagAddress;
             if (string.IsNullOrWhiteSpace(address))
                 return false;
 
-            int waitMs = (AlgElementNode.Inputs?.FlagIntervalMs ?? 0) > 0 ? AlgElementNode.Inputs.FlagIntervalMs : 50;
+            int readValue = inputs?.FlagReadValue ?? 1;
+            int waitMs = (inputs?.FlagIntervalMs ?? 0) > 0 ? inputs.FlagIntervalMs : DEFAULT_FLAG_INTERVAL_MS;
 
             while (!Cancellation.IsCancellationRequested)
             {
-                if (DeviceDriverHelper.TryReadRegister(deviceName, address, "ushort", out double value))
+                if (DeviceDriverHelper.TryReadRegister(deviceName, address, "ushort", out double value) && value == readValue)
                 {
-                    if (value > 0)
-                    {
-                        flagValue = value;
-                        LogHelper.Debug($"分档请求有效: 设备={deviceName}, 地址={address}, 值={value}");
-
-                        // 读取到标志地址信息后，发送 0 清除该地址
-                        try
-                        {
-                            DeviceDriverHelper.WriteRegister(deviceName, address, 0, "ushort");
-                        }
-                        catch (Exception ex)
-                        {
-                            LogHelper.Warning($"清除分档请求标志位失败: 设备={deviceName}, 地址={address}, {ex.Message}");
-                        }
-                        return true;
-                    }
+                    flagValue = value;
+                    LogHelper.Debug($"分档请求有效: 设备={deviceName}, 地址={address}, 值={value}");
+                    return true;
                 }
 
-                // 未读到有效值，等待间隔后重读
+                // 未读到有效请求，等待间隔后重读
                 Cancellation.Token.WaitHandle.WaitOne(waitMs);
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// 在超时窗口内轮询虚拟码与分档结果：虚拟码按位置定长返回（缺失位为空串），分档结果按同一下标一一对应；
+        /// 取全后立即返回，超时或取消时返回已获取的部分结果。虚拟码读取失败不单独判失败，统一由超时兜底。
+        /// </summary>
+        private (List<string> VirtualCodes, List<double?> BinValues, DateTime VirtualCodeEnd, DateTime ResolveEnd)
+            WaitForCodeAndBin(string deviceName, WinSendBinRequestNodeVM inputs, int productCount, int timeoutMs)
+        {
+            var virtualCodes = new List<string>();
+            var binValues = new List<double?>();
+            var virtualCodeEnd = DateTime.Now;
+            int validCodeCount = 0;
+
+            int pollMs = inputs.FlagIntervalMs > 0 ? inputs.FlagIntervalMs : DEFAULT_FLAG_INTERVAL_MS;
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+            // 轮询期间复用同一个 HttpClient，避免高频创建导致端口耗尽
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(1) };
+
+            while (true)
+            {
+                // 虚拟码定长返回（缺失位为空串占位），读取失败时整组为空串，保证下标与产品一一对应
+                var currentCodes = ReadVirtualCodes(deviceName, inputs, productCount);
+                int currentValidCount = currentCodes.Count(c => !string.IsNullOrWhiteSpace(c));
+                if (currentValidCount > validCodeCount)
+                {
+                    virtualCodes = currentCodes;
+                    validCodeCount = currentValidCount;
+                    virtualCodeEnd = DateTime.Now;
+                }
+
+                if (validCodeCount > 0)
+                {
+                    var currentBins = ResolveBinValues(client, virtualCodes);
+                    if (currentBins.Count(v => v.HasValue) > binValues.Count(v => v.HasValue))
+                        binValues = currentBins;
+                }
+
+                if (validCodeCount >= productCount && binValues.Count(v => v.HasValue) >= productCount)
+                    break;
+
+                int remainMs = timeoutMs - (int)stopwatch.ElapsedMilliseconds;
+                if (remainMs <= 0 || Cancellation.IsCancellationRequested)
+                    break;
+
+                Cancellation.Token.WaitHandle.WaitOne(Math.Min(pollMs, remainMs));
+            }
+
+            // 虚拟码始终未读到：读取阶段结束时间取轮询结束时刻；分档阶段结束时间统一取轮询结束时刻
+            var finishTime = DateTime.Now;
+            if (virtualCodes.Count == 0)
+                virtualCodeEnd = finishTime;
+
+            return (virtualCodes, binValues, virtualCodeEnd, finishTime);
+        }
+
+        /// <summary>
+        /// 回写标志位结果：2=已写入正常分档，3=超时未取到（缺失项已按 NG 分档写入）。重置动作由运控执行；写入失败仅告警，不阻断流程。
+        /// </summary>
+        private void WriteFlag(string deviceName, string address, int flag, string stationName)
+        {
+            if (string.IsNullOrWhiteSpace(address))
+                return;
+
+            if (DeviceDriverHelper.WriteRegister(deviceName, address, flag, "ushort"))
+            {
+                LogHelper.Debug($"标志位回写为{flag}: 工位={stationName}, 设备={deviceName}, 地址={address}");
+                return;
+            }
+
+            LogHelper.Warning($"回写标志位失败: 工位={stationName}, 设备={deviceName}, 地址={address}, 目标值={flag}");
         }
 
         /// <summary>
@@ -229,15 +316,18 @@ namespace Samsun.SGamma.StationNode.Core
                 DataType = inputs.VirtualCodeType,
                 DataLen = count
             });
-            var texts = new List<string>(values.Length);
-            foreach (var v in values)
-            {
-                if (v == null)
-                    continue;
 
-                string text = v is SwNumberVariableValue num ? TrimNumberText(num.Result) : (v.ToString() ?? string.Empty);
-                if (!string.IsNullOrEmpty(text))
-                    texts.Add(text);
+            // 定长返回，读取失败/空值位保留空串占位，保证下标与产品一一对应
+            var texts = new List<string>(count);
+            for (int i = 0; i < count; i++)
+            {
+                string text = string.Empty;
+                if (i < values.Length && values[i] != null)
+                {
+                    var v = values[i];
+                    text = v is SwNumberVariableValue num ? TrimNumberText(num.Result) : (v.ToString() ?? string.Empty);
+                }
+                texts.Add(text);
             }
 
             return texts;
@@ -264,8 +354,8 @@ namespace Samsun.SGamma.StationNode.Core
                 });
 
                 string text = values.Length > 0 ? values[0]?.ToString() ?? string.Empty : string.Empty;
-                if (!string.IsNullOrEmpty(text))
-                    texts.Add(text);
+                // 定长返回，读取失败位保留空串占位，保证下标与产品一一对应
+                texts.Add(text);
             }
             return texts;
         }
@@ -308,26 +398,29 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 逐条以单个虚拟码作为 key，POST 本地结果输出缓存服务获取缓存项，
-        /// 取出各条的 data.gradedResult 文本并解析为各产品的分档值数值列表。
+        /// 按下标逐个虚拟码查询分档结果，返回与虚拟码一一对应的分档值列表：
+        /// 每个虚拟码只取分档结果文本中的首个数值（文本含多个数值时告警并忽略多余值），查不到的位置为 null。
         /// isDebug 取父类属性（透传到服务 isDebug 参数）。
         /// </summary>
-        private List<double> ResolveBinValues(IList<string> virtualCodes)
+        private List<double?> ResolveBinValues(HttpClient client, IList<string> virtualCodes)
         {
-            var result = new List<double>();
+            var result = new List<double?>(virtualCodes?.Count ?? 0);
             if (virtualCodes == null || virtualCodes.Count == 0)
                 return result;
-
-            using var client = new HttpClient();
-            client.Timeout = TimeSpan.FromSeconds(1);
 
             foreach (var code in virtualCodes)
             {
                 if (string.IsNullOrWhiteSpace(code))
+                {
+                    result.Add(null);
                     continue;
+                }
 
-                var gradedText = QueryGradedResult(client, code);
-                result.AddRange(ParseGradeText(gradedText));
+                var values = ParseGradeText(QueryGradedResult(client, code));
+                if (values.Count > 1)
+                    LogHelper.Warning($"虚拟码[{code}]的分档结果包含多个数值[{string.Join("、", values)}]，按首个数值与虚拟码对齐");
+
+                result.Add(values.Count > 0 ? values[0] : (double?)null);
             }
             return result;
         }
@@ -406,7 +499,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// 函数内用相邻时间刻计算耗时并拼接阶段行。
         /// 内容：-----Start / 各阶段耗时行 / 虚拟码 / 分档值 / -----End；行首带时间戳、行间空行分隔。
         /// </summary>
-        private void SubmitRunLog(string stationName, string virtualCodeText, List<double> binValues, IList<DateTime> times)
+        private void SubmitRunLog(string stationName, string virtualCodeText, IList<double> binValues, IList<DateTime> times)
         {
             // 阶段显示名，顺序与 times[1..] 一一对应
             string[] phaseNames = { "读取虚拟码", "获取分档结果", "写入分档值" };

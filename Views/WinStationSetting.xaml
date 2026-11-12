@@ -528,12 +528,22 @@
                                         </StackPanel>
                                     </Expander>
 
-                                    <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
+                                    <Expander Style="{StaticResource SectionExpander}">
                                         <Expander.Header>
-                                            <TextBlock Text="V3.2.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
+                                            <TextBlock Text="V3.2.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
                                             <TextBlock Text="• 修复触发时间打印问题" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Expander>
+
+                                    <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
+                                        <Expander.Header>
+                                            <TextBlock Text="V3.2.3" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
+                                        </Expander.Header>
+                                        <StackPanel Orientation="Vertical" Margin="0">
+                                            <TextBlock Text="• 优化分档请求节点逻辑" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 增加分档判断节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />                                            
                                         </StackPanel>
                                     </Expander>
 

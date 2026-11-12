@@ -14,7 +14,8 @@ namespace Samsun.SGamma.StationNode.ViewModels
 
     /// <summary>
     /// 分档请求节点视图模型。
-    /// 参数分组：基本参数(名称)、标志位(地址/间隔)、虚拟码(地址/数量/类型/字符串长度)、分档(首地址/写入类型)。
+    /// 参数分组：基本参数(名称)、产品参数(数量)、线程参数(循环间隔/超时时间)、虚拟码参数(首地址/类型/字符长度)、
+    /// 标志位参数(地址/读取数值/写入数值)、分档参数(首地址/写入数值)。
     /// </summary>
     public class WinSendBinRequestNodeVM : DataModelParaBase
     {
@@ -48,14 +49,15 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _FlagAddress, value);
         }
 
-        private int _FlagIntervalMs = 50;
+        // ---------- 线程参数：标志位轮询 ----------
+        private int _FlagIntervalMs = 100;
         public int FlagIntervalMs
         {
             get => _FlagIntervalMs;
             set => Set(ref _FlagIntervalMs, value);
         }
 
-        // ---------- 虚拟码：从首地址按类型连续读取 n 个产品的虚拟码 ----------
+        // ---------- 产品参数：虚拟码从首地址按类型连续读取 n 个 ----------
         private string _VirtualCodeAddress = "200";
         public string VirtualCodeAddress
         {
@@ -63,14 +65,14 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _VirtualCodeAddress, value);
         }
 
-        private int _VirtualCodeCount = 1;
+        private int _VirtualCodeCount = 12;
         public int VirtualCodeCount
         {
             get => _VirtualCodeCount;
             set => Set(ref _VirtualCodeCount, value);
         }
 
-        private string _VirtualCodeType = "ushort";
+        private string _VirtualCodeType = "short";
         /// <summary>虚拟码读取类型（设备数据类型：ushort/short/uint/int/string）</summary>
         public string VirtualCodeType
         {
@@ -116,7 +118,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
             }
         }
 
-        // ---------- 分档：从首地址连续写入 n 个产品的分档信号（当前暂全写 1） ----------
+        // ---------- 分档参数：从首地址连续写入 n 个产品的分档信号 ----------
         private string _BinAddress = "300";
         public string BinAddress
         {
@@ -124,36 +126,45 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _BinAddress, value);
         }
 
-        private string _BinType = "ushort";
-        /// <summary>分档写入类型（设备数据类型）</summary>
-        public string BinType
+        private int _BinResolveTimeoutMs = 5000;
+        /// <summary>读取标志位后等待分档结果的超时时间（毫秒），超时未取到则按 NG 分档写入并写标志位3</summary>
+        public int BinResolveTimeoutMs
         {
-            get => _BinType;
-            set => Set(ref _BinType, value);
+            get => _BinResolveTimeoutMs;
+            set => Set(ref _BinResolveTimeoutMs, value);
         }
 
-        /// <summary>分档写入类型选项列表（值对齐 DeviceWriteItem.DataType）</summary>
-        public ObservableCollection<VirtualCodeTypeOption> BinTypeOptions { get; } = new ObservableCollection<VirtualCodeTypeOption>
+        private int _BinNgValue = 2;
+        /// <summary>超时未取到分档结果时写入的 NG 分档值（默认2）</summary>
+        public int BinNgValue
         {
-            new VirtualCodeTypeOption { DisplayName = "无符号短整型", TypeValue = "ushort" },
-            new VirtualCodeTypeOption { DisplayName = "有符号短整型", TypeValue = "short" },
-            new VirtualCodeTypeOption { DisplayName = "无符号整型", TypeValue = "uint" },
-            new VirtualCodeTypeOption { DisplayName = "有符号整型", TypeValue = "int" },
-            new VirtualCodeTypeOption { DisplayName = "单精度浮点型", TypeValue = "float" },
-            new VirtualCodeTypeOption { DisplayName = "双精度浮点型", TypeValue = "double" }
-        };
+            get => _BinNgValue;
+            set => Set(ref _BinNgValue, value);
+        }
 
-        private VirtualCodeTypeOption _SelectedBinType;
-        /// <summary>当前选中的分档写入类型选项</summary>
-        public VirtualCodeTypeOption SelectedBinType
+        // ---------- 标志位参数：协议读写数值 ----------
+        private int _FlagReadValue = 1;
+        /// <summary>标志位读取数值，等于该值表示有分档请求</summary>
+        public int FlagReadValue
         {
-            get => _SelectedBinType;
-            set
-            {
-                Set(ref _SelectedBinType, value);
-                if (value != null)
-                    BinType = value.TypeValue;
-            }
+            get => _FlagReadValue;
+            set => Set(ref _FlagReadValue, value);
+        }
+
+        private int _FlagNormalValue = 2;
+        /// <summary>分档获取正常时回写的标志位数值</summary>
+        public int FlagNormalValue
+        {
+            get => _FlagNormalValue;
+            set => Set(ref _FlagNormalValue, value);
+        }
+
+        private int _FlagAbnormalValue = 3;
+        /// <summary>分档获取超时/异常时回写的标志位数值</summary>
+        public int FlagAbnormalValue
+        {
+            get => _FlagAbnormalValue;
+            set => Set(ref _FlagAbnormalValue, value);
         }
 
         public WinSendBinRequestNodeVM()
@@ -176,7 +187,11 @@ namespace Samsun.SGamma.StationNode.ViewModels
             VirtualCodeType = vm.VirtualCodeType;
             VirtualCodeLength = vm.VirtualCodeLength;
             BinAddress = vm.BinAddress;
-            BinType = vm.BinType;
+            BinResolveTimeoutMs = vm.BinResolveTimeoutMs;
+            BinNgValue = vm.BinNgValue;
+            FlagReadValue = vm.FlagReadValue;
+            FlagNormalValue = vm.FlagNormalValue;
+            FlagAbnormalValue = vm.FlagAbnormalValue;
             ImageSourceString = vm.ImageSourceString;
             Order = vm.Order;
             IsShows = vm.IsShows;
@@ -191,20 +206,6 @@ namespace Samsun.SGamma.StationNode.ViewModels
                 {
                     _SelectedVirtualCodeType = opt;
                     OnPropertyChanged(nameof(SelectedVirtualCodeType));
-                    return;
-                }
-            }
-        }
-
-        /// <summary>根据当前分档写入类型值同步选中的下拉选项</summary>
-        public void SyncSelectedBinType()
-        {
-            foreach (var opt in BinTypeOptions)
-            {
-                if (string.Equals(opt.TypeValue, BinType, System.StringComparison.OrdinalIgnoreCase))
-                {
-                    _SelectedBinType = opt;
-                    OnPropertyChanged(nameof(SelectedBinType));
                     return;
                 }
             }

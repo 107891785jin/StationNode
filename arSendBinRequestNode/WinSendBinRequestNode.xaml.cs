@@ -81,16 +81,19 @@ namespace Samsun.SGamma.StationNode.Views
                 node.Inputs ??= VM;
                 VM.WindowTitle = $"{NodeNames.DisplayStationPrefix}{NodeNames.SendBinRequest} ".ToLanguage() + NodeVersionInfo.NodeVersion;
 
-                VM.FlagAddress = node.Inputs?.FlagAddress ?? "DM100";
-                VM.FlagIntervalMs = node.Inputs?.FlagIntervalMs ?? 50;
-                VM.VirtualCodeAddress = node.Inputs?.VirtualCodeAddress ?? "DM200";
-                VM.VirtualCodeCount = node.Inputs?.VirtualCodeCount ?? 1;
-                VM.VirtualCodeType = node.Inputs?.VirtualCodeType ?? "ushort";
+                VM.FlagAddress = node.Inputs?.FlagAddress ?? "100";
+                VM.FlagIntervalMs = node.Inputs?.FlagIntervalMs ?? 100;
+                VM.VirtualCodeAddress = node.Inputs?.VirtualCodeAddress ?? "200";
+                VM.VirtualCodeCount = node.Inputs?.VirtualCodeCount ?? 12;
+                VM.VirtualCodeType = node.Inputs?.VirtualCodeType ?? "short";
                 VM.VirtualCodeLength = node.Inputs?.VirtualCodeLength ?? 4;
                 VM.SyncSelectedType();
-                VM.BinAddress = node.Inputs?.BinAddress ?? "DM300";
-                VM.BinType = node.Inputs?.BinType ?? "ushort";
-                VM.SyncSelectedBinType();
+                VM.BinAddress = node.Inputs?.BinAddress ?? "300";
+                VM.BinResolveTimeoutMs = node.Inputs?.BinResolveTimeoutMs ?? 5000;
+                VM.BinNgValue = node.Inputs?.BinNgValue ?? 2;
+                VM.FlagReadValue = node.Inputs?.FlagReadValue ?? 1;
+                VM.FlagNormalValue = node.Inputs?.FlagNormalValue ?? 2;
+                VM.FlagAbnormalValue = node.Inputs?.FlagAbnormalValue ?? 3;
             }
         }
 

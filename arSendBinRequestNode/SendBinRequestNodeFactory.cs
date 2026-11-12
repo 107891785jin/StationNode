@@ -1,4 +1,4 @@
-﻿using HandyControl.Tools;
+using HandyControl.Tools;
 using Samsun.SGamma.Common.UI.Helpers;
 using Samsun.SGamma.StationNode.Helpers;
 using Samsun.SGamma.StationNode.Models;
@@ -52,8 +52,7 @@ namespace Samsun.SGamma.StationNode.Core
         public object GetIcon()
         {
             IconResourceHelper.EnsureLoaded();
-            // 暂复用分档发送节点图标；如有独立图标资源可替换为 "Image_SendBinRequest"
-            return ResourceHelper.GetResource<DrawingImage>("Image_SendBinSignal");
+            return ResourceHelper.GetResource<DrawingImage>("Image_SendBinRequest");
         }
 
         public string GetGroupName()
