@@ -150,13 +150,20 @@ namespace Samsun.SGamma.StationNode.Core
                 string dischargeText = FormatValues(checkData.DischargeValues);
                 string binText = FormatValues(checkData.BinValues);
 
+                // 访问异常时定位失败明细：第几个虚拟码读取失败 / 哪个虚拟码的分档结果未取到
+                string failureDetail = checkData.AccessOk
+                    ? string.Empty
+                    : BuildFailureDetail(checkData.VirtualCodes, checkData.BinValues, productCount);
+                string failureSuffix = string.IsNullOrWhiteSpace(failureDetail) ? string.Empty : $", 失败项={failureDetail}";
+                string messageSuffix = string.IsNullOrWhiteSpace(failureDetail) ? string.Empty : $"失败项：{failureDetail}";
+
                 // 7. 校验：访问异常回写异常值；访问正常则按下标逐产品比对排料结果与分档结果
                 string message;
                 bool checkPassed = false;
                 int flagResult;
                 if (!checkData.AccessOk)
                 {
-                    message = "错误：规定时间内访问异常！".ToLanguage();
+                    message = "错误：规定时间内访问异常！".ToLanguage() + messageSuffix;
                     flagResult = inputs.FlagAbnormalValue;
                 }
                 else
@@ -175,7 +182,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 if (!checkData.AccessOk)
                 {
-                    LogHelper.Warning($"分档校验访问异常: 工位={stationName}, 虚拟码=[{virtualCodeText}], 排料结果=[{dischargeText}], 分档结果=[{binText}], 标志位={flagResult}");
+                    LogHelper.Warning($"分档校验访问异常: 工位={stationName}{failureSuffix}, 虚拟码=[{virtualCodeText}], 排料结果=[{dischargeText}], 分档结果=[{binText}], 标志位={flagResult}");
                 }
                 else if (!checkPassed)
                 {
@@ -605,10 +612,43 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
+        /// 生成失败明细：按产品下标定位"虚拟码读取失败"的位置，以及"分档结果获取失败"的具体虚拟码。
+        /// virtualCodes 与 binValues 按下标一一对应：虚拟码为空视为该位置虚拟码读取失败；
+        /// 虚拟码存在但分档值为空视为该虚拟码的分档结果获取失败；无上述失败时返回空串。
+        /// </summary>
+        private static string BuildFailureDetail(IList<string> virtualCodes, IList<double?> binValues, int productCount)
+        {
+            var readFailPositions = new List<int>();
+            var binFailCodes = new List<string>();
+
+            for (int i = 0; i < productCount; i++)
+            {
+                string code = virtualCodes != null && i < virtualCodes.Count ? virtualCodes[i] : string.Empty;
+                if (string.IsNullOrWhiteSpace(code))
+                {
+                    readFailPositions.Add(i + 1);
+                    continue;
+                }
+
+                bool hasBin = binValues != null && i < binValues.Count && binValues[i].HasValue;
+                if (!hasBin)
+                    binFailCodes.Add(code);
+            }
+
+            var parts = new List<string>();
+            if (readFailPositions.Count > 0)
+                parts.Add($"第{string.Join("、", readFailPositions)}个虚拟码读取失败");
+            if (binFailCodes.Count > 0)
+                parts.Add($"虚拟码[{string.Join("、", binFailCodes)}]分档结果获取失败");
+
+            return string.Join("；", parts);
+        }
+
+        /// <summary>
         /// 写入分档校验运行日志（文件名：{分档校验} 运行日志 {HH}时.txt）。
         /// 传入一个时间列表：第 0 项为收到标志位（-----Start 时间戳），后续各项为各阶段结束时刻；
         /// 函数内用相邻时间刻计算耗时并拼接阶段行。
-        /// 内容：-----Start / 各阶段耗时行 / 虚拟码 / 排料结果 / 分档结果 / 校验结果 / -----End；行首带时间戳、行间空行分隔。
+        /// 内容：-----Start / 各阶段耗时行 / 虚拟码 / 排料结果 / 分档结果 / 校验结果（含失败项描述） / -----End；行首带时间戳、行间空行分隔。
         /// </summary>
         private void SubmitRunLog(string stationName, string virtualCodeText, string dischargeText, string binText, string checkMessage, IList<DateTime> times)
         {

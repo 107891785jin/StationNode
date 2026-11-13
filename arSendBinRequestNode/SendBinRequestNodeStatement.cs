@@ -156,20 +156,19 @@ namespace Samsun.SGamma.StationNode.Core
                 // 6. 回写标志位结果：正常值=已写入正常分档，异常值=超时未取到（缺失项已按 NG 分档写入）；后续由运控重置标志位
                 WriteFlag(deviceName, inputs.FlagAddress, flagResult, stationName);
 
+                // 失败明细：虚拟码与分档值按下标一一对应，定位到"第几个虚拟码读取失败"/"哪个虚拟码的分档结果未取到"
+                string failureDetail = binResolved
+                    ? string.Empty
+                    : BuildFailureDetail(virtualCodes, binValues, productCount);
+
                 if (!binResolved)
                 {
-                    if (virtualCodes.Count == 0)
-                    {
-                        LogHelper.Warning($"虚拟码读取失败(超时{resolveTimeoutMs}ms内未读到): 工位={stationName}, 已写NG分档{ngBinValue}, 标志位={flagResult}");
-                    }
-                    else
-                    {
-                        LogHelper.Warning($"分档结果获取异常(超时{resolveTimeoutMs}ms): 工位={stationName}, 虚拟码=[{virtualCodeText}], 已获取={binValues.Count(v => v.HasValue)}/{productCount}, 缺失项已写NG分档{ngBinValue}, 标志位={flagResult}");
-                    }
+                    LogHelper.Warning($"虚拟码或分档结果获取失败(超时{resolveTimeoutMs}ms内未取全): 工位={stationName}, {failureDetail}, 已写NG分档{ngBinValue}, 标志位={flagResult}");
                 }
 
+                string failureText = string.IsNullOrWhiteSpace(failureDetail) ? string.Empty : $"，失败项：{failureDetail}";
                 string binResultText = writeOk
-                    ? $"（分档信号：起始地址={inputs.BinAddress}，分档结果={string.Join("、", writeBinValues.Select(v => v.ToString("0")))}，标志位={flagResult}）"
+                    ? $"（分档信号：起始地址={inputs.BinAddress}，分档结果={string.Join("、", writeBinValues.Select(v => v.ToString("0")))}，标志位={flagResult}{failureText}）"
                     : "（分档信号：未写入）";
                 var binEnd = DateTime.Now;
 
@@ -177,7 +176,7 @@ namespace Samsun.SGamma.StationNode.Core
 
                 // 7. 写入分档请求运行日志（时间列表首元素为收到标志位时刻，其余为各阶段结束时刻，耗时由相邻时间刻在函数内计算）
                 var logTimes = new List<DateTime> { flagReceiveTime, vcEnd, resolveEnd, binEnd };
-                SubmitRunLog(stationName, virtualCodeText, writeBinValues, logTimes);
+                SubmitRunLog(stationName, virtualCodeText, writeBinValues, logTimes, failureDetail);
 
                 // 8. 输出：执行状态由 SetResultOK/NG 写入索引0；虚拟码=索引1、分档结果=索引2
                 Assign(1, new SwTextVariableValue(virtualCodeText));
@@ -494,12 +493,45 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
+        /// 生成失败明细：按产品下标定位"虚拟码读取失败"的位置，以及"分档结果获取失败"的具体虚拟码。
+        /// virtualCodes 与 binValues 按下标一一对应：虚拟码为空视为该位置虚拟码读取失败；
+        /// 虚拟码存在但分档值为空视为该虚拟码的分档结果获取失败。
+        /// </summary>
+        private static string BuildFailureDetail(IList<string> virtualCodes, IList<double?> binValues, int productCount)
+        {
+            var readFailPositions = new List<int>();
+            var binFailCodes = new List<string>();
+
+            for (int i = 0; i < productCount; i++)
+            {
+                string code = virtualCodes != null && i < virtualCodes.Count ? virtualCodes[i] : string.Empty;
+                if (string.IsNullOrWhiteSpace(code))
+                {
+                    readFailPositions.Add(i + 1);
+                    continue;
+                }
+
+                bool hasBin = binValues != null && i < binValues.Count && binValues[i].HasValue;
+                if (!hasBin)
+                    binFailCodes.Add(code);
+            }
+
+            var parts = new List<string>();
+            if (readFailPositions.Count > 0)
+                parts.Add($"第{string.Join("、", readFailPositions)}个虚拟码读取失败");
+            if (binFailCodes.Count > 0)
+                parts.Add($"虚拟码[{string.Join("、", binFailCodes)}]分档结果获取失败");
+
+            return parts.Count == 0 ? "未知失败项" : string.Join("；", parts);
+        }
+
+        /// <summary>
         /// 写入分档请求运行日志（文件名：{分档请求} 运行日志 {HH}时.txt）。
         /// 传入一个时间列表：第 0 项为收到标志位（-----Start 时间戳），后续各项为各阶段结束时刻；
         /// 函数内用相邻时间刻计算耗时并拼接阶段行。
-        /// 内容：-----Start / 各阶段耗时行 / 虚拟码 / 分档值 / -----End；行首带时间戳、行间空行分隔。
+        /// 内容：-----Start / 各阶段耗时行 / 虚拟码 / 分档值 / 失败项（有失败时） / -----End；行首带时间戳、行间空行分隔。
         /// </summary>
-        private void SubmitRunLog(string stationName, string virtualCodeText, IList<double> binValues, IList<DateTime> times)
+        private void SubmitRunLog(string stationName, string virtualCodeText, IList<double> binValues, IList<DateTime> times, string failureDetail)
         {
             // 阶段显示名，顺序与 times[1..] 一一对应
             string[] phaseNames = { "读取虚拟码", "获取分档结果", "写入分档值" };
@@ -529,6 +561,8 @@ namespace Samsun.SGamma.StationNode.Core
 
             entries.Add(new LogEntry { TimeValue = dataTime, Content = $"虚拟码：{virtualCodeText}" });
             entries.Add(new LogEntry { TimeValue = dataTime, Content = $"分档值：{binText}" });
+            if (!string.IsNullOrWhiteSpace(failureDetail))
+                entries.Add(new LogEntry { TimeValue = dataTime, Content = $"失败项：{failureDetail}" });
             entries.Add(new LogEntry { TimeValue = endTime, Content = "-----End" });
 
             var logRequest = new LogWriteRequest
