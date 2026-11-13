@@ -13,6 +13,7 @@ using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 
 namespace Samsun.SGamma.StationNode.Core
 {
@@ -32,6 +33,9 @@ namespace Samsun.SGamma.StationNode.Core
         private const int DEFAULT_FLAG_INTERVAL_MS = 100;
         private const int DEFAULT_RESOLVE_TIMEOUT_MS = 5000;
         private const int HTTP_TIMEOUT_SECONDS = 1;
+
+        /// <summary>单次分档结果查询的 HTTP 超时上限（毫秒），实际取该值与剩余窗口的较小值</summary>
+        private const int HTTP_TIMEOUT_MS = HTTP_TIMEOUT_SECONDS * 1000;
 
         private SendBinCheckNode AlgElementNode { get; set; }
         private IWorkflowDesigner _workflowDesigner;
@@ -150,10 +154,10 @@ namespace Samsun.SGamma.StationNode.Core
                 string dischargeText = FormatValues(checkData.DischargeValues);
                 string binText = FormatValues(checkData.BinValues);
 
-                // 访问异常时定位失败明细：第几个虚拟码读取失败 / 哪个虚拟码的分档结果未取到
+                // 访问异常时定位失败明细：第几个虚拟码读取失败 / 哪个虚拟码的排料结果或分档结果未取到
                 string failureDetail = checkData.AccessOk
                     ? string.Empty
-                    : BuildFailureDetail(checkData.VirtualCodes, checkData.BinValues, productCount);
+                    : BuildFailureDetail(checkData.VirtualCodes, checkData.DischargeValues, checkData.BinValues, productCount);
                 string failureSuffix = string.IsNullOrWhiteSpace(failureDetail) ? string.Empty : $", 失败项={failureDetail}";
                 string messageSuffix = string.IsNullOrWhiteSpace(failureDetail) ? string.Empty : $"失败项：{failureDetail}";
 
@@ -262,7 +266,7 @@ namespace Samsun.SGamma.StationNode.Core
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
             // 轮询期间复用同一个 HttpClient，避免高频创建导致端口耗尽
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(HTTP_TIMEOUT_SECONDS) };
+            using var client = new HttpClient { Timeout = TimeSpan.FromMilliseconds(HTTP_TIMEOUT_MS) };
 
             while (true)
             {
@@ -276,6 +280,7 @@ namespace Samsun.SGamma.StationNode.Core
                     virtualCodeEnd = DateTime.Now;
                 }
 
+                int remainMs = timeoutMs - (int)stopwatch.ElapsedMilliseconds;
                 if (validCodeCount > 0)
                 {
                     // 排料结果由运控在置标志位前写入，未读到的位置为 null，在窗口内重试
@@ -286,9 +291,13 @@ namespace Samsun.SGamma.StationNode.Core
                         dischargeEnd = DateTime.Now;
                     }
 
-                    var currentBins = ResolveBinValues(client, virtualCodes);
-                    if (currentBins.Count(v => v.HasValue) > binValues.Count(v => v.HasValue))
-                        binValues = currentBins;
+                    if (remainMs > 0)
+                    {
+                        // 单次查询超时不超过剩余窗口，避免多产品逐个请求把实际等待拉长到超过配置超时
+                        var currentBins = ResolveBinValues(client, virtualCodes, remainMs);
+                        if (currentBins.Count(v => v.HasValue) > binValues.Count(v => v.HasValue))
+                            binValues = currentBins;
+                    }
                 }
 
                 if (validCodeCount >= productCount
@@ -296,7 +305,7 @@ namespace Samsun.SGamma.StationNode.Core
                     && binValues.Count(v => v.HasValue) >= productCount)
                     break;
 
-                int remainMs = timeoutMs - (int)stopwatch.ElapsedMilliseconds;
+                remainMs = timeoutMs - (int)stopwatch.ElapsedMilliseconds;
                 if (remainMs <= 0 || Cancellation.IsCancellationRequested)
                     break;
 
@@ -518,14 +527,16 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>
         /// 按下标逐个虚拟码查询分档结果，返回与虚拟码一一对应的分档值列表：
         /// 每个虚拟码只取分档结果文本中的首个数值（文本含多个数值时告警并忽略多余值），查不到的位置为 null。
+        /// remainingMs 为当前超时窗口的剩余时间：剩余不足时不再发起请求，未查询位按未取到处理。
         /// isDebug 取父类属性（透传到服务 isDebug 参数）。
         /// </summary>
-        private List<double?> ResolveBinValues(HttpClient client, IList<string> virtualCodes)
+        private List<double?> ResolveBinValues(HttpClient client, IList<string> virtualCodes, int remainingMs)
         {
             var result = new List<double?>(virtualCodes?.Count ?? 0);
             if (virtualCodes == null || virtualCodes.Count == 0)
                 return result;
 
+            var queryWatch = System.Diagnostics.Stopwatch.StartNew();
             foreach (var code in virtualCodes)
             {
                 if (string.IsNullOrWhiteSpace(code))
@@ -534,7 +545,15 @@ namespace Samsun.SGamma.StationNode.Core
                     continue;
                 }
 
-                var values = ParseGradeText(QueryGradedResult(client, code));
+                // 剩余窗口耗尽后不再发起请求，保持与虚拟码下标对齐
+                int leftMs = remainingMs - (int)queryWatch.ElapsedMilliseconds;
+                if (leftMs <= 0)
+                {
+                    result.Add(null);
+                    continue;
+                }
+
+                var values = ParseGradeText(QueryGradedResult(client, code, leftMs));
                 if (values.Count > 1)
                     LogHelper.Warning($"虚拟码[{code}]的分档结果包含多个数值[{string.Join("、", values)}]，按首个数值与虚拟码对齐");
 
@@ -544,16 +563,20 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 以单个虚拟码为 key，POST 本地服务并返回 data.gradedResult 文本
+        /// 以单个虚拟码为 key，POST 本地服务并返回 data.gradedResult 文本。
+        /// 单次请求超时取"剩余窗口"与 HTTP 超时上限的较小值，避免请求整体超出节点配置的超时时间。
         /// </summary>
-        private string QueryGradedResult(HttpClient client, string code)
+        private string QueryGradedResult(HttpClient client, string code, int remainingMs)
         {
+            int requestTimeoutMs = Math.Max(1, Math.Min(remainingMs, HTTP_TIMEOUT_MS));
             try
             {
                 var url = $"http://localhost:5000/api/result-output/result-output-get-cache-item?isDebug={(IsDebug ? "true" : "false")}&key={Uri.EscapeDataString(code)}";
 
                 using var request = new HttpRequestMessage(HttpMethod.Post, url);
-                using var response = client.Send(request); // 同步调用，保持节点 Run 流程
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(Cancellation.Token);
+                timeoutCts.CancelAfter(requestTimeoutMs);
+                using var response = client.Send(request, timeoutCts.Token); // 同步调用，保持节点 Run 流程
                 if (!response.IsSuccessStatusCode)
                 {
                     LogHelper.Warning($"获取分档结果失败: HTTP {(int)response.StatusCode}, key={code}");
@@ -572,6 +595,13 @@ namespace Samsun.SGamma.StationNode.Core
                     return graded.GetString() ?? string.Empty;
                 }
 
+                return string.Empty;
+            }
+            catch (OperationCanceledException)
+            {
+                // 用户停止流程时不记录超时告警，避免与手动停止混淆
+                if (!Cancellation.IsCancellationRequested)
+                    LogHelper.Warning($"获取分档结果超时: key={code}, 超时={requestTimeoutMs}毫秒");
                 return string.Empty;
             }
             catch (Exception ex)
@@ -612,13 +642,14 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 生成失败明细：按产品下标定位"虚拟码读取失败"的位置，以及"分档结果获取失败"的具体虚拟码。
-        /// virtualCodes 与 binValues 按下标一一对应：虚拟码为空视为该位置虚拟码读取失败；
-        /// 虚拟码存在但分档值为空视为该虚拟码的分档结果获取失败；无上述失败时返回空串。
+        /// 生成失败明细：按产品下标定位"虚拟码读取失败"的位置，以及具体虚拟码的"排料结果读取失败"/"分档结果获取失败"。
+        /// virtualCodes 与 dischargeValues/binValues 按下标一一对应：虚拟码为空视为该位置虚拟码读取失败；
+        /// 虚拟码存在但排料结果或分档值为空时，分别归入对应虚拟码的失败项；无失败时返回空串。
         /// </summary>
-        private static string BuildFailureDetail(IList<string> virtualCodes, IList<double?> binValues, int productCount)
+        private static string BuildFailureDetail(IList<string> virtualCodes, IList<double?> dischargeValues, IList<double?> binValues, int productCount)
         {
             var readFailPositions = new List<int>();
+            var dischargeFailCodes = new List<string>();
             var binFailCodes = new List<string>();
 
             for (int i = 0; i < productCount; i++)
@@ -630,6 +661,10 @@ namespace Samsun.SGamma.StationNode.Core
                     continue;
                 }
 
+                bool hasDischarge = dischargeValues != null && i < dischargeValues.Count && dischargeValues[i].HasValue;
+                if (!hasDischarge)
+                    dischargeFailCodes.Add(code);
+
                 bool hasBin = binValues != null && i < binValues.Count && binValues[i].HasValue;
                 if (!hasBin)
                     binFailCodes.Add(code);
@@ -638,6 +673,8 @@ namespace Samsun.SGamma.StationNode.Core
             var parts = new List<string>();
             if (readFailPositions.Count > 0)
                 parts.Add($"第{string.Join("、", readFailPositions)}个虚拟码读取失败");
+            if (dischargeFailCodes.Count > 0)
+                parts.Add($"虚拟码[{string.Join("、", dischargeFailCodes)}]排料结果读取失败");
             if (binFailCodes.Count > 0)
                 parts.Add($"虚拟码[{string.Join("、", binFailCodes)}]分档结果获取失败");
 
