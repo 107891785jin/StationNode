@@ -539,7 +539,7 @@
 
                                     <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
                                         <Expander.Header>
-                                            <TextBlock Text="V3.2.3" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
+                                            <TextBlock Text="V3.3.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
                                             <TextBlock Text="• 优化分档请求节点逻辑" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />

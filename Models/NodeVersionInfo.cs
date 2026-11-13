@@ -6,6 +6,6 @@ namespace Samsun.SGamma.StationNode.Models
     public static class NodeVersionInfo
     {
         /// <summary>工位节点统一版本号</summary>
-        public const string NodeVersion = "V3.2.3";
+        public const string NodeVersion = "V3.3.1";
     }
 }
