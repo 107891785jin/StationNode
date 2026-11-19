@@ -553,7 +553,7 @@
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
                                             <TextBlock Text="• 分档请求节点虚拟码新增地址间隔参数：0为连续读取，支持每个虚拟码预留地址的存储布局（整型按2个地址递增）" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 分档请求节点增加虚拟码、分档结果的失败明细打印" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 分档校验节点虚拟码读取同步支持地址间隔，两个分档节点的读取口径统一" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 
