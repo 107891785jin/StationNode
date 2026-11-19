@@ -537,13 +537,23 @@
                                         </StackPanel>
                                     </Expander>
 
-                                    <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
+                                    <Expander Style="{StaticResource SectionExpander}">
                                         <Expander.Header>
-                                            <TextBlock Text="V3.3.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
+                                            <TextBlock Text="V3.3.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
                                             <TextBlock Text="• 优化分档请求节点逻辑" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="• 增加分档判断节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />                                            
+                                        </StackPanel>
+                                    </Expander>
+
+                                    <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
+                                        <Expander.Header>
+                                            <TextBlock Text="V3.3.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" />
+                                        </Expander.Header>
+                                        <StackPanel Orientation="Vertical" Margin="0">
+                                            <TextBlock Text="• 分档请求节点虚拟码新增地址间隔参数：0为连续读取，支持每个虚拟码预留地址的存储布局（整型按2个地址递增）" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="• 分档请求节点增加虚拟码、分档结果的失败明细打印" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 

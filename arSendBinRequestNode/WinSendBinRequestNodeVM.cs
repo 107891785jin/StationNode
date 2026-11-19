@@ -72,6 +72,15 @@ namespace Samsun.SGamma.StationNode.ViewModels
             set => Set(ref _VirtualCodeCount, value);
         }
 
+        private int _VirtualCodeAddressInterval = 0;
+        /// <summary>虚拟码地址间隔（每个虚拟码占用的寄存器数）：0 表示不启用间隔，按类型宽度连续读取；
+        /// 设备为每个虚拟码预留地址时填写预留值（如每个虚拟码预留20个地址填20）</summary>
+        public int VirtualCodeAddressInterval
+        {
+            get => _VirtualCodeAddressInterval;
+            set => Set(ref _VirtualCodeAddressInterval, value);
+        }
+
         private string _VirtualCodeType = "short";
         /// <summary>虚拟码读取类型（设备数据类型：ushort/short/uint/int/string）</summary>
         public string VirtualCodeType
@@ -184,6 +193,7 @@ namespace Samsun.SGamma.StationNode.ViewModels
             FlagIntervalMs = vm.FlagIntervalMs;
             VirtualCodeAddress = vm.VirtualCodeAddress;
             VirtualCodeCount = vm.VirtualCodeCount;
+            VirtualCodeAddressInterval = vm.VirtualCodeAddressInterval;
             VirtualCodeType = vm.VirtualCodeType;
             VirtualCodeLength = vm.VirtualCodeLength;
             BinAddress = vm.BinAddress;

@@ -20,7 +20,7 @@ namespace Samsun.SGamma.StationNode.Core
     /// <summary>
     /// 分档请求节点执行逻辑（运控写虚拟码并置标志位读取数值 → 软件取分档结果并回写标志位）。
     /// 1) 轮询标志位地址，值等于"读取数值"表示有分档请求，否则按循环间隔延时重读；
-    /// 2) 有请求后在超时窗口内读取虚拟码并轮询结果缓存获取分档值（虚拟码读取失败也在窗口内重试）；
+    /// 2) 有请求后在超时窗口内按指定类型和"地址间隔"读取虚拟码（间隔=0 连续读取，间隔&gt;0 按预留地址逐条读取），并轮询结果缓存获取分档值（虚拟码读取失败也在窗口内重试）；
     /// 3) 取全后写正常分档并回写"写入数值（正常）"；超时未取全则缺失项按可配置的 NG 分档值写入并回写"写入数值（异常）"；
     ///    标志位的后续重置（含近5轮3轮为异常值时的停机报警）由运控处理，软件不参与。
     /// </summary>
@@ -196,7 +196,7 @@ namespace Samsun.SGamma.StationNode.Core
                     : "（分档信号：未写入）";
                 var binEnd = DateTime.Now;
 
-                LogHelper.Debug($"分档请求处理完成: 工位={stationName}, 标志位值={flagValue}, 虚拟码=[{virtualCodeText}], 虚拟码数量={virtualCodes.Count(c => !string.IsNullOrWhiteSpace(c))}/{productCount}, 分档超时={resolveTimeoutMs}ms, 获取数量={binValues.Count(v => v.HasValue)}/{productCount}, NG分档值={ngBinValue}, 标志位={flagResult}");
+                LogHelper.Debug($"分档请求处理完成: 工位={stationName}, 标志位值={flagValue}, 虚拟码=[{virtualCodeText}], 虚拟码数量={virtualCodes.Count(c => !string.IsNullOrWhiteSpace(c))}/{productCount}, 地址间隔={inputs.VirtualCodeAddressInterval}, 分档超时={resolveTimeoutMs}ms, 获取数量={binValues.Count(v => v.HasValue)}/{productCount}, NG分档值={ngBinValue}, 标志位={flagResult}");
 
                 // 7. 写入分档请求运行日志（时间列表首元素为收到标志位时刻，其余为各阶段结束时刻，耗时由相邻时间刻在函数内计算）
                 var logTimes = new List<DateTime> { flagReceiveTime, vcEnd, resolveEnd, binEnd };
@@ -322,36 +322,79 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 按指定类型从虚拟码首地址连续读取 n 个产品的虚拟码，返回虚拟码列表。
-        /// 数字类型单次连续读（首地址+数据长度+数据类型）；字符串类型按"字符长度"逐产品读定长文本。
+        /// 按指定类型和地址间隔读取 n 个产品的虚拟码，返回虚拟码列表。
+        /// 地址间隔 0 表示不启用间隔，按类型宽度连续读取（无符号/有符号整型 2 个地址，短整型 1 个地址）；
+        /// 间隔 &gt; 0 时实际步长 = max(配置间隔, 类型占用地址数)，按"首地址 + i * 步长"逐条读取。
+        /// 字符串类型按定长逐产品读，地址步长优先取配置间隔，未配置时取 ceil(字符长度/2)。
         /// </summary>
         private List<string> ReadVirtualCodes(string deviceName, WinSendBinRequestNodeVM inputs, int count)
         {
             if (string.IsNullOrWhiteSpace(inputs.VirtualCodeAddress) || count < 1)
                 return new List<string>();
 
+            // 地址间隔：0 表示不启用间隔（连续读取）；>0 为设备为每个虚拟码预留的寄存器数（如预留20个地址填20）
+            int addressInterval = inputs.VirtualCodeAddressInterval > 0 ? inputs.VirtualCodeAddressInterval : 0;
+
             bool isText = string.Equals(inputs.VirtualCodeType, "string", System.StringComparison.OrdinalIgnoreCase);
             if (isText)
-                return ReadTextVirtualCodes(deviceName, inputs, count);
+                return ReadTextVirtualCodes(deviceName, inputs, count, addressInterval);
 
-            var values = DeviceDriverHelper.ReadRegister(new DeviceReadItem
+            // 类型占用地址数：整型占2个地址，短整型占1个地址
+            int typeWidth = GetTypeRegisterWidth(inputs.VirtualCodeType);
+
+            // 配置间隔小于类型占用地址数时，按类型宽度递增，避免虚拟码地址重叠
+            int stride = Math.Max(addressInterval, typeWidth);
+            if (addressInterval > 0 && addressInterval < typeWidth)
             {
-                DeviceDriveName = deviceName,
-                Address = inputs.VirtualCodeAddress,
-                DataType = inputs.VirtualCodeType,
-                DataLen = count
-            });
+                LogHelper.Debug($"虚拟码地址间隔小于类型占用地址数，已按类型宽度提升: 设备={deviceName}, 类型={inputs.VirtualCodeType}, 配置间隔={addressInterval}, 实际步长={stride}");
+            }
 
-            // 定长返回，读取失败/空值位保留空串占位，保证下标与产品一一对应
+            // 连续存放的单寄存器类型：单次批量读，减少通讯次数
+            if (stride == 1)
+            {
+                var values = DeviceDriverHelper.ReadRegister(new DeviceReadItem
+                {
+                    DeviceDriveName = deviceName,
+                    Address = inputs.VirtualCodeAddress,
+                    DataType = inputs.VirtualCodeType,
+                    DataLen = count
+                });
+
+                // 定长返回，读取失败/空值保留空串占位，保证下标与产品一一对应
+                var batchTexts = new List<string>(count);
+                for (int i = 0; i < count; i++)
+                {
+                    string text = string.Empty;
+                    if (i < values.Length && values[i] != null)
+                    {
+                        var v = values[i];
+                        text = v is SwNumberVariableValue num ? TrimNumberText(num.Result) : (v.ToString() ?? string.Empty);
+                    }
+                    batchTexts.Add(text);
+                }
+
+                return batchTexts;
+            }
+
+            // 多寄存器类型或预留间隔：按"首地址 + i * 步长"逐条读取，避免把预留区填充数据当作虚拟码
             var texts = new List<string>(count);
             for (int i = 0; i < count; i++)
             {
-                string text = string.Empty;
-                if (i < values.Length && values[i] != null)
+                var values = DeviceDriverHelper.ReadRegister(new DeviceReadItem
                 {
-                    var v = values[i];
+                    DeviceDriveName = deviceName,
+                    Address = OffsetAddress(inputs.VirtualCodeAddress, i * stride),
+                    DataType = inputs.VirtualCodeType,
+                    DataLen = 1
+                });
+
+                string text = string.Empty;
+                if (values != null && values.Length > 0 && values[0] != null)
+                {
+                    var v = values[0];
                     text = v is SwNumberVariableValue num ? TrimNumberText(num.Result) : (v.ToString() ?? string.Empty);
                 }
+                // 定长返回，读取失败位保留空串占位，保证下标与产品一一对应
                 texts.Add(text);
             }
 
@@ -359,21 +402,34 @@ namespace Samsun.SGamma.StationNode.Core
         }
 
         /// <summary>
-        /// 字符串类型：每个产品为定长字符串（length 为字符个数）。
-        /// 一个寄存器占 2 个字符，单个产品需 ceil(length/2) 个寄存器，
-        /// 地址按该步长递增（首地址 + i * ceil(length/2)）。
+        /// 获取虚拟码类型占用的寄存器（地址）数：无符号/有符号整型 2 个地址，短整型 1 个地址。
+        /// 字符串按字符长度计算，不在此处理。
         /// </summary>
-        private List<string> ReadTextVirtualCodes(string deviceName, WinSendBinRequestNodeVM inputs, int count)
+        private static int GetTypeRegisterWidth(string dataType)
+        {
+            return dataType switch
+            {
+                "uint" or "int" => 2,
+                _ => 1
+            };
+        }
+
+        /// <summary>
+        /// 字符串类型：每个产品为定长字符串（length 为字符个数）。
+        /// 地址步长 = 间隔=0 时取 ceil(length/2)；间隔&gt;0 时取 max(间隔, ceil(length/2))，避免字符串地址重叠。
+        /// </summary>
+        private List<string> ReadTextVirtualCodes(string deviceName, WinSendBinRequestNodeVM inputs, int count, int addressInterval)
         {
             int length = inputs.VirtualCodeLength > 0 ? inputs.VirtualCodeLength : 4;
             int regsPerString = (int)Math.Ceiling(length / 2.0); // 一个寄存器 2 个字符
+            int step = addressInterval > 0 ? Math.Max(addressInterval, regsPerString) : regsPerString;
             var texts = new List<string>(count);
             for (int i = 0; i < count; i++)
             {
                 var values = DeviceDriverHelper.ReadRegister(new DeviceReadItem
                 {
                     DeviceDriveName = deviceName,
-                    Address = OffsetAddress(inputs.VirtualCodeAddress, i * regsPerString),
+                    Address = OffsetAddress(inputs.VirtualCodeAddress, i * step),
                     DataType = "string",
                     DataLen = length
                 });
