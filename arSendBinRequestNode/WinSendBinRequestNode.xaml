@@ -9,8 +9,8 @@
         mc:Ignorable="d" Title="{x:Static models:NodeNames.SendBinRequest}"
         WindowStartupLocation="CenterScreen"
             Width="700"
-            Height="790"
-            MinHeight="600"
+            Height="760"
+            MinHeight="650"
             MaxHeight="1000"
             MinWidth="660"
             MaxWidth="1000"
@@ -80,171 +80,167 @@
             </Grid>
 
             <ScrollViewer Grid.Row="1" Margin="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Grid.ColumnSpan="2">
-                <!-- 左右两列按块（行）对齐：基本/产品、线程/虚拟码、标志位/分档、空/运控 -->
+                <!-- 左右两列各自纵向排列：基本/线程/标志位/运控 | 产品/虚拟码/分档，卡片依次紧接 -->
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
 
-                    <!-- 第一行：基本参数 | 产品参数 -->
-                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource ModuleCardStyle}" Margin="0,0,10,20" VerticalAlignment="Top">
-                        <StackPanel>
-                            <TextBlock Text="基本参数" Style="{StaticResource SectionTitleStyle}" />
-                            <hc:TextBox Text="{Binding ToolName, UpdateSourceTrigger=PropertyChanged}"
-                                        Height="32"
-                                        hc:BorderElement.CornerRadius="4"
-                                        hc:InfoElement.Title="名称"
-                                        hc:InfoElement.TitlePlacement="Left"
-                                        hc:InfoElement.TitleWidth="150"
-                                        hc:InfoElement.Placeholder="请输入名称" />
-                        </StackPanel>
-                    </Border>
+                    <!-- 左列 -->
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <Border Style="{StaticResource ModuleCardStyle}" Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="基本参数" Style="{StaticResource SectionTitleStyle}" />
+                                <hc:TextBox Text="{Binding ToolName, UpdateSourceTrigger=PropertyChanged}"
+                                            Height="32"
+                                            hc:BorderElement.CornerRadius="4"
+                                            hc:InfoElement.Title="名称"
+                                            hc:InfoElement.TitlePlacement="Left"
+                                            hc:InfoElement.TitleWidth="150"
+                                            hc:InfoElement.Placeholder="请输入名称" />
+                            </StackPanel>
+                        </Border>
 
-                    <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource ModuleCardStyle}" Margin="10,0,0,20" VerticalAlignment="Top">
-                        <StackPanel>
-                            <TextBlock Text="产品参数" Style="{StaticResource SectionTitleStyle}" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="150" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="数量（n）" Grid.Column="0" Style="{StaticResource LabelStyle}" />
-                                <hc:NumericUpDown Value="{Binding VirtualCodeCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
-                                                  Height="32" Minimum="1" Maximum="1000"
-                                                  hc:BorderElement.CornerRadius="4" />
-                            </Grid>
-                            <Grid Margin="0,8,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="150" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="地址间隔" Grid.Column="0" Style="{StaticResource LabelStyle}" />
-                                <hc:NumericUpDown Value="{Binding VirtualCodeAddressInterval, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
-                                                  Height="32" Minimum="0" Maximum="10000"
-                                                  hc:BorderElement.CornerRadius="4" />
-                            </Grid>
-                            <TextBlock Text="地址间隔为每个虚拟码占用的地址数：0 表示不启用间隔，按类型宽度连续读取（整型占2个地址，短整型占1个）；预留空间时填预留值（如预留20个地址填20）"
-                                       Margin="0,8,0,0" FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                        <Border Style="{StaticResource ModuleCardStyle}" Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="线程参数" Style="{StaticResource SectionTitleStyle}" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="循环间隔（毫秒）" Grid.Column="0" Style="{StaticResource LabelStyle}" />
+                                    <hc:NumericUpDown Value="{Binding FlagIntervalMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
+                                                      Height="32" Minimum="10" Maximum="600000"
+                                                      hc:BorderElement.CornerRadius="4" />
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="超时时间（毫秒）" Grid.Column="0" Style="{StaticResource LabelStyle}" />
+                                    <hc:NumericUpDown Value="{Binding BinResolveTimeoutMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
+                                                      Height="32" Minimum="100" Maximum="60000"
+                                                      hc:BorderElement.CornerRadius="4" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
 
-                    <!-- 第二行：线程参数 | 虚拟码参数 -->
-                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource ModuleCardStyle}" Margin="0,0,10,0" VerticalAlignment="Top" Height="168">
-                        <StackPanel>
-                            <TextBlock Text="线程参数" Style="{StaticResource SectionTitleStyle}" />
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="150" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="循环间隔（毫秒）" Grid.Column="0" Style="{StaticResource LabelStyle}" />
-                                <hc:NumericUpDown Value="{Binding FlagIntervalMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
-                                                  Height="32" Minimum="10" Maximum="600000"
-                                                  hc:BorderElement.CornerRadius="4" />
-                            </Grid>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="150" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="超时时间（毫秒）" Grid.Column="0" Style="{StaticResource LabelStyle}" />
-                                <hc:NumericUpDown Value="{Binding BinResolveTimeoutMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
-                                                  Height="32" Minimum="100" Maximum="60000"
-                                                  hc:BorderElement.CornerRadius="4" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
+                        <Border Style="{StaticResource ModuleCardStyle}" Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="标志位参数" Style="{StaticResource SectionTitleStyle}" />
 
-                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource ModuleCardStyle}" Margin="10,0,0,20" VerticalAlignment="Top">
-                        <StackPanel>
-                            <TextBlock Text="虚拟码参数" Style="{StaticResource SectionTitleStyle}" />
-                            <hc:TextBox Text="{Binding VirtualCodeAddress, UpdateSourceTrigger=PropertyChanged}"
-                                        Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
-                                        hc:InfoElement.Title="首地址（连续地址）" hc:InfoElement.TitlePlacement="Left"
-                                        hc:InfoElement.TitleWidth="150" hc:InfoElement.Placeholder="如 200" />
-                            <hc:ComboBox ItemsSource="{Binding VirtualCodeTypeOptions}"
-                                         SelectedItem="{Binding SelectedVirtualCodeType, Mode=TwoWay}"
-                                         DisplayMemberPath="DisplayName"
-                                         Height="32" Margin="0,0,0,8"
-                                         hc:BorderElement.CornerRadius="4"
-                                         hc:InfoElement.Title="类型" hc:InfoElement.TitlePlacement="Left"
-                                         hc:InfoElement.TitleWidth="150" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="150" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="字符长度" Grid.Column="0" Style="{StaticResource LabelStyle}" />
-                                <hc:NumericUpDown Value="{Binding VirtualCodeLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
-                                                  Height="32" Minimum="1" Maximum="256"
-                                                  hc:BorderElement.CornerRadius="4" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
+                                <hc:TextBox Text="{Binding FlagAddress, UpdateSourceTrigger=PropertyChanged}"
+                                            Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
+                                            hc:InfoElement.Title="地址" hc:InfoElement.TitlePlacement="Left"
+                                            hc:InfoElement.TitleWidth="150" hc:InfoElement.Placeholder="如 100" />
+                                <hc:TextBox Text="{Binding FlagReadValue, Mode=OneWay}" IsReadOnly="True" Focusable="False"
+                                            Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
+                                            hc:InfoElement.Title="读取数值" hc:InfoElement.TitlePlacement="Left"
+                                            hc:InfoElement.TitleWidth="150" />
+                                <hc:TextBox Text="{Binding FlagNormalValue, Mode=OneWay}" IsReadOnly="True" Focusable="False"
+                                            Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
+                                            hc:InfoElement.Title="写入数值（正常）" hc:InfoElement.TitlePlacement="Left"
+                                            hc:InfoElement.TitleWidth="150" />
+                                <hc:TextBox Text="{Binding FlagAbnormalValue, Mode=OneWay}" IsReadOnly="True" Focusable="False"
+                                            Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
+                                            hc:InfoElement.Title="写入数值（异常）" hc:InfoElement.TitlePlacement="Left"
+                                            hc:InfoElement.TitleWidth="150" />
+                                <TextBlock Text="提示：异常代表获取分档已超时"
+                                        FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
 
-                    <!-- 第三行：标志位参数 | 分档参数 -->
-                    <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource ModuleCardStyle}" Margin="0,0,10,20" VerticalAlignment="Top">
-                        <StackPanel>
-                            <TextBlock Text="标志位参数" Style="{StaticResource SectionTitleStyle}" />
+                        <Border Style="{StaticResource ModuleCardStyle}" Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="运控/PLC参数" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock Text="提示：若连续出现异常需要停机报警，请在运控/PLC设置"
+                                        FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
 
-                            <hc:TextBox Text="{Binding FlagAddress, UpdateSourceTrigger=PropertyChanged}"
-                                        Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
-                                        hc:InfoElement.Title="地址" hc:InfoElement.TitlePlacement="Left"
-                                        hc:InfoElement.TitleWidth="150" hc:InfoElement.Placeholder="如 100" />
-                            <hc:TextBox Text="{Binding FlagReadValue, Mode=OneWay}" IsReadOnly="True" Focusable="False"
-                                        Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
-                                        hc:InfoElement.Title="读取数值" hc:InfoElement.TitlePlacement="Left"
-                                        hc:InfoElement.TitleWidth="150" />
-                            <hc:TextBox Text="{Binding FlagNormalValue, Mode=OneWay}" IsReadOnly="True" Focusable="False"
-                                        Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
-                                        hc:InfoElement.Title="写入数值（正常）" hc:InfoElement.TitlePlacement="Left"
-                                        hc:InfoElement.TitleWidth="150" />
-                            <hc:TextBox Text="{Binding FlagAbnormalValue, Mode=OneWay}" IsReadOnly="True" Focusable="False"
-                                        Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
-                                        hc:InfoElement.Title="写入数值（异常）" hc:InfoElement.TitlePlacement="Left"
-                                        hc:InfoElement.TitleWidth="150" />
-                            <TextBlock Text="提示：异常代表获取分档已超时"
-                                    FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                    <!-- 右列 -->
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                        <Border Style="{StaticResource ModuleCardStyle}" Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="产品参数" Style="{StaticResource SectionTitleStyle}" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="数量（n）" Grid.Column="0" Style="{StaticResource LabelStyle}" />
+                                    <hc:NumericUpDown Value="{Binding VirtualCodeCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
+                                                      Height="32" Minimum="1" Maximum="1000"
+                                                      hc:BorderElement.CornerRadius="4" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
 
-                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource ModuleCardStyle}" Margin="10,188,0,0" VerticalAlignment="Top" Height="231" Grid.RowSpan="2">
-                        <StackPanel>
-                            <TextBlock Text="分档参数" Style="{StaticResource SectionTitleStyle}" />
-                            <hc:TextBox Text="{Binding BinAddress, UpdateSourceTrigger=PropertyChanged}"
-                                        Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
-                                        hc:InfoElement.Title="首地址（连续地址）" hc:InfoElement.TitlePlacement="Left"
-                                        hc:InfoElement.TitleWidth="150" hc:InfoElement.Placeholder="如 300" />
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="150" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="写入数值（异常）" Grid.Column="0" Style="{StaticResource LabelStyle}" />
-                                <hc:NumericUpDown Value="{Binding BinNgValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
-                                                  Height="32" Minimum="0" Maximum="9999"
-                                                  hc:BorderElement.CornerRadius="4" />
-                            </Grid>
-                            <TextBlock Text="提示：异常代表发送产品NG"
-                                    FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                        <Border Style="{StaticResource ModuleCardStyle}" Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="虚拟码参数" Style="{StaticResource SectionTitleStyle}" />
+                                <hc:TextBox Text="{Binding VirtualCodeAddress, UpdateSourceTrigger=PropertyChanged}"
+                                            Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
+                                            hc:InfoElement.Title="首地址" hc:InfoElement.TitlePlacement="Left"
+                                            hc:InfoElement.TitleWidth="150" hc:InfoElement.Placeholder="如 200" />
+                                <hc:ComboBox ItemsSource="{Binding VirtualCodeTypeOptions}"
+                                             SelectedItem="{Binding SelectedVirtualCodeType, Mode=TwoWay}"
+                                             DisplayMemberPath="DisplayName"
+                                             Height="32" Margin="0,0,0,8"
+                                             hc:BorderElement.CornerRadius="4"
+                                             hc:InfoElement.Title="类型" hc:InfoElement.TitlePlacement="Left"
+                                             hc:InfoElement.TitleWidth="150" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="地址间隔" Grid.Column="0" Style="{StaticResource LabelStyle}" />
+                                    <hc:NumericUpDown Value="{Binding VirtualCodeAddressInterval, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
+                                                      Height="32" Minimum="0" Maximum="10000"
+                                                      hc:BorderElement.CornerRadius="4" />
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="字符长度" Grid.Column="0" Style="{StaticResource LabelStyle}" />
+                                    <hc:NumericUpDown Value="{Binding VirtualCodeLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
+                                                      Height="32" Minimum="1" Maximum="256"
+                                                      hc:BorderElement.CornerRadius="4" />
+                                </Grid>
+                                <TextBlock Text="地址间隔为每个虚拟码占用的地址数：0 表示不启用间隔，按类型宽度连续读取（整型占2个地址，短整型占1个）；预留空间时填预留值（如预留20个地址填20）"
+                                           Margin="0,8,0,0" FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
 
-                    <!-- 第四行：运控/PLC参数（仅右侧） -->
-                    <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource ModuleCardStyle}" Margin="10,0,0,20" VerticalAlignment="Top">
-                        <StackPanel>
-                            <TextBlock Text="运控/PLC参数" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="提示：若连续出现异常需要停机报警，请在运控/PLC设置"
-                                    FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="NoWrap" />
-                        </StackPanel>
-                    </Border>
+                        <Border Style="{StaticResource ModuleCardStyle}" Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="分档参数" Style="{StaticResource SectionTitleStyle}" />
+                                <hc:TextBox Text="{Binding BinAddress, UpdateSourceTrigger=PropertyChanged}"
+                                            Height="32" hc:BorderElement.CornerRadius="4" Margin="0,0,0,8"
+                                            hc:InfoElement.Title="首地址（连续地址）" hc:InfoElement.TitlePlacement="Left"
+                                            hc:InfoElement.TitleWidth="150" hc:InfoElement.Placeholder="如 300" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="写入数值（异常）" Grid.Column="0" Style="{StaticResource LabelStyle}" />
+                                    <hc:NumericUpDown Value="{Binding BinNgValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1"
+                                                      Height="32" Minimum="0" Maximum="9999"
+                                                      hc:BorderElement.CornerRadius="4" />
+                                </Grid>
+                                <TextBlock Text="提示：异常代表发送产品NG"
+                                        FontSize="11" Foreground="{DynamicResource TextBrushSecondary}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </Grid>
             </ScrollViewer>
 

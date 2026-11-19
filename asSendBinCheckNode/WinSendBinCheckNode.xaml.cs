@@ -85,6 +85,7 @@ namespace Samsun.SGamma.StationNode.Views
                 VM.FlagIntervalMs = node.Inputs?.FlagIntervalMs ?? 100;
                 VM.VirtualCodeAddress = node.Inputs?.VirtualCodeAddress ?? "200";
                 VM.VirtualCodeCount = node.Inputs?.VirtualCodeCount ?? 12;
+                VM.VirtualCodeAddressInterval = node.Inputs?.VirtualCodeAddressInterval ?? 0;
                 VM.VirtualCodeType = node.Inputs?.VirtualCodeType ?? "short";
                 VM.VirtualCodeLength = node.Inputs?.VirtualCodeLength ?? 4;
                 VM.SyncSelectedType();

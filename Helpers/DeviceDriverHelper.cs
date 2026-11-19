@@ -118,6 +118,36 @@ namespace Samsun.SGamma.StationNode.Helpers
         }
 
         /// <summary>
+        /// 连续读取多个地址的数值（批量请求）。返回列表按地址入参顺序一一对应，缺失项为 null。
+        /// 统一走 IDeviceDriverManager.ReadNumbers，避免逐地址通讯。
+        /// 返回 null 表示读取失败，调用方自动降级为逐地址读取。
+        /// </summary>
+        /// <param name="deviceName">设备名称</param>
+        /// <param name="addresses">寄存器地址列表（文本格式）</param>
+        /// <param name="dataType">数据类型（如 "ushort"、"uint" 等）</param>
+        public static List<SwNumberVariableValue> ReadNumbers(string deviceName, List<string> addresses, string dataType)
+        {
+            if (addresses == null || addresses.Count == 0)
+                return new List<SwNumberVariableValue>();
+
+            try
+            {
+                if (!IsDeviceConnected(deviceName))
+                {
+                    LogHelper.Warning($"设备未连接，跳过连续读取: 设备={deviceName}, 地址数={addresses.Count}");
+                    return null;
+                }
+
+                return DeviceDriverManager.ReadNumbers(deviceName, addresses, dataType) ?? new List<SwNumberVariableValue>();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error($"连续读取PLC寄存器失败: 设备={deviceName}, 地址数={addresses.Count}, 类型={dataType}, {ex.Message}", ex);
+                return null;
+            }
+        }
+
+        /// <summary>
         /// 便捷：向 PLC 写入单个数值（内部构造 DeviceWriteItem 走单写；文本地址）
         /// </summary>
         /// <param name="deviceName">设备名称</param>

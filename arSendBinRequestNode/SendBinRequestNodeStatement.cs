@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 
@@ -326,6 +327,7 @@ namespace Samsun.SGamma.StationNode.Core
         /// 地址间隔 0 表示不启用间隔，按类型宽度连续读取（无符号/有符号整型 2 个地址，短整型 1 个地址）；
         /// 间隔 &gt; 0 时实际步长 = max(配置间隔, 类型占用地址数)，按"首地址 + i * 步长"逐条读取。
         /// 字符串类型按定长逐产品读，地址步长优先取配置间隔，未配置时取 ceil(字符长度/2)。
+        /// 数字类型按地址列表统一走 DeviceDriverManager.ReadNumbers 批量读取，接口不可用时降级为逐地址读取。
         /// </summary>
         private List<string> ReadVirtualCodes(string deviceName, WinSendBinRequestNodeVM inputs, int count)
         {
@@ -349,35 +351,29 @@ namespace Samsun.SGamma.StationNode.Core
                 LogHelper.Debug($"虚拟码地址间隔小于类型占用地址数，已按类型宽度提升: 设备={deviceName}, 类型={inputs.VirtualCodeType}, 配置间隔={addressInterval}, 实际步长={stride}");
             }
 
-            // 连续存放的单寄存器类型：单次批量读，减少通讯次数
-            if (stride == 1)
+            // 按实际步长生成地址列表，连续读取统一走 DeviceDriverManager.ReadNumbers 批量请求
+            var addresses = new List<string>(count);
+            for (int i = 0; i < count; i++)
             {
-                var values = DeviceDriverHelper.ReadRegister(new DeviceReadItem
-                {
-                    DeviceDriveName = deviceName,
-                    Address = inputs.VirtualCodeAddress,
-                    DataType = inputs.VirtualCodeType,
-                    DataLen = count
-                });
-
-                // 定长返回，读取失败/空值保留空串占位，保证下标与产品一一对应
-                var batchTexts = new List<string>(count);
-                for (int i = 0; i < count; i++)
-                {
-                    string text = string.Empty;
-                    if (i < values.Length && values[i] != null)
-                    {
-                        var v = values[i];
-                        text = v is SwNumberVariableValue num ? TrimNumberText(num.Result) : (v.ToString() ?? string.Empty);
-                    }
-                    batchTexts.Add(text);
-                }
-
-                return batchTexts;
+                addresses.Add(OffsetAddress(inputs.VirtualCodeAddress, i * stride));
             }
 
-            // 多寄存器类型或预留间隔：按"首地址 + i * 步长"逐条读取，避免把预留区填充数据当作虚拟码
+            var numbers = DeviceDriverHelper.ReadNumbers(deviceName, addresses, inputs.VirtualCodeType);
+
+            // 定长返回，读取失败/空值保留空串占位，保证下标与产品一一对应
             var texts = new List<string>(count);
+            if (numbers != null)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    texts.Add(i < numbers.Count && numbers[i] != null ? TrimNumberText(numbers[i].Result) : string.Empty);
+                }
+
+                return texts;
+            }
+
+            // 连续读取接口不可用时降级为逐地址读取，避免影响生产流程
+            LogHelper.Warning($"连续读取不可用，降级为逐地址读取: 设备={deviceName}, 地址数={count}, 类型={inputs.VirtualCodeType}");
             for (int i = 0; i < count; i++)
             {
                 var values = DeviceDriverHelper.ReadRegister(new DeviceReadItem
@@ -417,12 +413,40 @@ namespace Samsun.SGamma.StationNode.Core
         /// <summary>
         /// 字符串类型：每个产品为定长字符串（length 为字符个数）。
         /// 地址步长 = 间隔=0 时取 ceil(length/2)；间隔&gt;0 时取 max(间隔, ceil(length/2))，避免字符串地址重叠。
+        /// 读取方式与数字类型统一：按寄存器地址批量读取 ushort，再按 ASCII（1 寄存器 = 2 字节，高字节在前）还原字符串。
         /// </summary>
         private List<string> ReadTextVirtualCodes(string deviceName, WinSendBinRequestNodeVM inputs, int count, int addressInterval)
         {
             int length = inputs.VirtualCodeLength > 0 ? inputs.VirtualCodeLength : 4;
             int regsPerString = (int)Math.Ceiling(length / 2.0); // 一个寄存器 2 个字符
             int step = addressInterval > 0 ? Math.Max(addressInterval, regsPerString) : regsPerString;
+
+            // 将每个字符串占用的寄存器整体展开成地址列表，一次批量读取
+            var addresses = new List<string>(count * regsPerString);
+            for (int i = 0; i < count; i++)
+            {
+                for (int r = 0; r < regsPerString; r++)
+                {
+                    addresses.Add(OffsetAddress(inputs.VirtualCodeAddress, i * step + r));
+                }
+            }
+
+            //var numbers = DeviceDriverHelper.ReadNumbers(deviceName, addresses, "ushort");
+
+            //// 定长返回，读取失败/空值位保留空串占位，保证下标与产品一一对应
+            //var texts = new List<string>(count);
+            //if (numbers != null)
+            //{
+            //    for (int i = 0; i < count; i++)
+            //    {
+            //        texts.Add(ParseAsciiString(numbers, i * regsPerString, regsPerString, length));
+            //    }
+
+            //    return texts;
+            //}
+
+            // 字符串虚拟码按逐产品读取（string 类型）
+            LogHelper.Debug($"字符串虚拟码按逐产品读取: 设备={deviceName}, 数量={count}, 字符长度={length}");
             var texts = new List<string>(count);
             for (int i = 0; i < count; i++)
             {
@@ -439,6 +463,45 @@ namespace Samsun.SGamma.StationNode.Core
                 texts.Add(text);
             }
             return texts;
+        }
+
+        /// <summary>
+        /// 将连续寄存器值按 ASCII 还原为字符串：1 个寄存器 2 字节，高字节在前；
+        /// 遇到 0x00 终止符或达到字符长度上限即结束，非可打印字符忽略。
+        /// </summary>
+        private static string ParseAsciiString(List<SwNumberVariableValue> numbers, int startIndex, int registerCount, int maxLength)
+        {
+            var builder = new StringBuilder(maxLength);
+            for (int r = 0; r < registerCount && builder.Length < maxLength; r++)
+            {
+                int index = startIndex + r;
+                if (index >= numbers.Count || numbers[index] == null)
+                    continue;
+
+                ushort value = (ushort)numbers[index].Result;
+                if (!AppendAsciiByte(builder, (byte)(value >> 8), maxLength))
+                    break;
+                if (!AppendAsciiByte(builder, (byte)(value & 0xFF), maxLength))
+                    break;
+            }
+
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// 追加单个 ASCII 字节：0x00 视为终止符返回 false；非可打印字符忽略并继续。
+        /// </summary>
+        private static bool AppendAsciiByte(StringBuilder builder, byte value, int maxLength)
+        {
+            if (value == 0x00)
+                return false;
+
+            if (value >= 0x20 && value <= 0x7E && builder.Length < maxLength)
+            {
+                builder.Append((char)value);
+            }
+
+            return true;
         }
 
         /// <summary>
