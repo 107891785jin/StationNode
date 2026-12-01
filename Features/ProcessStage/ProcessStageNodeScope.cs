@@ -134,7 +134,7 @@ namespace Samsun.SGamma.StationNode.Features.ProcessStage
                 if (processType.Value != ProcessType.End)
                     return;
 
-                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                string stationName = LogElementNodeHelper.GetStationName(taskTreeName);
                 int stageIndex = NodeIndexHelper.SameTypeIndex(taskTree, ElementNode);
 
                 _cachedStage = ProcessStageDescriptor.Resolve(stageIndex, stationName);

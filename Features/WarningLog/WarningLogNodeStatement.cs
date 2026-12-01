@@ -121,7 +121,7 @@ namespace Samsun.SGamma.StationNode.Features.WarningLog
         {
             try
             {
-                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
+                string stationName = LogElementNodeHelper.GetStationName(taskTreeName) ?? "默认工位";
 
                 return (stationName, taskTreeName);
             }

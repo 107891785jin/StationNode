@@ -52,7 +52,7 @@ namespace Samsun.SGamma.StationNode.Features.Signals.SendBin
 
                 BoTree<AElementNode> taskTreeDynamic = taskTree;
                 string taskTreeName = taskTreeDynamic?.Data?.Name ?? string.Empty;
-                _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                _cachedStationName = LogElementNodeHelper.GetStationName(taskTreeName);
 
                 //同步节点名称
                 string nodeName = "分档信号发送".ToLanguage();

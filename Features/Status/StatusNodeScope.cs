@@ -171,10 +171,10 @@ namespace Samsun.SGamma.StationNode.Features.Status
                         continue;
 
                     var stationSegments = LogElementNodeHelper.GetStationSegments(item.Name);
-                    if (!stationSegments.Any(s => s.Trim() == stationName.Trim()))
+                    if (!stationSegments.Any(s => NameNormalizer.AreEquivalent(s, stationName)))
                         continue;
 
-                    if (!item.Name.Contains("流程状态".ToLanguage()))
+                    if (!FlowNameMatcher.ContainsKeyword(item.Name, FlowNameMatcher.STATUS_VARIABLE))
                         continue;
 
                     return item;

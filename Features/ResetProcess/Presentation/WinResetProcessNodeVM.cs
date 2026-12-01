@@ -146,7 +146,7 @@ namespace Samsun.SGamma.StationNode.Features.ResetProcess.Presentation
                     {
                         // 首次加载：默认勾选当前工位的检测流程
                         var stationSegments = LogElementNodeHelper.GetStationSegments(taskName);
-                        bool belongsToCurrentStation = stationSegments.Any(s => s.Trim() == currentStation.Trim());
+                        bool belongsToCurrentStation = stationSegments.Any(s => NameNormalizer.AreEquivalent(s, currentStation));
                         bool isDetectionProcess = LogElementNodeHelper.IsDetectionProcess(taskName);
                         isChecked = belongsToCurrentStation && isDetectionProcess;
                     }

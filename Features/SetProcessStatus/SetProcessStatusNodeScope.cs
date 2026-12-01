@@ -76,7 +76,7 @@ namespace Samsun.SGamma.StationNode.Features.SetProcessStatus
                     return;
 
                 _cachedTaskTreeName = ident.TaskTreeName;
-                _cachedIsInitFlow = _cachedTaskTreeName.Contains("初始化".ToLanguage());
+                _cachedIsInitFlow = FlowNameMatcher.TaskNameContains(_cachedTaskTreeName, FlowNameMatcher.INIT);
                 _cachedStationName = ident.StationName;
                 _cachedProcessType = ident.ProcessType;
                 _cachedCurrentIndex = ident.CurrentIndex;
@@ -98,7 +98,7 @@ namespace Samsun.SGamma.StationNode.Features.SetProcessStatus
                 // 非初始化流程时预查找当前工位的状态变量
                 if (!_cachedIsInitFlow && !string.IsNullOrWhiteSpace(_cachedStationName))
                 {
-                    var statusVars = VariableHelper.FindGlobalVariables(_cachedStationName, "流程状态".ToLanguage());
+                    var statusVars = VariableHelper.FindGlobalVariables(_cachedStationName, FlowNameMatcher.STATUS_VARIABLE);
                     if (statusVars.Length > 0)
                         _cachedStatusVariable = statusVars[0];
                 }

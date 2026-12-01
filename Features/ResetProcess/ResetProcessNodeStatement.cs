@@ -80,7 +80,7 @@ namespace Samsun.SGamma.StationNode.Features.ResetProcess
                         {
                             _runner.SkipOnce(tasknameandid.Item2, "漏触发或多触发".ToLanguage());
 
-                            SubmitLogWrite(LogElementNodeHelper.GetStationSegments(tasknameandid.Item2).FirstOrDefault(), $"复位流程: {trimmedName}");
+                            SubmitLogWrite(LogElementNodeHelper.GetStationName(tasknameandid.Item2), $"复位流程: {trimmedName}");
 
                             isFindTask = true;
                         }

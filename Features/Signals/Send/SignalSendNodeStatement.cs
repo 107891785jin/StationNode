@@ -67,7 +67,7 @@ namespace Samsun.SGamma.StationNode.Features.Signals.Send
                 if (processType == ProcessType.Start)
                 {
                     // 开始流程：全部发开始信号，值按次序 3/4/5/6/2/0
-                    addressKeyword = "开始信号地址".ToLanguage();
+                    addressKeyword = FlowNameMatcher.START_SIGNAL_ADDRESS;
                     sendValue = ResolveSendValue(processType.Value, _cachedCurrentIndex);
                     nodeName = "开始信号发送".ToLanguage() + sendValue;
                 }
@@ -76,14 +76,14 @@ namespace Samsun.SGamma.StationNode.Features.Signals.Send
                     if (_cachedCurrentIndex >= 3)
                     {
                         // 结束流程第4个及以后发完成信号（值 1）
-                        addressKeyword = "完成信号地址".ToLanguage();
+                        addressKeyword = FlowNameMatcher.COMPLETE_SIGNAL_ADDRESS;
                         sendValue = 1;
                         nodeName = "完成信号发送".ToLanguage();
                     }
                     else
                     {
                         // 结束流程前3个发结束信号，值按次序 3/4/2
-                        addressKeyword = "结束信号地址".ToLanguage();
+                        addressKeyword = FlowNameMatcher.END_SIGNAL_ADDRESS;
                         sendValue = ResolveSendValue(processType.Value, _cachedCurrentIndex);
                         nodeName = "结束信号发送".ToLanguage() + sendValue;
                     }

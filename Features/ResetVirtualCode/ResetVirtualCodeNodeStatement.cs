@@ -51,7 +51,7 @@ namespace Samsun.SGamma.StationNode.Features.ResetVirtualCode
 
                 BoTree<AElementNode> taskTreeDynamic = taskTree;
                 string taskTreeName = taskTreeDynamic?.Data?.Name ?? string.Empty;
-                _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                _cachedStationName = LogElementNodeHelper.GetStationName(taskTreeName);
 
                 if (string.IsNullOrWhiteSpace(_cachedStationName))
                 {
@@ -60,7 +60,7 @@ namespace Samsun.SGamma.StationNode.Features.ResetVirtualCode
                 }
 
                 // 查找当前工位的所有虚拟码变量
-                var virtualCodeVars = VariableHelper.FindGlobalVariables(_cachedStationName, "虚拟码");
+                var virtualCodeVars = VariableHelper.FindGlobalVariables(_cachedStationName, FlowNameMatcher.VIRTUAL_CODE_VARIABLE);
                 if (virtualCodeVars.Length == 0)
                 {
                     LogHelper.Warning($"未找到工位[{_cachedStationName}]的虚拟码变量");
@@ -71,7 +71,7 @@ namespace Samsun.SGamma.StationNode.Features.ResetVirtualCode
                 _cachedResetItems = new List<(string, string)>();
                 foreach (var varDef in virtualCodeVars)
                 {
-                    int virtualCodeIndex = VariableHelper.ExtractNumberSuffix(varDef.Name, "虚拟码");
+                    int virtualCodeIndex = VariableHelper.ExtractNumberSuffix(varDef.Name, FlowNameMatcher.VIRTUAL_CODE_VARIABLE);
                     if (virtualCodeIndex <= 0)
                         continue;
 

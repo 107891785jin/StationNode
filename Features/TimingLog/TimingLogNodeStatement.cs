@@ -56,7 +56,7 @@ namespace Samsun.SGamma.StationNode.Features.TimingLog
                 BoTree<AElementNode> dynamicTree = taskTree;
                 string taskTreeName = dynamicTree?.Data?.Name ?? string.Empty;
 
-                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
+                string stationName = LogElementNodeHelper.GetStationName(taskTreeName) ?? "默认工位";
                 string flowName = string.IsNullOrWhiteSpace(taskTreeName) ? "默认流程" : taskTreeName.Replace("<", "《").Replace(">", "》");
 
                 var indexResult = CalculateIndexAndTotal(dynamicTree);

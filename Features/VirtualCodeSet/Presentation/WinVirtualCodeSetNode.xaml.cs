@@ -531,21 +531,17 @@ namespace Samsun.SGamma.StationNode.Features.VirtualCodeSet.Presentation
                 var workflowDesigner = SdkServices.WorkflowDesigner;
                 var taskTree = workflowDesigner.GetTaskTree(ElementNode);
 
-                var stationName = LogElementNodeHelper.GetStationSegments(taskTree.Data.Name).FirstOrDefault();
+                var stationName = LogElementNodeHelper.GetStationName(taskTree.Data.Name);
 
-                if (allVariables == null || allVariables.Length == 0)
+                if (allVariables == null || allVariables.Length == 0 || string.IsNullOrWhiteSpace(stationName))
                 {
                     return Enumerable.Empty<VariableDefine>();
                 }
 
-                // 过滤出包含指定工位名称的虚拟码，格式为 [工位x]虚拟码x
-                var pattern = new Regex($@"\[{stationName}\]虚拟码(\d+)", RegexOptions.Compiled);
-                return allVariables
-                    .Where(r => r != null && !string.IsNullOrWhiteSpace(r.Name) && r.Name.Contains("虚拟码"))
-                    .Select(r => new { Variable = r, Match = pattern.Match(r.Name) })
-                    .Where(r => r.Match.Success)
-                    .OrderBy(r => int.Parse(r.Match.Groups[1].Value))
-                    .Select(r => r.Variable)
+                // 过滤出包含指定工位名称的虚拟码，格式为 [工位x]虚拟码x；
+                // 工位段与"虚拟码"关键字均按多语言等价识别，兼容英文/泰语界面下录入的变量名
+                return VariableHelper.FindGlobalVariables(stationName, FlowNameMatcher.VIRTUAL_CODE_VARIABLE)
+                    .OrderBy(r => VariableHelper.ExtractNumberSuffix(r.Name, FlowNameMatcher.VIRTUAL_CODE_VARIABLE))
                     .ToList();
             }
             catch (Exception ex)

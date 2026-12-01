@@ -20,6 +20,7 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <summary>
         /// 获取当前流程的工位名称
         /// </summary>
+        /// <remarks>返回值已归一化为持久化原始名，可直接用于拼装变量名、队列组名等配置键。</remarks>
         /// <param name="elementNode">当前节点</param>
         /// <returns>工位名称，失败返回null</returns>
         public static string GetCurrentStationName(AElementNode elementNode)
@@ -31,12 +32,16 @@ namespace Samsun.SGamma.StationNode.Helpers
             BoTree<AElementNode> taskTreeDynamic = taskTree;
             string taskTreeName = taskTreeDynamic.Data.Name;
 
-            return LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+            return LogElementNodeHelper.GetStationName(taskTreeName);
         }
 
         /// <summary>
         /// 根据工位名称和关键字查找全局变量
         /// </summary>
+        /// <remarks>
+        /// 工位名按多语言等价比较（译文与原始名互通），关键字按多语言变体匹配，
+        /// 使英文/泰语界面下录入的变量名（如 [Station1]Virtual Code1）仍能被正确命中。
+        /// </remarks>
         /// <param name="stationName">工位名称</param>
         /// <param name="keyword">变量名关键字（如"虚拟码"、"状态"）</param>
         /// <returns>变量定义数组</returns>
@@ -54,11 +59,11 @@ namespace Samsun.SGamma.StationNode.Helpers
 
                 // 检查是否是当前工位的变量
                 var stationSegments = LogElementNodeHelper.GetStationSegments(item.Name);
-                if (!stationSegments.Any(s => s.Trim() == stationName.Trim()))
+                if (!stationSegments.Any(s => NameNormalizer.AreEquivalent(s, stationName)))
                     return false;
 
-                // 检查是否包含关键字
-                return item.Name.Contains(keyword);
+                // 检查是否包含关键字（工位段已排除在变量名之外，此处仅比对剩余部分即可）
+                return FlowNameMatcher.ContainsKeyword(item.Name, keyword);
             }).ToArray();
         }
 
@@ -119,18 +124,43 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <summary>
         /// 从变量名中提取数字后缀
         /// </summary>
+        /// <remarks>
+        /// 前缀按多语言变体匹配（虚拟码 / Virtual Code / ...），取最后一次命中的位置；
+        /// 前缀为空时按"名称末尾数字"提取（用于 &lt;相机1&gt; → 检测1 之类的列名匹配）。
+        /// </remarks>
         /// <param name="variableName">变量名</param>
         /// <param name="prefix">前缀（如"虚拟码"）</param>
         /// <returns>数字后缀，失败返回0</returns>
         public static int ExtractNumberSuffix(string variableName, string prefix)
         {
+            if (string.IsNullOrWhiteSpace(variableName))
+                return 0;
+
             try
             {
-                int index = variableName.LastIndexOf(prefix);
+                if (string.IsNullOrWhiteSpace(prefix))
+                    return NameNormalizer.ExtractTrailingNumber(variableName);
+
+                int index = -1;
+                int matchedLength = 0;
+
+                foreach (var variant in FlowNameMatcher.GetKeywordVariants(prefix))
+                {
+                    if (string.IsNullOrWhiteSpace(variant))
+                        continue;
+
+                    int variantIndex = variableName.LastIndexOf(variant.Trim(), StringComparison.OrdinalIgnoreCase);
+                    if (variantIndex > index || (variantIndex == index && variant.Trim().Length > matchedLength))
+                    {
+                        index = variantIndex;
+                        matchedLength = variant.Trim().Length;
+                    }
+                }
+
                 if (index < 0)
                     return 0;
 
-                string numberPart = variableName.Substring(index + prefix.Length);
+                string numberPart = variableName.Substring(index + matchedLength).Trim();
                 if (int.TryParse(numberPart, out int result))
                     return result;
             }

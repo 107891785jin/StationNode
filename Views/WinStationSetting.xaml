@@ -1,6 +1,7 @@
-<Window x:Class="Samsun.SGamma.StationNode.Views.WinStationSetting"
+﻿<Window x:Class="Samsun.SGamma.StationNode.Views.WinStationSetting"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Samsun.SGamma.Common.UI;assembly=Samsun.SGamma.Common.UI"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Samsun.SGamma.StationNode.ViewModels"
@@ -9,7 +10,7 @@
         xmlns:hc="https://handyorg.github.io/handycontrol"
         mc:Ignorable="d"
         d:DesignWidth="560" d:DesignHeight="600"
-        Title="工位参数"
+        Title="{ui:Localize '工位参数'}"
         WindowStartupLocation="CenterScreen"
         Width="560"
         Height="600"
@@ -234,7 +235,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="TitleText" Grid.Column="0" Text="工位参数" VerticalAlignment="Center"
+                <TextBlock x:Name="TitleText" Grid.Column="0" Text="{ui:Localize '工位参数'}" VerticalAlignment="Center"
                            Foreground="White" FontSize="14" FontWeight="Bold"
                            Margin="12,0,0,0" />
                 <Button Grid.Column="2"
@@ -254,20 +255,20 @@
                     </TabControl.ItemsPanel>
 
                     <!-- 日志参数 Tab -->
-                    <TabItem x:Name="TabParam" Header="参数" Style="{StaticResource CustomTabItemStyle}">
+                    <TabItem x:Name="TabParam" Header="{ui:Localize '参数'}" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Orientation="Vertical" Margin="10,5,10,5">
 
                             <!-- 日志开关 -->
                             <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
-                                    <TextBlock x:Name="TxtLogSwitchTitle" Text="日志开关" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock x:Name="TxtLogSwitchTitle" Text="{ui:Localize '日志开关'}" Style="{StaticResource SectionTitleStyle}" />
                                     <StackPanel Orientation="Horizontal">
-                                        <CheckBox x:Name="ChkProcessLog" Content="流程日志" IsChecked="{Binding ProcessLogEnabled}" Margin="0,0,32,0" />
-                                        <CheckBox x:Name="ChkTimingLog" Content="耗时日志" IsChecked="{Binding TimingLogEnabled}" Margin="0,0,32,0" />
-                                        <CheckBox x:Name="ChkDebugLog" Content="调试日志" IsChecked="{Binding DebugLogEnabled}" />
+                                        <CheckBox x:Name="ChkProcessLog" Content="{ui:Localize '流程日志'}" IsChecked="{Binding ProcessLogEnabled}" Margin="0,0,32,0" />
+                                        <CheckBox x:Name="ChkTimingLog" Content="{ui:Localize '耗时日志'}" IsChecked="{Binding TimingLogEnabled}" Margin="0,0,32,0" />
+                                        <CheckBox x:Name="ChkDebugLog" Content="{ui:Localize '调试日志'}" IsChecked="{Binding DebugLogEnabled}" />
                                     </StackPanel>
 
-                                    <Button x:Name="BtnLogDir" Content="日志目录" Width="85" Height="32" HorizontalAlignment="Left" Margin="0,20,32,0"
+                                    <Button x:Name="BtnLogDir" Content="{ui:Localize '日志目录'}" Width="85" Height="32" HorizontalAlignment="Left" Margin="0,20,32,0"
                                             FontSize="12" hc:BorderElement.CornerRadius="4"
                                             Click="BtnOpenLogDir_Click" />
                                 </StackPanel>
@@ -276,7 +277,7 @@
                             <!-- 阶段超时设置 -->
                             <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
-                                    <TextBlock x:Name="TxtTimeoutTitle" Text="阶段超时设置（毫秒）" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock x:Name="TxtTimeoutTitle" Text="{ui:Localize '阶段超时设置（毫秒）'}" Style="{StaticResource SectionTitleStyle}" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -288,22 +289,22 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,6">
-                                            <TextBlock x:Name="TxtSummaryTimeout" Text="汇总超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtSummaryTimeout" Text="{ui:Localize '汇总超时'}" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding SummaryTimeout}" Minimum="0" Maximum="3600000"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,6">
-                                            <TextBlock x:Name="TxtMesTimeout" Text="Mes超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtMesTimeout" Text="{ui:Localize 'Mes超时'}" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding MesTimeout}" Minimum="0" Maximum="3600000"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="1" Grid.Column="0">
-                                            <TextBlock x:Name="TxtGradeTimeout" Text="分档超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtGradeTimeout" Text="{ui:Localize '分档超时'}" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding GradeTimeout}" Minimum="0" Maximum="3600000"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="1" Grid.Column="2">
-                                            <TextBlock x:Name="TxtOutputTimeout" Text="输出超时" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtOutputTimeout" Text="{ui:Localize '输出超时'}" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding OutputTimeout}" Minimum="0" Maximum="3600000"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
@@ -314,8 +315,8 @@
                             <!-- 触发异常监控 -->
                             <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
-                                    <TextBlock x:Name="TxtMonitorTitle" Text="连续触发异常监控" Style="{StaticResource SectionTitleStyle}" />
-                                    <CheckBox x:Name="ChkMonitorEnable" Content="启用" IsChecked="{Binding TriggerMonitorEnabled}" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="TxtMonitorTitle" Text="{ui:Localize '连续触发异常监控'}" Style="{StaticResource SectionTitleStyle}" />
+                                    <CheckBox x:Name="ChkMonitorEnable" Content="{ui:Localize '启用'}" IsChecked="{Binding TriggerMonitorEnabled}" Margin="0,0,0,8" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -323,12 +324,12 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock x:Name="TxtMonitorRounds" Text="监控轮次" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtMonitorRounds" Text="{ui:Localize '监控轮次'}" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding TriggerMonitorTotalRounds}" Minimum="1" Maximum="99"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock x:Name="TxtMonitorThreshold" Text="异常阈值" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
+                                            <TextBlock x:Name="TxtMonitorThreshold" Text="{ui:Localize '异常阈值'}" Style="{StaticResource LabelStyle}" Margin="0,0,0,2" />
                                             <hc:NumericUpDown Value="{Binding TriggerMonitorExceptionThreshold}" Minimum="1" Maximum="99"
                                                               hc:BorderElement.CornerRadius="3" Height="26" />
                                         </StackPanel>
@@ -339,7 +340,7 @@
                             <!-- 工位设备配置 -->
                             <Border Style="{StaticResource ModuleCardStyle}">
                                 <StackPanel>
-                                    <TextBlock x:Name="TxtDeviceCfgTitle" Text="工位设备配置" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock x:Name="TxtDeviceCfgTitle" Text="{ui:Localize '工位设备配置'}" Style="{StaticResource SectionTitleStyle}" />
                                     <DataGrid x:Name="DeviceConfigGrid"
                                               ItemsSource="{Binding StationDevices}"
                                               SelectedItem="{Binding SelectedDevice}"
@@ -376,7 +377,7 @@
                                             <Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridSharedRowStyle}" />
                                         </DataGrid.RowStyle>
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn x:Name="ColDevIndex" Header="序号" Width="40">
+                                            <DataGridTemplateColumn x:Name="ColDevIndex" Header="{ui:Localize '序号'}" Width="40">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:TextBox Text="{Binding Index, Mode=OneWay}"
@@ -393,7 +394,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn x:Name="ColDevName" Header="工位名称" Width="130">
+                                            <DataGridTemplateColumn x:Name="ColDevName" Header="{ui:Localize '工位名称'}" Width="130">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:TextBox Text="{Binding Name, Mode=OneWay}"
@@ -410,7 +411,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn x:Name="ColDevType" Header="类型" Width="90">
+                                            <DataGridTemplateColumn x:Name="ColDevType" Header="{ui:Localize '类型'}" Width="90">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <ComboBox ItemsSource="{StaticResource StationTypes}"
@@ -421,7 +422,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn x:Name="ColDevDevice" Header="设备" Width="120">
+                                            <DataGridTemplateColumn x:Name="ColDevDevice" Header="{ui:Localize '设备'}" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:ComboBox ItemsSource="{Binding DeviceList}"
@@ -435,7 +436,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn x:Name="ColDevMonitor" Header="信号监控(ms)" Width="100">
+                                            <DataGridTemplateColumn x:Name="ColDevMonitor" Header="{ui:Localize '信号监控(ms)'}" Width="100">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:NumericUpDown Value="{Binding MonitorTimeMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -448,7 +449,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn x:Name="ColDevMutual" Header="互斥流程" Width="140">
+                                            <DataGridTemplateColumn x:Name="ColDevMutual" Header="{ui:Localize '互斥流程'}" Width="140">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:ComboBox ItemsSource="{Binding DataContext.ExistingStationOptions, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -461,7 +462,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn x:Name="ColDevTimeout" Header="阶段超时(秒)" Width="120">
+                                            <DataGridTemplateColumn x:Name="ColDevTimeout" Header="{ui:Localize '阶段超时(秒)'}" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <hc:NumericUpDown Value="{Binding MqTimeoutSec, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -476,7 +477,7 @@
                                             </DataGridTemplateColumn>
                                         </DataGrid.Columns>
                                     </DataGrid>
-                                    <TextBlock x:Name="TxtDeviceTip" Text="提示：为各工位指定设备后，对应工位中的信号交互节点将直接读取该设备，无需在节点上单独选择；信号监控延时（毫秒）由信号判断节点直接读取，也不在节点上单独配置。"
+                                    <TextBlock x:Name="TxtDeviceTip" Text="{ui:Localize '提示：为各工位指定设备后，对应工位中的信号交互节点将直接读取该设备，无需在节点上单独选择；信号监控延时（毫秒）由信号判断节点直接读取，也不在节点上单独配置。'}"
                                                FontSize="11" Foreground="{DynamicResource TextBrushSecondary}"
                                                Margin="0,8,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -488,15 +489,15 @@
                     <!-- 管理 Tab -->
 
                     <!-- 说明 Tab -->
-                    <TabItem x:Name="TabDoc" Header="说明" Style="{StaticResource CustomTabItemStyle}">
+                    <TabItem x:Name="TabDoc" Header="{ui:Localize '说明'}" Style="{StaticResource CustomTabItemStyle}">
                         <StackPanel Margin="12,8,12,12" Orientation="Vertical">
                             <Expander Style="{StaticResource SectionExpander}" IsExpanded="True">
                                 <Expander.Header>
-                                    <TextBlock Text="版本更新汇总" FontSize="13" FontWeight="Bold"
+                                    <TextBlock Text="{ui:Localize '版本更新汇总'}" FontSize="13" FontWeight="Bold"
                                                Foreground="{DynamicResource PrimaryBrush}" />
                                 </Expander.Header>
                                 <StackPanel Orientation="Vertical" Margin="0">
-                                    <TextBlock Text="当前版本" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
+                                    <TextBlock Text="{ui:Localize '当前版本'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4" />
                                     <TextBlock Text="{x:Static models:NodeVersionInfo.NodeVersion}" FontSize="12" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8" />
 
                                     <Expander Style="{StaticResource SectionExpander}" >
@@ -504,18 +505,18 @@
                                             <TextBlock Text="V1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
-                                            <TextBlock Text="新增：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
-                                            <TextBlock Text="• 触发日志、阶段日志、检测日志增加CT计算" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 流程状态判断/设置节点启用" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 虚拟码重置节点启用" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 发送开始/结束信号节点启用" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="修改：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,2" />
-                                            <TextBlock Text="• 目录按小时命名：年月日时/日志.txt（流程/检测/警告/异常/耗时节点）" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 触发异常时取消时间日志打印" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 流程日志分档结束阶段增加分档结果打印" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 时间日志打印格式重构" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 检测日志阶段间隔超过1s后缀增加★★★" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 虚拟码设置节点自动判断虚拟码是否不同" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '新增：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 触发日志、阶段日志、检测日志增加CT计算'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 流程状态判断/设置节点启用'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 虚拟码重置节点启用'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 发送开始/结束信号节点启用'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '修改：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 目录按小时命名：年月日时/日志.txt（流程/检测/警告/异常/耗时节点）'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 触发异常时取消时间日志打印'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 流程日志分档结束阶段增加分档结果打印'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 时间日志打印格式重构'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 检测日志阶段间隔超过1s后缀增加★★★'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 虚拟码设置节点自动判断虚拟码是否不同'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 
@@ -524,9 +525,9 @@
                                             <TextBlock Text="V1.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
-                                            <TextBlock Text="修改：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
-                                            <TextBlock Text="• 触发异常触发日志、阶段日志CT计算逻辑优化" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 触发异常日志打印内容优化，去除多余内容" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '修改：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 触发异常触发日志、阶段日志CT计算逻辑优化'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 触发异常日志打印内容优化，去除多余内容'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 
@@ -535,8 +536,8 @@
                                             <TextBlock Text="V2.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
-                                            <TextBlock Text="新增：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
-                                            <TextBlock Text="• 增加输出阶段对应日志节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '新增：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 增加输出阶段对应日志节点'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 
@@ -545,8 +546,8 @@
                                             <TextBlock Text="V2.1.2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
-                                            <TextBlock Text="修改：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
-                                            <TextBlock Text="• 分档结束获取复合分档结果优化适配" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '修改：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 分档结束获取复合分档结果优化适配'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 
@@ -555,20 +556,20 @@
                                             <TextBlock Text="V3.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
-                                            <TextBlock Text="新增：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
-                                            <TextBlock Text="• 新增打印阈值参数（-1代表全打印）" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 新增统计间隔参数，定期输出最小/最大/平均值" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 调试日志节点初始版本，支持引用文本变量、异步/同步写入切换" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 调试日志按流程名分组，首节点输出Start，末节点输出End" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 判断开始/结束信号节点初始版本" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 发送分档/完成信号节点启用" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 发送/接收汇总队列节点初始版本" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 复位流程节点从独立子项目集成到工位节点项目" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="修改：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,2" />
-                                            <TextBlock Text="• 检测节点修改为阶段类型" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 耗时节点取消分类区分，改为按流程名区分" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '新增：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 新增打印阈值参数（-1代表全打印）'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 新增统计间隔参数，定期输出最小/最大/平均值'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 调试日志节点初始版本，支持引用文本变量、异步/同步写入切换'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 调试日志按流程名分组，首节点输出Start，末节点输出End'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 判断开始/结束信号节点初始版本'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 发送分档/完成信号节点启用'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 发送/接收汇总队列节点初始版本'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 复位流程节点从独立子项目集成到工位节点项目'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '修改：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 检测节点修改为阶段类型'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 耗时节点取消分类区分，改为按流程名区分'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="• 日志命名格式改为：{耗时} [流程名] 日志 HH时.txt" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 复位流程节点改为流程任务勾选列表，默认勾选当前工位的检测流程" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 复位流程节点改为流程任务勾选列表，默认勾选当前工位的检测流程'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 
@@ -577,10 +578,10 @@
                                             <TextBlock Text="V3.2.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
-                                            <TextBlock Text="新增：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
-                                            <TextBlock Text="• 增加分档请求节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="修改：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,2" />
-                                            <TextBlock Text="• 分离工位参数与工位设置界面" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '新增：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 增加分档请求节点'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '修改：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 分离工位参数与工位设置界面'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 
@@ -589,28 +590,28 @@
                                             <TextBlock Text="V4.1.1" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
                                         </Expander.Header>
                                         <StackPanel Orientation="Vertical" Margin="0">
-                                            <TextBlock Text="新增：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
-                                            <TextBlock Text="• 参数界面工位配置增加流程类型设置" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 工位类型为MQ时，可选择指定工位卡控流程" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 检测阶段节点增加循环次数设置" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 新增流程阶段节点：结束流程中按放置顺序自动识别为汇总、Mes、分档、输出，自动打印阶段开始/结束日志，可替换流程日志节点中手动添加的对应开始/结束节点" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="修改：" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,2" />
-                                            <TextBlock Text="• 节点输出统一前两项为返回状态、返回信息" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 收到开始信号日志增加流程监控状态打印" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 警告、异常节点打印引用内容，取消固定模板" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 流程状态设置节点改为阶段类型" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 虚拟码设置节点改为阶段类型" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 检测阶段节点调整触发时机获取时间" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 卡控改为成对互斥卡控：后段流程改为互斥流程，选择互斥流程后对方自动回选本工位，所有工位类型均可参与互相卡控" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 工位类型增加手动机、直线搬运，飞拍更名为直线飞拍" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 流程日志节点输出增加触发状态信息、连续触发异常信息；连续触发异常改为连续异常状态；打印内容仅输出日志内容" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 流程日志节点End序列精简为 收到结束信号/重置结束信号/-----End，阶段开始/结束打印由流程阶段节点接管" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 开始流程信号发送节点发送值按次序 3、4、5、6、2；结束流程保持 3、4、2" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 检测阶段节点循环次数默认 1 次，0 表示不执行该检测阶段" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 去除独立检测日志开关，触发/阶段/检测日志统一由流程日志开关控制；关闭后检测阶段不再生成触发/阶段/检测日志" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 工位参数中流程日志开关保存后立即生效（同步运行内存，无需重启）；关闭后缓冲残留一并丢弃，不再落盘" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• 检测阶段开始时间改为以首次有效触发时间为准，等待相机触发的空档不再计入阶段耗时" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="• -----关闭 生命周期日志改为同步落盘，进程关闭阶段不再因日志管线停止而丢失" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '新增：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 参数界面工位配置增加流程类型设置'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 工位类型为MQ时，可选择指定工位卡控流程'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 检测阶段节点增加循环次数设置'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 新增流程阶段节点：结束流程中按放置顺序自动识别为汇总、Mes、分档、输出，自动打印阶段开始/结束日志，可替换流程日志节点中手动添加的对应开始/结束节点'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '修改：'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,2" />
+                                            <TextBlock Text="{ui:Localize '• 节点输出统一前两项为返回状态、返回信息'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 收到开始信号日志增加流程监控状态打印'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 警告、异常节点打印引用内容，取消固定模板'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 流程状态设置节点改为阶段类型'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 虚拟码设置节点改为阶段类型'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 检测阶段节点调整触发时机获取时间'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 卡控改为成对互斥卡控：后段流程改为互斥流程，选择互斥流程后对方自动回选本工位，所有工位类型均可参与互相卡控'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 工位类型增加手动机、直线搬运，飞拍更名为直线飞拍'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 流程日志节点输出增加触发状态信息、连续触发异常信息；连续触发异常改为连续异常状态；打印内容仅输出日志内容'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 流程日志节点End序列精简为 收到结束信号/重置结束信号/-----End，阶段开始/结束打印由流程阶段节点接管'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 开始流程信号发送节点发送值按次序 3、4、5、6、2；结束流程保持 3、4、2'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 检测阶段节点循环次数默认 1 次，0 表示不执行该检测阶段'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 去除独立检测日志开关，触发/阶段/检测日志统一由流程日志开关控制；关闭后检测阶段不再生成触发/阶段/检测日志'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 工位参数中流程日志开关保存后立即生效（同步运行内存，无需重启）；关闭后缓冲残留一并丢弃，不再落盘'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• 检测阶段开始时间改为以首次有效触发时间为准，等待相机触发的空档不再计入阶段耗时'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{ui:Localize '• -----关闭 生命周期日志改为同步落盘，进程关闭阶段不再因日志管线停止而丢失'}" FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Expander>
 
@@ -629,9 +630,9 @@
                         <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width="auto" />
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="BtnCancel" Grid.Column="1" Content="取消" Width="85" Height="32" Margin="0,0,8,0"
+                    <Button x:Name="BtnCancel" Grid.Column="1" Content="{ui:Localize '取消'}" Width="85" Height="32" Margin="0,0,8,0"
                             FontSize="13" hc:BorderElement.CornerRadius="4" IsCancel="True" />
-                    <Button x:Name="BtnSave" Grid.Column="2" Content="保存" Width="85" Height="32"
+                    <Button x:Name="BtnSave" Grid.Column="2" Content="{ui:Localize '保存'}" Width="85" Height="32"
                             FontSize="13" hc:BorderElement.CornerRadius="4"
                             Style="{StaticResource ButtonPrimary}" IsDefault="True" Click="BtnSave_Click"
                             FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}" />

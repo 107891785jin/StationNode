@@ -51,7 +51,7 @@ namespace Samsun.SGamma.StationNode.Features.SummaryQueue.Clear
                 BoTree<AElementNode> taskTreeDynamic = taskTree;
                 string taskTreeName = taskTreeDynamic?.Data?.Name ?? string.Empty;
 
-                _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                _cachedStationName = LogElementNodeHelper.GetStationName(taskTreeName);
 
                 if (string.IsNullOrWhiteSpace(_cachedStationName))
                 {

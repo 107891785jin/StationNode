@@ -55,7 +55,7 @@ namespace Samsun.SGamma.StationNode.Runtime.Execution
 
             string taskTreeName = taskTree.Data.Name;
             return new NodeIdentifier(
-                LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault(),
+                LogElementNodeHelper.GetStationName(taskTreeName),
                 LogElementNodeHelper.GetProcessTypeByContains(taskTreeName),
                 NodeIndexHelper.SameTypeIndex(taskTree, elementNode),
                 taskTreeName,

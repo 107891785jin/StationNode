@@ -72,7 +72,7 @@ namespace Samsun.SGamma.StationNode.Features.ProcessLog
                 BoTree<AElementNode> taskTree = _cachedTaskTree;
                 string taskTreeName = taskTree.Data.Name;
 
-                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                string stationName = LogElementNodeHelper.GetStationName(taskTreeName);
                 string cameraInfo = LogElementNodeHelper.GetCameraInfo(taskTreeName);
                 var processType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
                 if (processType == null)

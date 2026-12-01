@@ -52,7 +52,7 @@ namespace Samsun.SGamma.StationNode.Features.SendBinRequest
 
                 BoTree<AElementNode> taskTreeDynamic = taskTree;
                 string taskTreeName = taskTreeDynamic?.Data?.Name ?? string.Empty;
-                _cachedStationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                _cachedStationName = LogElementNodeHelper.GetStationName(taskTreeName);
             }
             catch (Exception ex)
             {

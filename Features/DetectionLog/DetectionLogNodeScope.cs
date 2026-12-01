@@ -240,7 +240,7 @@ namespace Samsun.SGamma.StationNode.Features.DetectionLog
                 BoTree<AElementNode> dynamicTree = taskTree;
                 string taskTreeName = dynamicTree?.Data?.Name ?? string.Empty;
 
-                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
+                string stationName = LogElementNodeHelper.GetStationName(taskTreeName) ?? "默认工位";
                 string detectionName = LogElementNodeHelper.GetCameraInfo(taskTreeName) ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(detectionName))
                     detectionName = "未命名检测";

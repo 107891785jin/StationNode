@@ -36,6 +36,11 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// 从文本中提取中括号内的工位名称
         /// 命名规范：[xxx工位] 流程日志 10时.txt
         /// </summary>
+        /// <remarks>
+        /// 任务名是创建时写入的原始文本，不随界面语言变化，因此"工位"关键字按
+        /// <see cref="FlowNameMatcher"/> 的多语言变体识别（英文/泰语界面下录入的 [Station1] 同样可取到）。
+        /// 多个中括号且都不含工位关键字时回退第一个中括号，避免整段取不到导致工位名丢失。
+        /// </remarks>
         /// <param name="source">原始字符串，如任务树名称</param>
         /// <returns>中括号内的工位名称列表，未找到返回空列表</returns>
         public static List<string> GetStationSegments(string source)
@@ -55,49 +60,91 @@ namespace Samsun.SGamma.StationNode.Helpers
                 var content = matches[0].Groups[1].Value.Trim();
                 if (!string.IsNullOrWhiteSpace(content))
                     results.Add(content);
+
+                return results;
             }
-            else
+
+            // 多个中括号：优先取包含"工位"关键字的内容
+            foreach (Match match in matches)
             {
-                // 多个中括号：优先取包含"工位"关键字的内容
-                foreach (Match match in matches)
+                var content = match.Groups[1].Value.Trim();
+                if (!string.IsNullOrWhiteSpace(content) && FlowNameMatcher.ContainsKeyword(content, FlowNameMatcher.STATION))
                 {
-                    var content = match.Groups[1].Value.Trim();
-                    if (!string.IsNullOrWhiteSpace(content) && content.Contains("工位".ToLanguage()))
-                    {
-                        results.Add(content);
-                        break;
-                    }
+                    results.Add(content);
+                    return results;
                 }
             }
+
+            // 兜底：各段都不含工位关键字时取第一段（旧实现直接返回空，会退化为"默认工位"）
+            var first = matches[0].Groups[1].Value.Trim();
+            if (!string.IsNullOrWhiteSpace(first))
+                results.Add(first);
 
             return results;
         }
 
         /// <summary>
-        /// 从文本中提取尖括号内的相机信息
-        /// 命名规范：[xxx工位]<相机1>检测
+        /// 取得任务名对应的工位名（已归一化为持久化原始名）
         /// </summary>
+        /// <remarks>
+        /// 任务名中的工位段可能是译文（英文/泰语界面下创建的流程），
+        /// 归一化后可直接用于工位配置键、全局变量名、队列组名的精确拼装。
+        /// </remarks>
         /// <param name="source">原始字符串，如任务树名称</param>
-        /// <returns>相机信息（如 "相机1"），未找到返回 null</returns>
+        /// <returns>归一化后的工位名；未找到返回 null</returns>
+        public static string? GetStationName(string source)
+        {
+            var segment = GetStationSegments(source).FirstOrDefault();
+            return NameNormalizer.ToCanonicalStationName(segment);
+        }
+
+        /// <summary>
+        /// 从文本中提取尖括号内的检测（相机）名称
+        /// 命名规范：[xxx工位]&lt;相机1&gt;检测
+        /// </summary>
+        /// <remarks>
+        /// 队列列名与检测日志文件名固定使用中文原始名「检测N」（见 StationQueueProvisioner），
+        /// 因此这里按末尾编号归一为「检测N」，使 &lt;相机1&gt; / &lt;Camera1&gt; / &lt;采集1&gt; 命中同一列、同一日志文件；
+        /// 无编号时仅做"采集→检测"同义归一，保留其余文本。
+        /// </remarks>
+        /// <param name="source">原始字符串，如任务树名称</param>
+        /// <returns>检测名称（如 "检测1"），未找到返回 null</returns>
         public static string? GetCameraInfo(string source)
         {
             if (string.IsNullOrWhiteSpace(source))
                 return null;
 
             var match = AngleBracketPattern.Match(source);
+            if (!match.Success)
+                return null;
 
-            return match.Success ? match.Groups[1].Value.Trim().Replace("采集", "检测") : null;
+            string content = match.Groups[1].Value.Trim();
+            if (string.IsNullOrWhiteSpace(content))
+                return null;
+
+            int number = NameNormalizer.ExtractTrailingNumber(content);
+            if (number > 0)
+                return $"{FlowNameMatcher.DETECTION}{number}";
+
+            // 无编号：把各语言写法下的"采集"统一为"检测"，其余文本保持原样
+            foreach (var variant in FlowNameMatcher.GetKeywordVariants(FlowNameMatcher.COLLECTION))
+            {
+                if (string.IsNullOrWhiteSpace(variant) || content.IndexOf(variant, StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+
+                content = content.Replace(variant, FlowNameMatcher.DETECTION, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return content;
         }
 
         /// <summary>
         /// 判断任务树是否为检测流程（名称包含"检测"关键字）
         /// </summary>
+        /// <remarks>工位段不参与判断，避免"检测工位"之类的工位名把全部流程误判为检测流程。</remarks>
         public static bool IsDetectionProcess(string taskTreeName)
         {
-            if (string.IsNullOrWhiteSpace(taskTreeName))
-                return false;
-
-            return taskTreeName.Contains("检测".ToLanguage());
+            return FlowNameMatcher.TaskNameContains(taskTreeName, FlowNameMatcher.DETECTION);
         }
 
         /// <summary>
@@ -119,6 +166,11 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <summary>
         /// 从任务树名称中识别流程类型，按优先级匹配第一个命中的类型
         /// </summary>
+        /// <remarks>
+        /// 任务名不随界面语言变化，但可能在英文/泰语界面下录入（如 began、initialization），
+        /// 故关键字统一走 <see cref="FlowNameMatcher"/> 的多语言识别，与当前界面语言无关。
+        /// 识别顺序：整名精确匹配 → 尖括号段（相机/流程段）→ 去掉工位段后的任务名 → 原任务名。
+        /// </remarks>
         /// <param name="taskTreeName">任务树名称</param>
         /// <returns>匹配的流程类型，无匹配返回 null</returns>
         public static ProcessType? GetProcessTypeByContains(string taskTreeName)
@@ -126,26 +178,26 @@ namespace Samsun.SGamma.StationNode.Helpers
             if (string.IsNullOrWhiteSpace(taskTreeName))
                 return null;
 
-            if (taskTreeName.ToLower() == "结束".ToLanguage())
+            if (FlowNameMatcher.IsKeyword(taskTreeName, FlowNameMatcher.END))
                 return ProcessType.DebuggingMode;
-            if (taskTreeName.ToLower() == "初始化".ToLanguage())
+            if (FlowNameMatcher.IsKeyword(taskTreeName, FlowNameMatcher.INIT))
                 return ProcessType.MeasurementMode;
-            if (taskTreeName.ToLower() == "复位".ToLanguage())
+            if (FlowNameMatcher.IsKeyword(taskTreeName, FlowNameMatcher.RESET))
                 return ProcessType.Reset;
 
             var bracketContent = ExtractBracketContent(taskTreeName);
             if (string.IsNullOrWhiteSpace(bracketContent))
+                bracketContent = FlowNameMatcher.StripStationSegments(taskTreeName);
+            if (string.IsNullOrWhiteSpace(bracketContent))
                 bracketContent = taskTreeName;
 
-            var lowerContent = bracketContent.ToLower();
-
-            if (lowerContent.Contains("开始".ToLanguage()))
+            if (FlowNameMatcher.ContainsKeyword(bracketContent, FlowNameMatcher.START))
                 return ProcessType.Start;
-            if (lowerContent.Contains("采集".ToLanguage()))
+            if (FlowNameMatcher.ContainsKeyword(bracketContent, FlowNameMatcher.COLLECTION))
                 return ProcessType.Collection;
-            if (lowerContent.Contains("检测".ToLanguage()))
+            if (FlowNameMatcher.ContainsKeyword(bracketContent, FlowNameMatcher.DETECTION))
                 return ProcessType.Detect;
-            if (lowerContent.Contains("结束".ToLanguage()))
+            if (FlowNameMatcher.ContainsKeyword(bracketContent, FlowNameMatcher.END))
                 return ProcessType.End;
 
             return null;
@@ -265,17 +317,19 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <summary>
         /// 从全局变量中提取指定工位的虚拟码，并按虚拟码编号升序排列
         /// </summary>
-        /// <param name="stationName">指定工位名称</param>
+        /// <param name="stationName">指定工位名称（允许为译文，内部按原始名归一化后查找）</param>
         /// <returns>当前工位按编号升序后的虚拟码值列表</returns>
         public static List<string> ExtractVirtualCodesFromGlobalVariables(string stationName)
         {
             if (string.IsNullOrWhiteSpace(stationName))
                 return new List<string>();
 
+            string canonicalStation = NameNormalizer.ToCanonicalStationName(stationName);
+
             try
             {
-                // 使用 VariableHelper 查找虚拟码变量
-                var virtualCodeVars = VariableHelper.FindGlobalVariables(stationName, "虚拟码");
+                // 使用 VariableHelper 查找虚拟码变量（工位与关键字均按多语言等价匹配）
+                var virtualCodeVars = VariableHelper.FindGlobalVariables(canonicalStation, FlowNameMatcher.VIRTUAL_CODE_VARIABLE);
                 if (virtualCodeVars.Length == 0)
                     return new List<string>();
 
@@ -285,7 +339,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 foreach (var varDef in virtualCodeVars)
                 {
                     // 提取虚拟码编号
-                    int codeNum = VariableHelper.ExtractNumberSuffix(varDef.Name, "虚拟码");
+                    int codeNum = VariableHelper.ExtractNumberSuffix(varDef.Name, FlowNameMatcher.VIRTUAL_CODE_VARIABLE);
                     if (codeNum <= 0)
                         continue;
 
@@ -298,7 +352,7 @@ namespace Samsun.SGamma.StationNode.Helpers
             }
             catch (Exception ex)
             {
-                LogHelper.Warning($"提取虚拟码失败: 工位={stationName}, {ex.Message}");
+                LogHelper.Warning($"提取虚拟码失败: 工位={canonicalStation}, {ex.Message}");
             }
 
             return new List<string>();
@@ -307,10 +361,11 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <summary>
         /// 从所有全局变量中提取全部工位名称，自动去重
         /// </summary>
-        /// <returns>所有不重复的工位名称列表</returns>
+        /// <remarks>变量名中的工位段可能是译文，统一归一化为持久化原始名后再去重，避免同一工位出现多条。</remarks>
+        /// <returns>所有不重复的工位名称列表（原始名）</returns>
         public static List<string> GetAllStationNamesFromGlobalVariables()
         {
-            HashSet<string> stationSet = new HashSet<string>();
+            HashSet<string> stationSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -322,10 +377,9 @@ namespace Samsun.SGamma.StationNode.Helpers
                     if (string.IsNullOrWhiteSpace(item.Name))
                         continue;
 
-                    var stationSegments = GetStationSegments(item.Name);
-                    foreach (var seg in stationSegments)
+                    foreach (var seg in GetStationSegments(item.Name))
                     {
-                        string station = seg.Trim();
+                        string station = NameNormalizer.ToCanonicalStationName(seg);
                         if (!string.IsNullOrWhiteSpace(station))
                             stationSet.Add(station);
                     }
