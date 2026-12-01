@@ -204,20 +204,35 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             }
 
             // 同步等待处理线程结束
+            bool allCompleted = false;
             try
             {
                 if (processingTasksToWait != null)
-                    Task.WaitAll(processingTasksToWait, GetStopWaitTimeout());
+                    allCompleted = Task.WaitAll(processingTasksToWait, GetStopWaitTimeout());
+                else
+                    allCompleted = true;
             }
-            catch (AggregateException) { }
+            catch (AggregateException)
+            {
+                allCompleted = false;
+            }
 
-            // 同步刷盘缓冲区和排空队列
+            // 同步刷盘缓冲区
             StopBufferTimer();
             FlushAllProcessLogBuffers();
-            DrainRemainingTasks();
 
-            // 清理资源
-            ctsToDispose?.Dispose();
+            if (allCompleted)
+            {
+                // 消费者已全部退出：排空残留队列后才允许释放取消源
+                DrainRemainingTasks();
+                ctsToDispose?.Dispose();
+            }
+            else
+            {
+                // 消费者仍在运行：排空会与其并发写同一文件，改为跳过并保留取消源，
+                // 避免 Dispose 后消费者下一次 WaitAsync 抛 ObjectDisposedException 导致分片线程死亡
+                BackgroundThreadLog.ErrorAlways("日志后台线程未在超时时间内退出，已跳过队列排空并保留取消源，剩余日志可能滞留，请检查磁盘/杀毒占用");
+            }
         }
 
         private static TimeSpan GetStopWaitTimeout()
@@ -271,8 +286,9 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             }
 
             var task = new TextLogWriteTask(request);
-            EnqueueTask(task);
+            // 先计数再入队：入队可能因停机/积压降级为同步执行，同步路径完成时会扣减计数
             Interlocked.Add(ref _pendingTextLogEntryCount, task.EntryCount);
+            EnqueueTask(task);
             BackgroundThreadLog.Info($"[TextLogWriter] 请求已入队，队列大小: {PendingTaskCount}, 待写入日志条目总数={TotalPendingLogEntryCount}");
 
             CheckBufferEntryCountThreshold();
@@ -390,14 +406,64 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             }
         }
 
+        /// <summary>单分片队列积压上限，超过后降级为同步写入，避免内存无界增长</summary>
+        private const int MaxPendingTaskCountPerShard = 2000;
+
+        /// <summary>缓冲区定时器创建守卫，避免并发重复创建导致 Timer 泄漏</summary>
+        private int _bufferTimerCreating;
+
         /// <summary>
-        /// 按文件键路由任务到对应分片队列并唤醒消费者
+        /// 按文件键路由任务到对应分片队列并唤醒消费者。
+        /// 停机中或分片积压超限时降级为同步写入，保证日志不丢且队列不再增长。
         /// </summary>
-        private void EnqueueTask(LogWriteTask task)
+        /// <returns>true=已入队；false=已同步执行（调用方无需再按异步完成处理）</returns>
+        private bool EnqueueTask(LogWriteTask task)
         {
+            if (task == null)
+                return false;
+
             var shard = _shards[GetShardIndex(task.FileKey)];
+            bool isStopping = Volatile.Read(ref _isStopping) == 1;
+
+            if (isStopping || shard.Queue.Count >= MaxPendingTaskCountPerShard)
+            {
+                ExecuteTaskInline(task, isStopping ? "停机中" : "队列积压超限");
+                return false;
+            }
+
             shard.Queue.Enqueue(task);
             shard.Signal.Release();
+            return true;
+        }
+
+        /// <summary>
+        /// 同步执行任务（兜底路径）：计数与异步路径保持一致，异常不外抛
+        /// </summary>
+        private void ExecuteTaskInline(LogWriteTask task, string reason)
+        {
+            try
+            {
+                task.ExecuteAsync().GetAwaiter().GetResult();
+                Interlocked.Increment(ref _completedTaskCount);
+                ReleasePendingCount(task);
+                TaskCompleted?.Invoke(task.Description, true, null);
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Increment(ref _failedTaskCount);
+                ReleasePendingCount(task);
+                BackgroundThreadLog.Error($"任务执行失败(同步兜底-{reason}): {task.Description}", ex);
+                TaskCompleted?.Invoke(task.Description, false, ex);
+            }
+        }
+
+        /// <summary>
+        /// 扣减待写入条目计数（仅文本任务计过数）
+        /// </summary>
+        private void ReleasePendingCount(LogWriteTask task)
+        {
+            if (task is TextLogWriteTask textTask)
+                Interlocked.Add(ref _pendingTextLogEntryCount, -textTask.EntryCount);
         }
 
         /// <summary>
@@ -457,6 +523,15 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     shard.Signal.Release();
             }
 
+            // 先等待消费者退出，再刷盘与排空，避免两个写者并发写同一文件
+            try
+            {
+                var pendingTasks = _processingTasks.Where(t => t != null).ToArray();
+                if (pendingTasks.Length > 0)
+                    Task.WaitAll(pendingTasks, GetStopWaitTimeout());
+            }
+            catch (AggregateException) { }
+
             // 先刷盘缓冲区，再排空队列
             StopBufferTimer();
             FlushAllProcessLogBuffers();
@@ -476,7 +551,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     try
                     {
                         BackgroundThreadLog.Warning($"[LogWriteManager] 等待写入的日志条目总数超过阈值: {total} > {BufferEntryCountThreshold}");
-                        Common.UI.Extensions.TipExtension.Info($"等待写入的日志条目总数超过{BufferEntryCountThreshold},请考虑减少日志写入");
+                        // 不再从后台线程直接弹 UI 提示（避免非 UI 线程操作界面/与 UI 线程互等），
+                        // 由订阅 BufferEntryCountExceeded 的界面侧自行切线程展示
                         BufferEntryCountExceeded?.Invoke(total);
                     }
                     catch (Exception ex)
@@ -623,6 +699,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                             Entries = timeLogEntries
                         };
                         var task = new TextLogWriteTask(timeLogRequest);
+                        // 时间日志任务同样占用待写入计数，否则完成时的扣减会让计数永久负漂移
+                        Interlocked.Add(ref _pendingTextLogEntryCount, task.EntryCount);
                         EnqueueTask(task);
                         BackgroundThreadLog.Info($"[TimeLogGenerator] 时间日志已生成并入队: 工位={stationName}, 缓存条目数={cache.Count}");
                     }
@@ -867,7 +945,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
             if (request.Entries == null || request.Entries.Count == 0)
                 return;
 
-            var stationName = request.StationName;
+            // 工位名归一后再作为缓冲区键，保证同一工位的不同语言写法共用一份缓冲与同一份文件
+            var stationName = LogFileHelper.NormalizeStationName(request.StationName);
             var outputRoot = request.OutputRootDirectory;
             var utcNow = DateTime.UtcNow;
             var entryCount = request.Entries.Count;
@@ -886,8 +965,8 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
                     if (entry == null || string.IsNullOrWhiteSpace(entry.Content))
                         continue;
 
-                    var normalized = LogFileHelper.NormalizeTextContent(entry.Content);
-                    buffer.Entries.Add(new LogEntryWithTime(entry.TimeValue, normalized, entry.SkipTimeStamp)
+                    // 正文原样入缓冲：不做转义替换，保证审计内容与生成内容完全一致
+                    buffer.Entries.Add(new LogEntryWithTime(entry.TimeValue, entry.Content, entry.SkipTimeStamp)
                     {
                         SortOrder = Interlocked.Increment(ref _bufferSortOrderCounter)
                     });
@@ -916,18 +995,26 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         private void EnsureBufferTimerStarted()
         {
-            if (_processLogBufferTimer == null)
+            if (Volatile.Read(ref _processLogBufferTimer) != null)
+                return;
+
+            // 单线程创建：Interlocked 守卫避免并发下创建两个 Timer 并泄漏其中一个
+            if (Interlocked.CompareExchange(ref _bufferTimerCreating, 1, 0) != 0)
+                return;
+
+            try
             {
-                lock (_processLogBufferLock)
+                if (_processLogBufferTimer == null)
                 {
-                    if (_processLogBufferTimer == null)
-                    {
-                        _processLogBufferTimer = new System.Threading.Timer(
-                            OnProcessLogBufferTimer, null,
-                            ProcessLogBufferFlushIntervalMs,
-                            ProcessLogBufferFlushIntervalMs);
-                    }
+                    _processLogBufferTimer = new System.Threading.Timer(
+                        OnProcessLogBufferTimer, null,
+                        ProcessLogBufferFlushIntervalMs,
+                        ProcessLogBufferFlushIntervalMs);
                 }
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _bufferTimerCreating, 0);
             }
         }
 

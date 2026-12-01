@@ -1,5 +1,6 @@
 <UserControl x:Class="Samsun.SGamma.StationNode.Views.StationSettingButton"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:ui="clr-namespace:Samsun.SGamma.Common.UI;assembly=Samsun.SGamma.Common.UI"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:hc="https://handyorg.github.io/handycontrol">
     <StackPanel Orientation="Horizontal">
@@ -10,7 +11,7 @@
                 VerticalAlignment="Stretch"
                 BorderBrush="{DynamicResource PrimaryBrush}"
                 Click="ParamButtonClick"
-                Content="工位参数"
+                Content="{ui:Localize '工位参数'}"
                 Foreground="{DynamicResource PrimaryBrush}" />
         <Button x:Name="settingButton"
                 MinWidth="96"
@@ -18,7 +19,7 @@
                 VerticalAlignment="Stretch"
                 BorderBrush="{DynamicResource PrimaryBrush}"
                 Click="SettingButtonClick"
-                Content="工位设置"
+                Content="{ui:Localize '工位设置'}"
                 Foreground="{DynamicResource PrimaryBrush}" />
     </StackPanel>
 </UserControl>

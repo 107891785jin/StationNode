@@ -536,14 +536,30 @@ namespace Samsun.SGamma.StationNode.Views
                     return Enumerable.Empty<VariableDefine>();
                 }
 
-                // 过滤出包含指定工位名称的虚拟码，格式为 [工位x]虚拟码x
-                var pattern = new Regex($@"\[{stationName}\]虚拟码(\d+)", RegexOptions.Compiled);
-                return allVariables
-                    .Where(r => r != null && !string.IsNullOrWhiteSpace(r.Name) && r.Name.Contains("虚拟码"))
-                    .Select(r => new { Variable = r, Match = pattern.Match(r.Name) })
-                    .Where(r => r.Match.Success)
-                    .OrderBy(r => int.Parse(r.Match.Groups[1].Value))
-                    .Select(r => r.Variable)
+                // 过滤出属于当前工位的虚拟码变量，格式为 [工位x]虚拟码x（工位名与关键字均按多语言等价匹配）
+                var matched = new List<(VariableDefine Variable, int Number)>();
+                foreach (var variable in allVariables)
+                {
+                    if (variable == null || string.IsNullOrWhiteSpace(variable.Name))
+                        continue;
+
+                    if (!FlowNameMatcher.ContainsKeyword(variable.Name, FlowNameMatcher.VirtualCodeKeyword))
+                        continue;
+
+                    var segments = LogElementNodeHelper.GetStationSegments(variable.Name);
+                    if (!segments.Any(segment => NameNormalizer.AreEquivalent(segment, stationName)))
+                        continue;
+
+                    int number = VariableHelper.ExtractNumberSuffix(variable.Name, FlowNameMatcher.VirtualCodeKeyword);
+                    if (number <= 0)
+                        continue;
+
+                    matched.Add((variable, number));
+                }
+
+                return matched
+                    .OrderBy(item => item.Number)
+                    .Select(item => item.Variable)
                     .ToList();
             }
             catch (Exception ex)

@@ -160,6 +160,9 @@ namespace Samsun.SGamma.StationNode.Helpers
                 if (string.IsNullOrWhiteSpace(station))
                     continue;
 
+                // 同一工位可能以不同语言写法出现（工位1 / Station1），归并到首个已记录的写法
+                station = NameNormalizer.FindEquivalent(station, stationTypes.Keys) ?? station;
+
                 var processType = LogElementNodeHelper.GetProcessTypeByContains(tni.Item1);
                 if (processType == null)
                     continue;
@@ -250,6 +253,11 @@ namespace Samsun.SGamma.StationNode.Helpers
                 if (string.IsNullOrWhiteSpace(stationName) || seen.Contains(stationName))
                     continue;
 
+                // 等价写法（工位1 / Station1）只保留一次，避免模板下拉重复
+                var duplicated = result.Any(exists => NameNormalizer.AreEquivalent(exists, stationName));
+                if (duplicated)
+                    continue;
+
                 seen.Add(stationName);
                 result.Add(stationName);
             }
@@ -275,16 +283,15 @@ namespace Samsun.SGamma.StationNode.Helpers
                     existingTasks[tni.Item1.Trim()] = tni.Item2;
             }
 
-            string detectionKeyword = "检测".ToLanguage();
-
             // 模板工位：优先使用弹窗指定的工位；为空时自动搜索首个有流程任务的工位
+            // 工位名一律按名称等价比较，兼容设计态语言与当前界面语言不一致的情况
             var templateStationTasks = new Dictionary<string, string>();
             if (!string.IsNullOrWhiteSpace(templateStationName))
             {
                 foreach (var kvp in existingTasks)
                 {
                     var segments = LogElementNodeHelper.GetStationSegments(kvp.Key);
-                    if (segments.Count > 0 && segments[0].Trim() == templateStationName.Trim())
+                    if (segments.Count > 0 && NameNormalizer.AreEquivalent(segments[0], templateStationName))
                         templateStationTasks[kvp.Key] = kvp.Value;
                 }
             }
@@ -300,7 +307,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                     if (templateStationName == null)
                         templateStationName = stationName;
 
-                    if (stationName == templateStationName)
+                    if (NameNormalizer.AreEquivalent(stationName, templateStationName))
                         templateStationTasks[kvp.Key] = kvp.Value;
                 }
             }
@@ -313,10 +320,10 @@ namespace Samsun.SGamma.StationNode.Helpers
             foreach (var station in stations)
             {
                 bool hasAnyTask = existingTasks.Keys.Any(name =>
-                    LogElementNodeHelper.GetStationSegments(name).Any(s => s.Trim() == station.Name.Trim()));
+                    LogElementNodeHelper.GetStationSegments(name).Any(s => NameNormalizer.AreEquivalent(s, station.Name)));
 
                 // 新增工位：从模板工位复制开始/结束/检测流程
-                if (!hasAnyTask && templateStationName != null && templateStationName != station.Name)
+                if (!hasAnyTask && templateStationName != null && !NameNormalizer.AreEquivalent(templateStationName, station.Name))
                 {
                     foreach (var kvp in templateStationTasks)
                     {
@@ -327,11 +334,8 @@ namespace Samsun.SGamma.StationNode.Helpers
 
                         if (processType == ProcessType.Detect)
                         {
-                            var match = DetectionNumPattern.Match(templateTaskName);
-                            if (!match.Success)
-                                continue;
-                            int templateNum = int.Parse(match.Groups[1].Value);
-                            if (templateNum != 1)
+                            // 检测编号对全部语言写法成立（检测1 / Detection1）
+                            if (!NameNormalizer.TryGetDetectionNumber(templateTaskName, out int templateNum) || templateNum != 1)
                                 continue;
 
                             var templateNode = workflowDesigner.GetElementNode(templateTaskId);
@@ -343,9 +347,9 @@ namespace Samsun.SGamma.StationNode.Helpers
                             {
                                 // remap=true：复制时由 SDK 重新映射内部节点/变量 ID，避免与模板流程冲突引发“变量映射异常”
                                 var copyTree = workflowDesigner.CopyTree(templateTree, true);
-                                copyTree.Data.Name = templateTaskName
-                                    .Replace($"[{templateStationName}]", $"[{station.Name}]")
-                                    .Replace($"{detectionKeyword}{templateNum}", $"{detectionKeyword}{i}");
+                                // 只替换工位段与检测编号，保留模板流程原有的语言写法与其余内容
+                                string copiedName = NameNormalizer.ReplaceStationSegment(templateTaskName, station.Name);
+                                copyTree.Data.Name = NameNormalizer.ReplaceDetectionNumber(copiedName, i);
                                 projectTree.AddNode(copyTree);
                                 addedProcesses.Add(copyTree.Data.Name);
                             }
@@ -358,7 +362,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                                 continue;
 
                             var copyTree = workflowDesigner.CopyTree(templateTree, true);
-                            copyTree.Data.Name = templateTaskName.Replace($"[{templateStationName}]", $"[{station.Name}]");
+                            copyTree.Data.Name = NameNormalizer.ReplaceStationSegment(templateTaskName, station.Name);
                             projectTree.AddNode(copyTree);
                             addedProcesses.Add(copyTree.Data.Name);
                         }
@@ -375,17 +379,15 @@ namespace Samsun.SGamma.StationNode.Helpers
                 {
                     string taskName = kvp.Key;
                     var stationSegments = LogElementNodeHelper.GetStationSegments(taskName);
-                    if (!stationSegments.Any(s => s.Trim() == station.Name.Trim()))
+                    if (!stationSegments.Any(s => NameNormalizer.AreEquivalent(s, station.Name)))
                         continue;
 
                     var processType = LogElementNodeHelper.GetProcessTypeByContains(taskName);
 
                     if (processType == ProcessType.Detect)
                     {
-                        var match = DetectionNumPattern.Match(taskName);
-                        if (match.Success)
+                        if (NameNormalizer.TryGetDetectionNumber(taskName, out int num))
                         {
-                            int num = int.Parse(match.Groups[1].Value);
                             existingDetectionNumbers.Add(num);
 
                             if (num == 1)
@@ -411,7 +413,8 @@ namespace Samsun.SGamma.StationNode.Helpers
                         continue;
 
                     var copyTree = workflowDesigner.CopyTree(templateTree, true);
-                    copyTree.Data.Name = detectTemplateName.Replace($"{detectionKeyword}1", $"{detectionKeyword}{i}");
+                    // 保留检测流程原有语言写法，仅替换编号
+                    copyTree.Data.Name = NameNormalizer.ReplaceDetectionNumber(detectTemplateName, i);
                     projectTree.AddNode(copyTree);
 
                     existingDetectionNumbers.Add(i);
@@ -502,13 +505,6 @@ namespace Samsun.SGamma.StationNode.Helpers
             @"\]分档信号地址(\d+)$",
             RegexOptions.Compiled);
 
-        /// <summary>
-        /// 检测流程命名：检测{数字}（用于流程自动补全）
-        /// </summary>
-        private static readonly Regex DetectionNumPattern = new(
-            @"检测(\d+)",
-            RegexOptions.Compiled);
-
         private static bool IsStationVariable(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
@@ -535,8 +531,8 @@ namespace Samsun.SGamma.StationNode.Helpers
             var stationName = match.Groups[1].Value;
             var queueType = match.Groups[2].Value;
 
-            var stationConfig = stations.Find(s => s.Name == stationName);
-            if (stationConfig.Name == null)
+            var stationConfig = stations.FirstOrDefault(s => NameNormalizer.AreEquivalent(s.Name, stationName));
+            if (string.IsNullOrWhiteSpace(stationConfig.Name))
                 return false;
 
             int detectionCount = stationConfig.DetectionCount;

@@ -48,7 +48,7 @@ namespace Samsun.SGamma.StationNode.Core
                     return;
 
                 _cachedTaskTreeName = ident.TaskTreeName;
-                _cachedIsInitFlow = _cachedTaskTreeName.Contains("初始化".ToLanguage());
+                _cachedIsInitFlow = FlowNameMatcher.TaskNameContains(_cachedTaskTreeName, FlowNameMatcher.InitKeyword);
                 _cachedStationName = ident.StationName;
                 _cachedProcessType = ident.ProcessType;
                 _cachedCurrentIndex = ident.CurrentIndex;
@@ -70,7 +70,7 @@ namespace Samsun.SGamma.StationNode.Core
                 // 非初始化流程时预查找当前工位的状态变量
                 if (!_cachedIsInitFlow && !string.IsNullOrWhiteSpace(_cachedStationName))
                 {
-                    var statusVars = VariableHelper.FindGlobalVariables(_cachedStationName, "流程状态".ToLanguage());
+                    var statusVars = VariableHelper.FindGlobalVariables(_cachedStationName, FlowNameMatcher.ProcessStatusKeyword);
                     if (statusVars.Length > 0)
                         _cachedStatusVariable = statusVars[0];
                 }
@@ -170,14 +170,14 @@ namespace Samsun.SGamma.StationNode.Core
                     return ExecutionResult.Error;
                 }
 
-                string statusKey = "流程状态".ToLanguage();
                 int count = 0;
                 foreach (var vd in allVars)
                 {
                     if (string.IsNullOrWhiteSpace(vd.Name))
                         continue;
 
-                    if (!vd.Name.Contains(statusKey))
+                    // 关键字匹配对全部语言写法成立（流程状态 / ProcessStatus）
+                    if (!FlowNameMatcher.ContainsKeyword(vd.Name, FlowNameMatcher.ProcessStatusKeyword))
                         continue;
 
                     VariableHelper.SetGlobalVariableValue(vd.Id, 0.0, vd.VariableType);

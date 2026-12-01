@@ -55,14 +55,29 @@ namespace Samsun.SGamma.StationNode.Helpers
             }
             else
             {
-                // 多个中括号：优先取包含"工位"关键字的内容
+                // 多个中括号：优先取包含"工位"关键字的内容（任意语言写法），
+                // 全部未命中时回退第一段，避免英文/泰语工位名被直接丢弃
                 foreach (Match match in matches)
                 {
                     var content = match.Groups[1].Value.Trim();
-                    if (!string.IsNullOrWhiteSpace(content) && content.Contains("工位".ToLanguage()))
+                    if (!string.IsNullOrWhiteSpace(content) &&
+                        FlowNameMatcher.ContainsKeyword(content, FlowNameMatcher.StationKeyword))
                     {
                         results.Add(content);
                         break;
+                    }
+                }
+
+                if (results.Count == 0)
+                {
+                    foreach (Match match in matches)
+                    {
+                        var content = match.Groups[1].Value.Trim();
+                        if (!string.IsNullOrWhiteSpace(content))
+                        {
+                            results.Add(content);
+                            break;
+                        }
                     }
                 }
             }
@@ -72,29 +87,30 @@ namespace Samsun.SGamma.StationNode.Helpers
 
         /// <summary>
         /// 从文本中提取尖括号内的相机信息
-        /// 命名规范：[xxx工位]<相机1>检测
+        /// 命名规范：[xxx工位]&lt;相机1&gt;检测
+        /// 返回值统一归一为“检测N”（不受设计态语言影响），与检测日志文件名《检测N》、
+        /// 汇总队列列名保持一致。
         /// </summary>
         /// <param name="source">原始字符串，如任务树名称</param>
-        /// <returns>相机信息（如 "相机1"），未找到返回 null</returns>
+        /// <returns>相机信息（如 "检测1"），未找到返回 null</returns>
         public static string? GetCameraInfo(string source)
         {
             if (string.IsNullOrWhiteSpace(source))
                 return null;
 
             var match = AngleBracketPattern.Match(source);
+            if (!match.Success)
+                return null;
 
-            return match.Success ? match.Groups[1].Value.Trim().Replace("采集", "检测") : null;
+            return NameNormalizer.NormalizeDetectionName(match.Groups[1].Value);
         }
 
         /// <summary>
-        /// 判断任务树是否为检测流程（名称包含"检测"关键字）
+        /// 判断任务树是否为检测流程（名称包含"检测"关键字，支持多语言写法）
         /// </summary>
         public static bool IsDetectionProcess(string taskTreeName)
         {
-            if (string.IsNullOrWhiteSpace(taskTreeName))
-                return false;
-
-            return taskTreeName.Contains("检测".ToLanguage());
+            return FlowNameMatcher.TaskNameContains(taskTreeName, FlowNameMatcher.DetectKeyword);
         }
 
         /// <summary>
@@ -109,12 +125,50 @@ namespace Samsun.SGamma.StationNode.Helpers
             return parts.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
         }
 
+        /// <summary>
+        /// 查找工位对应的队列组：先按 [工位名]队列类型 精确匹配，
+        /// 未命中再按工位名等价匹配（工位1 / Station1 视为同一工位），
+        /// 避免设计态语言与运行期界面语言不一致时找不到队列组。
+        /// </summary>
+        /// <param name="groups">全部队列组</param>
+        /// <param name="stationName">当前工位名（取自任务名）</param>
+        /// <param name="queueTypeSuffix">队列类型后缀，如"汇总队列"</param>
+        /// <returns>匹配到的队列组，未找到返回 null</returns>
+        public static DataQueueGroup FindStationQueueGroup(IEnumerable<DataQueueGroup> groups, string stationName, string queueTypeSuffix)
+        {
+            if (groups == null || string.IsNullOrWhiteSpace(stationName) || string.IsNullOrWhiteSpace(queueTypeSuffix))
+                return null;
+
+            string expectedName = $"[{stationName.Trim()}]{queueTypeSuffix}";
+            DataQueueGroup equivalentGroup = null;
+
+            foreach (var group in groups)
+            {
+                if (group == null || string.IsNullOrWhiteSpace(group.Name))
+                    continue;
+
+                if (string.Equals(group.Name.Trim(), expectedName, StringComparison.OrdinalIgnoreCase))
+                    return group;
+
+                if (equivalentGroup == null &&
+                    group.Name.Trim().EndsWith(queueTypeSuffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    var segments = GetStationSegments(group.Name);
+                    if (segments.Count > 0 && NameNormalizer.AreEquivalent(segments[0], stationName))
+                        equivalentGroup = group;
+                }
+            }
+
+            return equivalentGroup;
+        }
+
         #endregion
 
         #region 流程类型识别
 
         /// <summary>
-        /// 从任务树名称中识别流程类型，按优先级匹配第一个命中的类型
+        /// 从任务树名称中识别流程类型，按优先级匹配第一个命中的类型。
+        /// 匹配对全部语言写法成立（设计态语言与运行期界面语言可以不同）。
         /// </summary>
         /// <param name="taskTreeName">任务树名称</param>
         /// <returns>匹配的流程类型，无匹配返回 null</returns>
@@ -123,29 +177,82 @@ namespace Samsun.SGamma.StationNode.Helpers
             if (string.IsNullOrWhiteSpace(taskTreeName))
                 return null;
 
-            if (taskTreeName.ToLower() == "结束".ToLanguage())
+            string trimmedName = taskTreeName.Trim();
+
+            // 1. 整名精确：结束/初始化/复位（这三类流程名不含其它关键字）
+            if (FlowNameMatcher.IsKeyword(trimmedName, FlowNameMatcher.EndKeyword))
                 return ProcessType.DebuggingMode;
-            if (taskTreeName.ToLower() == "初始化".ToLanguage())
+            if (FlowNameMatcher.IsKeyword(trimmedName, FlowNameMatcher.InitKeyword))
                 return ProcessType.MeasurementMode;
-            if (taskTreeName.ToLower() == "复位".ToLanguage())
+            if (FlowNameMatcher.IsKeyword(trimmedName, FlowNameMatcher.ResetKeyword))
                 return ProcessType.Reset;
 
-            var bracketContent = ExtractBracketContent(taskTreeName);
-            if (string.IsNullOrWhiteSpace(bracketContent))
-                bracketContent = taskTreeName;
+            // 2. 识别范围优先级：尖括号段（检测1）→ 去工位段后的名称 → 原始名称
+            string scope = ExtractBracketContent(trimmedName);
+            if (string.IsNullOrWhiteSpace(scope))
+                scope = FlowNameMatcher.StripStationSegments(trimmedName);
+            if (string.IsNullOrWhiteSpace(scope))
+                scope = trimmedName;
 
-            var lowerContent = bracketContent.ToLower();
+            if (TryMatchProcessType(scope, out var processType))
+                return processType;
 
-            if (lowerContent.Contains("开始".ToLanguage()))
-                return ProcessType.Start;
-            if (lowerContent.Contains("采集".ToLanguage()))
-                return ProcessType.Collection;
-            if (lowerContent.Contains("检测".ToLanguage()))
-                return ProcessType.Detect;
-            if (lowerContent.Contains("结束".ToLanguage()))
-                return ProcessType.End;
+            // 3. 尖括号段未命中时，再用完整名称（去工位段）兜底，兼容 <相机1>检测1 的命名
+            if (!string.Equals(scope, trimmedName, StringComparison.Ordinal))
+            {
+                string fallbackScope = FlowNameMatcher.StripStationSegments(trimmedName);
+                if (!string.IsNullOrWhiteSpace(fallbackScope) && TryMatchProcessType(fallbackScope, out processType))
+                    return processType;
+            }
 
             return null;
+        }
+
+        /// <summary>
+        /// 在指定文本范围内按固定优先级匹配流程类型
+        /// </summary>
+        private static bool TryMatchProcessType(string scope, out ProcessType processType)
+        {
+            if (FlowNameMatcher.ContainsKeyword(scope, FlowNameMatcher.StartKeyword))
+            {
+                processType = ProcessType.Start;
+                return true;
+            }
+
+            if (FlowNameMatcher.ContainsKeyword(scope, FlowNameMatcher.CollectKeyword))
+            {
+                processType = ProcessType.Collection;
+                return true;
+            }
+
+            if (FlowNameMatcher.ContainsKeyword(scope, FlowNameMatcher.DetectKeyword))
+            {
+                processType = ProcessType.Detect;
+                return true;
+            }
+
+            if (FlowNameMatcher.ContainsKeyword(scope, FlowNameMatcher.EndKeyword))
+            {
+                processType = ProcessType.End;
+                return true;
+            }
+
+            // 带工位前缀的初始化/复位流程（[工位1]初始化）：精确匹配未命中时按包含兜底，
+            // 顺序放在开始/采集/检测/结束之后，不改变既有优先级
+            if (FlowNameMatcher.ContainsKeyword(scope, FlowNameMatcher.InitKeyword))
+            {
+                processType = ProcessType.MeasurementMode;
+                return true;
+            }
+
+            if (FlowNameMatcher.ContainsKeyword(scope, FlowNameMatcher.ResetKeyword))
+            {
+                processType = ProcessType.Reset;
+                return true;
+            }
+
+            processType = default;
+            return false;
         }
 
         private static string ExtractBracketContent(string input)
@@ -372,8 +479,8 @@ namespace Samsun.SGamma.StationNode.Helpers
 
             try
             {
-                // 使用 VariableHelper 查找虚拟码变量
-                var virtualCodeVars = VariableHelper.FindGlobalVariables(stationName, "虚拟码");
+                // 使用 VariableHelper 查找虚拟码变量（关键字对全部语言写法成立）
+                var virtualCodeVars = VariableHelper.FindGlobalVariables(stationName, FlowNameMatcher.VirtualCodeKeyword);
                 if (virtualCodeVars.Length == 0)
                     return new List<string>();
 
@@ -382,8 +489,8 @@ namespace Samsun.SGamma.StationNode.Helpers
 
                 foreach (var varDef in virtualCodeVars)
                 {
-                    // 提取虚拟码编号
-                    int codeNum = VariableHelper.ExtractNumberSuffix(varDef.Name, "虚拟码");
+                    // 提取虚拟码编号（虚拟码3 / VirtualCode3 均可识别）
+                    int codeNum = VariableHelper.ExtractNumberSuffix(varDef.Name, FlowNameMatcher.VirtualCodeKeyword);
                     if (codeNum <= 0)
                         continue;
 
@@ -597,7 +704,7 @@ namespace Samsun.SGamma.StationNode.Helpers
                 if (r.NodeType == "SendBinSignalNode")
                 {
                     result = r.GetOutputs()
-                     .Where(d => d.Name == "分档结果")
+                     .Where(d => FlowNameMatcher.IsKeyword(d?.Name, FlowNameMatcher.BinResultKeyword))
                      .Select(d => d.GetValue().ValueToString().result)
                      .FirstOrDefault();
 
@@ -637,7 +744,8 @@ namespace Samsun.SGamma.StationNode.Helpers
                     binValues.Clear();
                     binValues.AddRange(
                         r.GetOutputs()
-                         .Where(d => d.Name.Contains("分档") && d.VariableType == EnumVariableType.Number)
+                         .Where(d => FlowNameMatcher.ContainsKeyword(d?.Name, FlowNameMatcher.BinKeyword) &&
+                                     d.VariableType == EnumVariableType.Number)
                          .Select(d =>
                          {
                              var value = d.GetValue();

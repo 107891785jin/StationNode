@@ -37,13 +37,14 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         /// </summary>
         private void WriteLogDirectly()
         {
-            var safeStation = LogFileHelper.SanitizeFileNamePart(_request.StationName.Trim());
+            // 工位名先归一再做文件名安全化：保证 [工位1] / [Station1] 落到同一套日志文件
+            var safeStation = LogFileHelper.SanitizeFileNamePart(LogFileHelper.NormalizeStationName(_request.StationName));
             var safeLogType = LogFileHelper.SanitizeFileNamePart(_request.LogType.Trim());
 
-            // 过滤空条目并规范化内容
+            // 过滤空条目（正文原样写入，不做转义替换，保证审计内容与生成内容一致）
             var newEntries = _request.Entries
                 .Where(r => r != null && !string.IsNullOrEmpty(r.Content))
-                .Select(r => new LogEntryWithTime(r.TimeValue, LogFileHelper.NormalizeTextContent(r.Content), r.SkipTimeStamp))
+                .Select(r => new LogEntryWithTime(r.TimeValue, r.Content, r.SkipTimeStamp))
                 .ToList();
 
             if (!newEntries.Any())

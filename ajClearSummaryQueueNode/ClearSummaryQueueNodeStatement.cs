@@ -79,7 +79,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (groups == null)
                     return;
 
-                var targetGroup = groups.FirstOrDefault(g => g?.Name == groupName);
+                var targetGroup = LogElementNodeHelper.FindStationQueueGroup(groups, _cachedStationName, "汇总队列");
                 if (targetGroup == null)
                 {
                     LogHelper.Warning($"清空汇总队列节点未找到队列组: {groupName}");

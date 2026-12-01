@@ -107,11 +107,14 @@ namespace Samsun.SGamma.StationNode.Views
                 var allStations = VM.ParseStationConfigs();
 
                 // 3. 已有工位比对：仅跳过已有流程的工位，其余正常添加
-                var existingNames = new HashSet<string>(
-                    StationParameterService.GetStationsWithProcesses(), System.StringComparer.OrdinalIgnoreCase);
-                var toAdd = allStations.Where(s => !existingNames.Contains(s.Name.Trim())).ToList();
-                var skipped = allStations.Where(s => existingNames.Contains(s.Name.Trim()))
-                                         .Select(s => s.Name.Trim()).ToList();
+                // 判定按名称等价比较，避免同一工位的不同语言写法（工位1 / Station1）被当成新工位重复创建
+                var existingNames = new List<string>(StationParameterService.GetStationsWithProcesses());
+                var toAdd = allStations
+                    .Where(s => NameNormalizer.FindEquivalent(s.Name, existingNames) == null)
+                    .ToList();
+                var skipped = allStations
+                    .Where(s => NameNormalizer.FindEquivalent(s.Name, existingNames) != null)
+                    .Select(s => s.Name.Trim()).ToList();
 
                 if (toAdd.Count == 0)
                 {

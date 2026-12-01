@@ -86,7 +86,7 @@ namespace Samsun.SGamma.StationNode.Core
                 if (groups == null)
                     return;
 
-                var targetGroup = groups.FirstOrDefault(g => g?.Name == groupName);
+                var targetGroup = LogElementNodeHelper.FindStationQueueGroup(groups, _cachedStationName, "汇总队列");
                 if (targetGroup == null)
                 {
                     LogHelper.Warning($"发送汇总队列节点未找到队列组: {groupName}");
@@ -101,8 +101,9 @@ namespace Samsun.SGamma.StationNode.Core
                     var columns = targetGroup.Data;
                     if (columns != null)
                     {
-                        // 精确匹配
-                        var col = columns.FirstOrDefault(c => c?.Name == _cachedDetectionName);
+                        // 精确匹配，未命中时按名称等价兜底
+                        var col = columns.FirstOrDefault(c => c?.Name == _cachedDetectionName)
+                                  ?? columns.FirstOrDefault(c => NameNormalizer.AreEquivalent(c?.Name, _cachedDetectionName));
                         if (col == null)
                         {
                             // 按编号匹配：从检测名中提取数字，查找"检测N"

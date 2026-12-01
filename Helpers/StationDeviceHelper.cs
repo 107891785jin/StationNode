@@ -117,26 +117,36 @@ namespace Samsun.SGamma.StationNode.Helpers
         /// <summary>
         /// 清理已不存在的工位缓存：仅保留仍在任务列表（通过工位名提取）中出现的工位名，
         /// 其余从配置与缓存中删除。
+        /// 判定使用名称等价比较（工位1 / Station1 / สถานี1 视为同一工位），避免界面语言切换后
+        /// 把仍然存在的工位配置误判为失效而删除。
+        /// 采用 copy-on-write 整体替换缓存，避免与运行时读线程（Lookup）并发改动同一字典。
         /// </summary>
         public static void PruneStaleRecords(IEnumerable<string> validStationNames)
         {
-            var valid = validStationNames == null
-                ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                : new HashSet<string>(
-                    validStationNames.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()),
-                    StringComparer.OrdinalIgnoreCase);
+            var validNames = validStationNames == null
+                ? new List<string>()
+                : validStationNames.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToList();
 
             var map = LoadRecords();
-            var removed = map.Keys.Where(name => !valid.Contains(name)).ToList();
-            if (removed.Count == 0)
-                return;
+            var kept = new Dictionary<string, StationDeviceRecord>(StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in map)
+            {
+                bool isValid = validNames.Any(name => NameNormalizer.AreEquivalent(pair.Key, name));
+                if (isValid)
+                    kept[pair.Key] = pair.Value;
+            }
 
-            foreach (var name in removed)
-                map.Remove(name);
+            if (kept.Count == map.Count)
+                return;
 
             var config = SdkServices.Config;
             if (config != null)
-                config.WriteConfig(Section, Key, JsonSerializer.Serialize(map));
+                config.WriteConfig(Section, Key, JsonSerializer.Serialize(kept));
+
+            lock (_lock)
+            {
+                _cache = kept;
+            }
         }
 
         #region 运行时按工位名查询
@@ -177,8 +187,24 @@ namespace Samsun.SGamma.StationNode.Helpers
         {
             if (string.IsNullOrWhiteSpace(stationName))
                 return null;
+
             var map = LoadRecords();
-            return map.TryGetValue(stationName.Trim(), out var record) ? record : null;
+            if (map.TryGetValue(stationName.Trim(), out var record))
+                return record;
+
+            // 精确未命中：按名称等价兜底（设计态语言与运行期语言不一致时，同一工位可能写成 Station1）
+            try
+            {
+                string equivalentKey = NameNormalizer.FindEquivalent(stationName, map.Keys);
+                if (equivalentKey != null && map.TryGetValue(equivalentKey, out var equivalentRecord))
+                    return equivalentRecord;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Debug($"工位设备配置等价查找失败: 工位={stationName}, {ex.Message}");
+            }
+
+            return null;
         }
 
         #endregion

@@ -1,5 +1,4 @@
-﻿using Samsun.SGamma.Common.UI.Extensions;
-using Samsun.SGamma.Log;
+﻿using Samsun.SGamma.Log;
 using System;
 using System.Runtime.CompilerServices;
 
@@ -21,13 +20,14 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         public static void Info(string message, [CallerMemberName] string callerMembername = "")
         {
             if (IsShuttingDown) return;
-            SGammaLog.Error(logModelName, message, callerMembername);
+            SGammaLog.Info(logModelName, message, callerMembername);
         }
 
         public static void Error(string message, [CallerMemberName] string callerMembername = "")
         {
             if (IsShuttingDown) return;
-            TipExtension.Error(message);
+            // 不在此处弹 UI：后台线程直接操作界面会与 UI 线程互等，
+            // 且单次失败弹窗会在量产环境形成弹窗风暴；异常统一走日志与 MES 告警链路
             SGammaLog.Error(logModelName, message, callerMembername);
         }
 
@@ -35,6 +35,14 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         {
             if (IsShuttingDown) return;
             SGammaLog.Error(logModelName, message, ex, callerMembername);
+        }
+
+        /// <summary>
+        /// 不受停机标志影响的 Error 写入，仅用于停机过程本身的故障诊断（否则诊断信息会被自身抑制）
+        /// </summary>
+        public static void ErrorAlways(string message, [CallerMemberName] string callerMembername = "")
+        {
+            SGammaLog.Error(logModelName, message, callerMembername);
         }
 
         public static void Warning(string message, [CallerMemberName] string callerMembername = "")

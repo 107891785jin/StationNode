@@ -82,11 +82,11 @@ namespace Samsun.SGamma.StationNode.Core
             }
         }
 
-        /// <summary>根据流程类型返回信号地址关键字</summary>
+        /// <summary>根据流程类型返回信号地址关键字（返回原始中文关键字，由 FindGlobalVariables 按全部语言写法匹配）</summary>
         private static string GetSignalKeyword(ProcessType? processType)
         {
-            if (processType == ProcessType.Start) return "开始信号地址".ToLanguage();
-            if (processType == ProcessType.End) return "结束信号地址".ToLanguage();
+            if (processType == ProcessType.Start) return FlowNameMatcher.StartAddressKeyword;
+            if (processType == ProcessType.End) return FlowNameMatcher.EndAddressKeyword;
             return string.Empty;
         }
 
@@ -284,7 +284,7 @@ namespace Samsun.SGamma.StationNode.Core
                         Statements[j].SetRunResultState(EnumRunResultState.None);
                     }
 
-                    LogHandler.Error(string.Format("执行({})中途退出，".ToLanguage(), item.Text));
+                    LogHandler.Error(string.Format("执行({0})中途退出，".ToLanguage(), item.Text));
                     return executionResult;
                 }
 

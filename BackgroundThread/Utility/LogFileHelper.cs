@@ -1,4 +1,5 @@
 ﻿using Samsun.SGamma.StationNode.BackgroundThread.Models;
+using Samsun.SGamma.StationNode.Helpers;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -89,40 +90,60 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
 
         /// <summary>
         /// 带有限重试的文本追加写入，降低文件短暂占用或杀毒扫描导致的偶发写入失败概率。
+        /// 同一路径的写入在进程内串行化：分片消费者与停机排空可能在不同线程写同一文件，
+        /// 串行化后不会再出现 FileShare 冲突导致的整批丢失或内容交错。
         /// </summary>
         private static void AppendAllTextWithRetry(string filePath, string content)
         {
             const int maxAttempts = 3;
             var delayMs = 50;
+            var fileLock = GetFileWriteLock(filePath);
 
-            for (var attempt = 1; attempt <= maxAttempts; attempt++)
+            lock (fileLock)
             {
-                try
+                for (var attempt = 1; attempt <= maxAttempts; attempt++)
                 {
-                    File.AppendAllText(filePath, content, Encoding.UTF8);
-                    return;
-                }
-                catch (IOException ex) when (attempt < maxAttempts)
-                {
-                    BackgroundThreadLog.Warning($"[TextLogWriter] 文件写入失败，准备重试({attempt}/{maxAttempts}): {filePath}, {ex.Message}");
-                    Thread.Sleep(delayMs);
-                    delayMs *= 2;
-                }
-                catch (UnauthorizedAccessException ex) when (attempt < maxAttempts)
-                {
-                    BackgroundThreadLog.Warning($"[TextLogWriter] 文件访问被拒绝，准备重试({attempt}/{maxAttempts}): {filePath}, {ex.Message}");
-                    Thread.Sleep(delayMs);
-                    delayMs *= 2;
-                }
-                catch (IOException ex)
-                {
-                    BackgroundThreadLog.Error($"[TextLogWriter] 文件写入最终失败({maxAttempts}/{maxAttempts})，日志数据丢失: {filePath}, {ex.Message}");
-                }
-                catch (UnauthorizedAccessException ex)
-                {
-                    BackgroundThreadLog.Error($"[TextLogWriter] 文件访问最终被拒绝({maxAttempts}/{maxAttempts})，日志数据丢失: {filePath}, {ex.Message}");
+                    try
+                    {
+                        File.AppendAllText(filePath, content, Encoding.UTF8);
+                        return;
+                    }
+                    catch (IOException ex) when (attempt < maxAttempts)
+                    {
+                        BackgroundThreadLog.Warning($"[TextLogWriter] 文件写入失败，准备重试({attempt}/{maxAttempts}): {filePath}, {ex.Message}");
+                        Thread.Sleep(delayMs);
+                        delayMs *= 2;
+                    }
+                    catch (UnauthorizedAccessException ex) when (attempt < maxAttempts)
+                    {
+                        BackgroundThreadLog.Warning($"[TextLogWriter] 文件访问被拒绝，准备重试({attempt}/{maxAttempts}): {filePath}, {ex.Message}");
+                        Thread.Sleep(delayMs);
+                        delayMs *= 2;
+                    }
+                    catch (IOException ex)
+                    {
+                        BackgroundThreadLog.Error($"[TextLogWriter] 文件写入最终失败({maxAttempts}/{maxAttempts})，日志数据丢失: {filePath}, {ex.Message}");
+                    }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        BackgroundThreadLog.Error($"[TextLogWriter] 文件访问最终被拒绝({maxAttempts}/{maxAttempts})，日志数据丢失: {filePath}, {ex.Message}");
+                    }
                 }
             }
+        }
+
+        /// <summary>按文件路径的写入锁（路径数量有限，超限时整体清理避免无界增长）</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, object> FileWriteLocks
+            = new(StringComparer.OrdinalIgnoreCase);
+
+        private const int FileWriteLockCacheLimit = 512;
+
+        private static object GetFileWriteLock(string filePath)
+        {
+            if (FileWriteLocks.Count > FileWriteLockCacheLimit)
+                FileWriteLocks.Clear();
+
+            return FileWriteLocks.GetOrAdd(filePath, _ => new object());
         }
 
         /// <summary>
@@ -179,22 +200,32 @@ namespace Samsun.SGamma.StationNode.BackgroundThread
         }
 
         /// <summary>
-        /// 规范化文本内容：将转义字符替换为实际控制字符
+        /// 工位名归一：把“工位N / StationN / สถานีN”统一为“工位N”。
+        /// 日志目录、文件名与时间日志缓存键都基于归一结果，避免界面语言切换后同一工位分裂成两套日志；
+        /// 非纯工位编号命名（如 [上料工位2]、[CCD1]）保持原样。
         /// </summary>
-        public static string NormalizeTextContent(string content)
+        public static string NormalizeStationName(string stationName)
         {
-            if (string.IsNullOrEmpty(content))
-            {
+            if (string.IsNullOrWhiteSpace(stationName))
                 return string.Empty;
-            }
 
-            return content
-                .Replace("/r/n", "\r\n")
-                .Replace("/n", "\n")
-                .Replace("/t", "\t")
-                .Replace("\\r\\n", "\r\n")
-                .Replace("\\n", "\n")
-                .Replace("\\t", "\t");
+            try
+            {
+                string trimmed = stationName.Trim();
+                int number = NameNormalizer.ExtractTrailingNumber(trimmed);
+                if (number <= 0)
+                    return trimmed;
+
+                string prefix = NameNormalizer.RemoveStationKeyword(NameNormalizer.RemoveTrailingNumber(trimmed));
+                return string.IsNullOrWhiteSpace(prefix)
+                    ? $"{FlowNameMatcher.StationKeyword}{number}"
+                    : trimmed;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Debug($"工位名归一失败，返回原文: 工位={stationName}, {ex.Message}");
+                return stationName.Trim();
+            }
         }
 
         /// <summary>

@@ -31,30 +31,34 @@ namespace Samsun.SGamma.StationNode.Helpers
         }
 
         /// <summary>
-        /// 根据工位名称和关键字查找全局变量
+        /// 根据工位名称和关键字查找全局变量。
+        /// 工位名按名称等价类比较（工位1 / Station1 / สถานี1 视为同一工位），
+        /// 关键字对全部语言写法成立，避免设计态语言与运行期语言不一致导致查找为空。
         /// </summary>
         /// <param name="stationName">工位名称</param>
-        /// <param name="keyword">变量名关键字（如"虚拟码"、"状态"）</param>
+        /// <param name="keyword">变量名关键字（如"虚拟码"、"流程状态"）</param>
         /// <returns>变量定义数组</returns>
         public static VariableDefine[] FindGlobalVariables(string stationName, string keyword)
         {
-            if (string.IsNullOrWhiteSpace(stationName))
+            if (string.IsNullOrWhiteSpace(stationName) || string.IsNullOrWhiteSpace(keyword))
                 return Array.Empty<VariableDefine>();
 
             var allGlobalVars = SdkServices.GlobalVariableManager.GlobalVariableDefines;
+            if (allGlobalVars == null)
+                return Array.Empty<VariableDefine>();
 
             return allGlobalVars.Where(item =>
             {
-                if (string.IsNullOrWhiteSpace(item.Name))
+                if (item == null || string.IsNullOrWhiteSpace(item.Name))
                     return false;
 
-                // 检查是否是当前工位的变量
+                // 检查是否是当前工位的变量（名称等价比较，容忍中括号与语言差异）
                 var stationSegments = LogElementNodeHelper.GetStationSegments(item.Name);
-                if (!stationSegments.Any(s => s.Trim() == stationName.Trim()))
+                if (!stationSegments.Any(s => NameNormalizer.AreEquivalent(s, stationName)))
                     return false;
 
-                // 检查是否包含关键字
-                return item.Name.Contains(keyword);
+                // 检查是否包含关键字（任意语言写法）
+                return FlowNameMatcher.ContainsKeyword(item.Name, keyword);
             }).ToArray();
         }
 
@@ -91,20 +95,55 @@ namespace Samsun.SGamma.StationNode.Helpers
         }
 
         /// <summary>
-        /// 从变量名中提取数字后缀
+        /// 从变量名中提取数字后缀。
+        /// 前缀关键字对全部语言写法成立（虚拟码 / VirtualCode / รหัสเสมือน）；
+        /// 前缀为空时直接取名称末尾数字（原实现使用 LastIndexOf("") 恒返回长度，导致空前缀永远取不到编号）。
         /// </summary>
-        /// <param name="variableName">变量名</param>
-        /// <param name="prefix">前缀（如"虚拟码"）</param>
+        /// <param name="variableName">变量名，如 [工位1]虚拟码2</param>
+        /// <param name="prefix">前缀关键字（如"虚拟码"）；为空表示不限定前缀</param>
         /// <returns>数字后缀，失败返回0</returns>
         public static int ExtractNumberSuffix(string variableName, string prefix)
         {
+            if (string.IsNullOrWhiteSpace(variableName))
+                return 0;
+
             try
             {
-                int index = variableName.LastIndexOf(prefix);
-                if (index < 0)
+                string remainder = variableName;
+
+                if (!string.IsNullOrWhiteSpace(prefix))
+                {
+                    // 取所有关键字写法中“最靠后结束”的命中位置，兼容多语言与重复出现
+                    int bestEnd = -1;
+                    foreach (var variant in FlowNameMatcher.GetKeywordVariants(prefix))
+                    {
+                        if (string.IsNullOrEmpty(variant))
+                            continue;
+
+                        int index = variableName.LastIndexOf(variant, StringComparison.OrdinalIgnoreCase);
+                        if (index < 0)
+                            continue;
+
+                        int end = index + variant.Length;
+                        if (end > bestEnd)
+                            bestEnd = end;
+                    }
+
+                    if (bestEnd < 0)
+                        return 0;
+
+                    remainder = variableName.Substring(bestEnd);
+                }
+
+                // 取末尾连续数字
+                int numberStart = remainder.Length;
+                while (numberStart > 0 && (char.IsDigit(remainder[numberStart - 1]) || remainder[numberStart - 1] == ' '))
+                    numberStart--;
+
+                if (numberStart >= remainder.Length)
                     return 0;
 
-                string numberPart = variableName.Substring(index + prefix.Length);
+                string numberPart = remainder.Substring(numberStart).Trim();
                 if (int.TryParse(numberPart, out int result))
                     return result;
             }

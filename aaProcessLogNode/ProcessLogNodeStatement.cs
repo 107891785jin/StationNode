@@ -63,7 +63,10 @@ namespace Samsun.SGamma.StationNode.Core
                 BoTree<AElementNode> taskTree = _cachedTaskTree;
                 string taskTreeName = taskTree.Data.Name;
 
-                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault();
+                // 工位名归一为“工位N”：日志文件、时间日志缓存与触发跟踪都以该值为键，
+                // 避免同一工位因设计态语言不同（工位1 / Station1）被拆成两套日志与两套节拍统计
+                string stationName = LogFileHelper.NormalizeStationName(
+                    LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault());
                 string cameraInfo = LogElementNodeHelper.GetCameraInfo(taskTreeName);
                 var processType = LogElementNodeHelper.GetProcessTypeByContains(taskTreeName);
                 if (processType == null)
@@ -94,9 +97,10 @@ namespace Samsun.SGamma.StationNode.Core
                     int nameIndex = currentIndex;
                     if (nameIndex >= sequence.Count)
                         nameIndex = sequence.Count - 1;
-                    var nodeName = sequence[nameIndex].GetChineseName();
+                    // 同步节点名称：与最终显示名比较，避免英文/泰语环境下每次执行都重复赋值
+                    string nodeName = sequence[nameIndex].GetChineseName().Trim().ToLanguage();
                     if (AlgElementNode.Name != nodeName)
-                        AlgElementNode.Name = nodeName.Trim().ToLanguage();
+                        AlgElementNode.Name = nodeName;
                 }
             }
             catch (Exception ex)

@@ -175,10 +175,11 @@ namespace Samsun.SGamma.StationNode.ViewModels
             }
 
             int number = 1;
-            while (occupied.Contains($"工位{number}"))
+            // 占用判定按名称等价比较：已有 Station1 时同样跳过 工位1，避免跨语言重名
+            while (occupied.Any(name => NameNormalizer.AreEquivalent(name, $"{FlowNameMatcher.StationKeyword}{number}")))
                 number++;
 
-            return $"工位{number}";
+            return $"{FlowNameMatcher.StationKeyword}{number}";
         }
 
         /// <summary>

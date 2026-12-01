@@ -250,7 +250,11 @@ namespace Samsun.SGamma.StationNode.Core
                 BoTree<AElementNode> dynamicTree = taskTree;
                 string taskTreeName = dynamicTree?.Data?.Name ?? string.Empty;
 
-                string stationName = LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault() ?? "默认工位";
+                // 工位名归一为“工位N”，与流程日志侧保持同一套缓存键与文件目录
+                string stationName = LogFileHelper.NormalizeStationName(
+                    LogElementNodeHelper.GetStationSegments(taskTreeName).FirstOrDefault());
+                if (string.IsNullOrWhiteSpace(stationName))
+                    stationName = "默认工位";
                 string detectionName = LogElementNodeHelper.GetCameraInfo(taskTreeName) ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(detectionName))
                     detectionName = "未命名检测";
@@ -410,20 +414,27 @@ namespace Samsun.SGamma.StationNode.Core
                 && (node.NodeType == "ReceiveImageElementNode" || node.NodeType == "CameraElementNode");
         }
 
-        /// <summary>取节点输出中的"采集时间"变量定义</summary>
+        /// <summary>取节点输出中的"采集时间"变量定义（精确未命中时按"采集"关键字兜底，兼容多语言输出名）</summary>
         private static VariableDefine FindCollectionTimeOutput(AElementNode node)
         {
             var outputs = node.GetOutputs();
             if (outputs == null)
                 return null;
 
+            VariableDefine fallback = null;
             foreach (var item in outputs)
             {
-                if (item?.Name == "采集时间")
+                if (string.IsNullOrWhiteSpace(item?.Name))
+                    continue;
+
+                if (item.Name == "采集时间")
                     return item;
+
+                if (fallback == null && FlowNameMatcher.ContainsKeyword(item.Name, FlowNameMatcher.CollectKeyword))
+                    fallback = item;
             }
 
-            return null;
+            return fallback;
         }
 
         /// <summary>
